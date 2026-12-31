@@ -73,6 +73,7 @@ interface Zombie {
   burnTimer: number;
   burnDps: number;
   stunTimer: number;
+  blinkTimer?: number;
   isBoss: boolean;
   isElite?: boolean;
   bossName?: string;
@@ -1674,6 +1675,7 @@ export class CanvasEngine {
       burnTimer: 0,
       burnDps: 0,
       stunTimer: 0,
+      blinkTimer: isElite ? 3.2 : undefined,
       isBoss: false,
       isElite
     });
@@ -1810,6 +1812,23 @@ export class CanvasEngine {
       if (z.stunTimer > 0) {
         z.stunTimer -= dt;
         continue;
+      }
+
+      // Elite Phantom Blink (lateral dash every 5s when unfrozen & mid-field!)
+      if (z.isElite && z.blinkTimer !== undefined && z.y > 120 && z.y < WALL_Y - 120) {
+        z.blinkTimer -= dt;
+        if (z.blinkTimer <= 0) {
+          z.blinkTimer = 4.8;
+          this.spawnRing(z.x, z.y, '#e879f9', 48, 0.3);
+          this.spawnSparks(z.x, z.y, '#e879f9', 8);
+          const dir = z.x > HERO_X ? -1 : 1;
+          const jumpX = dir * (95 + Math.random() * 45);
+          z.x = Math.max(ROAD_LEFT + 44, Math.min(ROAD_RIGHT - 44, z.x + jumpX));
+          z.y = Math.min(WALL_Y - 95, z.y + 34);
+          this.spawnRing(z.x, z.y, '#c084fc', 54, 0.32);
+          this.spawnDamageText(z.x, z.y - z.size * 0.45, '⚡ 闪现', '#e879f9', false);
+          this.sound.playDash();
+        }
       }
 
       const stopY = z.kind === 'spitter' ? 490 : WALL_Y - 18 - z.radius * 0.45;
