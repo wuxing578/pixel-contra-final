@@ -257,7 +257,9 @@ export const SKILL_MASTERY_LIST = [
   { id: 'skill_tornado', name: '旋风加农', icon: '🌪️', label: '🌪️ 旋风加农' },
   { id: 'skill_beam', name: '高能射线', icon: '☄️', label: '☄️ 高能射线' },
   { id: 'skill_orbital', name: '卫星离子炮', icon: '🛰️', label: '🛰️ 卫星离子炮' },
-  { id: 'skill_mines', name: '集束地雷阵', icon: '💣', label: '💣 集束地雷阵' }
+  { id: 'skill_mines', name: '集束地雷阵', icon: '💣', label: '💣 集束地雷阵' },
+  { id: 'skill_sawblade', name: '回旋锯刃', icon: '🪃', label: '🪃 回旋锯刃' },
+  { id: 'skill_blackhole', name: '黑洞奇点', icon: '🌌', label: '🌌 黑洞奇点' }
 ] as const;
 
 export const SKILL_MASTERY_MAX = 10;
@@ -837,6 +839,30 @@ export const UPGRADE_POOL: UpgradeDef[] = [
       lv === 1
         ? '在防线前方公路布设 3 枚高爆感应地雷，僵尸踩中引发连环爆炸！'
         : `每次布雷数量 +1，爆炸伤害与范围大幅提升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_sawblade',
+    name: '回旋锯刃',
+    category: 'skill',
+    rarity: 'epic',
+    icon: '🪃',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '发射高速旋转的合金锯刃穿透尸潮，到达顶端后回旋二次收割！'
+        : `锯刃数量与切割伤害大幅提升，满级双锯齐飞（Lv.${lv}）`
+  },
+  {
+    id: 'skill_blackhole',
+    name: '黑洞奇点',
+    category: 'skill',
+    rarity: 'legendary',
+    icon: '🌌',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '在尸潮中心撕裂引力黑洞，强力聚怪碾压并在坍缩时引爆虚空冲击！'
+        : `黑洞引力范围、持续时间与坍缩爆炸伤害大幅飙升（Lv.${lv}）`
   },
   {
     id: 'wall_repair',

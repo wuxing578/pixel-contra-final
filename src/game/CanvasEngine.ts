@@ -270,6 +270,10 @@ export class CanvasEngine {
   private orbitalMaxCd = 6.2;
   private mineTimer = 3.4;
   private mineMaxCd = 5.2;
+  private sawTimer = 3.0;
+  private sawMaxCd = 4.6;
+  private bhTimer = 4.8;
+  private bhMaxCd = 7.6;
   private crateTimer = 15;
   private eliteTimer = 16;
   private droneTimer = 1.4;
@@ -295,6 +299,28 @@ export class CanvasEngine {
   private lasers: LaserBeamVfx[] = [];
   private orbitalPillars: OrbitalPillarVfx[] = [];
   private mines: LandMine[] = [];
+  private sawblades: {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    returning: boolean;
+    damage: number;
+    radius: number;
+    rot: number;
+    tickTimer: number;
+    fiery: boolean;
+  }[] = [];
+  private blackholes: {
+    x: number;
+    y: number;
+    radius: number;
+    dps: number;
+    boomDmg: number;
+    life: number;
+    maxLife: number;
+    tickTimer: number;
+  }[] = [];
   private trucks: TruckEntity[] = [];
   private tornados: TornadoEntity[] = [];
   private crates: SupplyCrate[] = [];
@@ -543,6 +569,8 @@ export class CanvasEngine {
     this.beamTimer = 3.0;
     this.orbitalTimer = 4.2;
     this.mineTimer = 2.8;
+    this.sawTimer = 2.4;
+    this.bhTimer = 4.2;
     this.crateTimer = this.hasRelic('golden_compass') ? 10 : 14;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
@@ -824,6 +852,8 @@ export class CanvasEngine {
     this.updateTrucks(dt);
     this.updateTornados(dt);
     this.updateMines(dt);
+    this.updateSawblades(dt);
+    this.updateBlackholes(dt);
     this.updateCrates(dt);
     this.updatePet(dt);
     this.updateVfx(dt);
@@ -1013,6 +1043,28 @@ export class CanvasEngine {
       if (this.mineTimer <= 0 && this.mines.length < 14) {
         this.mineTimer = this.mineMaxCd;
         this.castMines(mineLv);
+      }
+    }
+
+    // 10. 回旋锯刃
+    const sawLv = this.upgrades.skill_sawblade || 0;
+    if (sawLv > 0 && this.zombies.length > 0) {
+      this.sawTimer -= dt;
+      if (this.sawTimer <= 0) {
+        this.sawMaxCd = Math.max(2.1, (4.8 - sawLv * 0.42) * this.getCooldownFactor());
+        this.sawTimer = this.sawMaxCd;
+        this.castSawblade(sawLv);
+      }
+    }
+
+    // 11. 黑洞奇点
+    const bhLv = this.upgrades.skill_blackhole || 0;
+    if (bhLv > 0 && this.zombies.length > 0) {
+      this.bhTimer -= dt;
+      if (this.bhTimer <= 0) {
+        this.bhMaxCd = Math.max(3.6, (8.0 - bhLv * 0.65) * this.getCooldownFactor());
+        this.bhTimer = this.bhMaxCd;
+        this.castBlackhole(bhLv);
       }
     }
   }
@@ -1279,6 +1331,137 @@ export class CanvasEngine {
       this.mines.push({ x: mx, y: my, radius, damage: dmg, life: 22 });
     }
     this.sound.playPickup(0.85);
+  }
+
+  private castSawblade(lv: number): void {
+    const count = lv >= 5 ? 2 : 1;
+    const fiery = (this.upgrades.skill_thermobaric || 0) > 0;
+    const dmg = (68 + lv * 32) * (fiery ? 1.45 : 1) * this.getDamageMultiplier();
+    const target = this.zombies.reduce((best, z) => (!best || z.y > best.y ? z : best), null as Zombie | null);
+    const baseAngle = target ? Math.atan2(target.y - HERO_Y, target.x - HERO_X) : -Math.PI / 2;
+    for (let i = 0; i < count; i++) {
+      const a = baseAngle + (count === 2 ? (i === 0 ? -0.18 : 0.18) : 0);
+      this.sawblades.push({
+        x: HERO_X,
+        y: WALL_Y - 12,
+        vx: Math.cos(a) * 430,
+        vy: Math.sin(a) * 430,
+        returning: false,
+        damage: dmg,
+        radius: 26 + lv * 3,
+        rot: 0,
+        tickTimer: 0,
+        fiery
+      });
+    }
+    this.sound.playDash();
+  }
+
+  private updateSawblades(dt: number): void {
+    for (let i = this.sawblades.length - 1; i >= 0; i--) {
+      const s = this.sawblades[i];
+      s.rot += dt * 18;
+      if (!s.returning) {
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        if (s.x < ROAD_LEFT + 22 || s.x > ROAD_RIGHT - 22) s.vx *= -1;
+        if (s.y <= 95) s.returning = true;
+      } else {
+        const dx = HERO_X - s.x;
+        const dy = WALL_Y - s.y;
+        const d = Math.hypot(dx, dy) || 1;
+        s.x += (dx / d) * 470 * dt;
+        s.y += (dy / d) * 470 * dt;
+        if (d < 28) {
+          this.sawblades.splice(i, 1);
+          continue;
+        }
+      }
+      s.tickTimer -= dt;
+      if (s.tickTimer <= 0) {
+        s.tickTimer = 0.16;
+        for (let j = this.zombies.length - 1; j >= 0; j--) {
+          const z = this.zombies[j];
+          if (Math.hypot(z.x - s.x, z.y - s.y) <= s.radius + z.radius) {
+            if (s.fiery) {
+              z.burnTimer = Math.max(z.burnTimer, 2.8);
+              z.burnDps = 22 * this.getDamageMultiplier();
+            }
+            this.damageZombie(
+              z,
+              s.damage,
+              false,
+              s.fiery ? '#ff7b00' : '#e2e8f0',
+              s.fiery ? '🪃🔥 烈焰电锯' : '🪃 回旋锯刃'
+            );
+          }
+        }
+      }
+    }
+  }
+
+  private castBlackhole(lv: number): void {
+    const target = this.zombies.reduce((best, z) => (!best || z.hp > best.hp ? z : best), null as Zombie | null);
+    const x = target ? Math.max(ROAD_LEFT + 70, Math.min(ROAD_RIGHT - 70, target.x)) : HERO_X;
+    const y = target ? Math.max(150, Math.min(WALL_Y - 140, target.y)) : 360;
+    const dur = 2.8 + lv * 0.45;
+    this.blackholes.push({
+      x,
+      y,
+      radius: 95 + lv * 14,
+      dps: (52 + lv * 26) * this.getDamageMultiplier(),
+      boomDmg: (190 + lv * 85) * this.getDamageMultiplier(),
+      life: dur,
+      maxLife: dur,
+      tickTimer: 0.2
+    });
+    this.spawnRing(x, y, '#a855f7', 110, 0.45);
+    this.sound.playMissile();
+  }
+
+  private updateBlackholes(dt: number): void {
+    for (let i = this.blackholes.length - 1; i >= 0; i--) {
+      const bh = this.blackholes[i];
+      bh.life -= dt;
+      for (const z of this.zombies) {
+        if (z.isBoss) continue;
+        const dx = bh.x - z.x;
+        const dy = bh.y - z.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 6 && d < bh.radius + 65) {
+          z.x += (dx / d) * 195 * dt;
+          z.y += (dy / d) * 195 * dt;
+        }
+      }
+      bh.tickTimer -= dt;
+      if (bh.tickTimer <= 0) {
+        bh.tickTimer = 0.28;
+        for (let j = this.zombies.length - 1; j >= 0; j--) {
+          const z = this.zombies[j];
+          if (Math.hypot(z.x - bh.x, z.y - bh.y) <= bh.radius + z.radius) {
+            this.damageZombie(z, bh.dps * 0.28, false, '#c084fc', '🌌 黑洞奇点');
+          }
+        }
+      }
+      if (bh.life <= 0) {
+        this.spawnExplosionVfx(bh.x, bh.y, bh.radius * 1.15, '#a855f7');
+        this.sound.playExplosion(true);
+        const hasVoidStorm = (this.upgrades.skill_lightning || 0) > 0;
+        let bolts = 0;
+        for (let j = this.zombies.length - 1; j >= 0; j--) {
+          const z = this.zombies[j];
+          const dist = Math.hypot(z.x - bh.x, z.y - bh.y);
+          if (dist <= bh.radius * 1.1 + z.radius) {
+            this.damageZombie(z, bh.boomDmg, true, '#e879f9', hasVoidStorm ? '🌌⚡ 虚空雷暴' : '🌌 黑洞奇点');
+          } else if (hasVoidStorm && bolts < 5 && dist <= bh.radius * 2.1) {
+            bolts++;
+            this.spawnLightningBolt(bh.x, bh.y, z.x, z.y, '#c084fc');
+            this.damageZombie(z, bh.boomDmg * 0.75, true, '#c084fc', '🌌⚡ 虚空雷暴');
+          }
+        }
+        this.blackholes.splice(i, 1);
+      }
+    }
   }
 
   private updateMines(dt: number): void {
@@ -2109,7 +2292,10 @@ export class CanvasEngine {
       ['烈焰风暴', 'skill_tornado'],
       ['射线', 'skill_beam'],
       ['离子炮', 'skill_orbital'],
-      ['地雷', 'skill_mines']
+      ['地雷', 'skill_mines'],
+      ['锯', 'skill_sawblade'],
+      ['黑洞', 'skill_blackhole'],
+      ['虚空雷暴', 'skill_blackhole']
     ];
     let masteryMult = 1;
     if (this.save.skillMastery) {
@@ -2559,6 +2745,8 @@ export class CanvasEngine {
     this.lasers = [];
     this.orbitalPillars = [];
     this.mines = [];
+    this.sawblades = [];
+    this.blackholes = [];
     this.trucks = [];
     this.tornados = [];
     this.crates = [];
@@ -2797,6 +2985,52 @@ export class CanvasEngine {
     }
 
     // 6. Tornados (Layered Swirling Anime Wind or Blazing Fire-Tornado Synergy!)
+    // + 6b. Black Holes & Sawblades
+    for (const bh of this.blackholes) {
+      ctx.save();
+      ctx.translate(bh.x, bh.y);
+      const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.radius);
+      grad.addColorStop(0, 'rgba(10, 4, 24, 0.96)');
+      grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.65)');
+      grad.addColorStop(0.8, 'rgba(192, 132, 252, 0.25)');
+      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(232, 121, 249, 0.85)';
+      ctx.lineWidth = 3;
+      const rot = this.elapsed * 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, bh.radius * 0.42, rot, rot + Math.PI * 1.3);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const s of this.sawblades) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = s.fiery ? '#ff7b00' : '#cbd5e1';
+      ctx.strokeStyle = s.fiery ? '#fef08a' : '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const teeth = 10;
+      for (let t = 0; t < teeth * 2; t++) {
+        const ang = (t * Math.PI) / teeth;
+        const rad = t % 2 === 0 ? s.radius : s.radius * 0.68;
+        if (t === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = s.fiery ? '#fef08a' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     const fireTornadoOn = (this.upgrades.skill_thermobaric || 0) > 0;
     for (const tor of this.tornados) {
       ctx.save();
@@ -3575,7 +3809,9 @@ export class CanvasEngine {
       skill_tornado: { cur: this.tornadoTimer, max: this.tornadoMaxCd },
       skill_beam: { cur: this.beamTimer, max: this.beamMaxCd },
       skill_orbital: { cur: this.orbitalTimer, max: this.orbitalMaxCd },
-      skill_mines: { cur: this.mineTimer, max: this.mineMaxCd }
+      skill_mines: { cur: this.mineTimer, max: this.mineMaxCd },
+      skill_sawblade: { cur: this.sawTimer, max: this.sawMaxCd },
+      skill_blackhole: { cur: this.bhTimer, max: this.bhMaxCd }
     };
 
     const activeSkills = UPGRADE_POOL.filter((u) => (this.upgrades[u.id] || 0) > 0).map((u) => {
@@ -3610,6 +3846,12 @@ export class CanvasEngine {
     }
     if ((this.upgrades.skill_beam || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
       activeSynergies.push({ icon: '☄️❄️', name: '极寒射线' });
+    }
+    if ((this.upgrades.skill_sawblade || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
+      activeSynergies.push({ icon: '🪃🔥', name: '烈焰电锯' });
+    }
+    if ((this.upgrades.skill_blackhole || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
+      activeSynergies.push({ icon: '🌌⚡', name: '虚空雷暴' });
     }
 
     this.callbacks.onHudUpdate({

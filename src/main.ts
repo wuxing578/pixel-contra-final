@@ -640,6 +640,7 @@ function renderGear(): void {
       if (maxed || save.gold < cost) return;
       save.gold -= cost;
       save.gear[g.id] = lv + 1;
+      save.dailyQuests.upgrades = (save.dailyQuests.upgrades || 0) + 1;
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
@@ -652,6 +653,7 @@ function renderGear(): void {
       save.gold -= GEAR_ENCHANT_COST;
       const rolled = rollGearEnchant();
       save.gearEnchants[g.id] = rolled;
+      save.dailyQuests.upgrades = (save.dailyQuests.upgrades || 0) + 1;
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
@@ -690,6 +692,7 @@ function renderMastery(): void {
       if (maxed || save.gold < cost) return;
       save.gold -= cost;
       save.skillMastery[sk.id] = lv + 1;
+      save.dailyQuests.upgrades = (save.dailyQuests.upgrades || 0) + 1;
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
@@ -1238,7 +1241,9 @@ function renderGuide(): void {
     { icon: '🛰️⚡', name: '天基雷暴', req: '卫星离子炮 + 电磁雷击', fx: '离子光柱轰击时向周围 4 名僵尸扩散紫雷' },
     { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' },
     { icon: '🌪️🔥', name: '烈焰风暴', req: '旋风加农 + 温压燃烧弹', fx: '龙卷风进化为炽热火龙卷，绞杀伤害 +45% 并群体灼烧' },
-    { icon: '☄️❄️', name: '极寒射线', req: '高能射线 + 干冰急冻弹', fx: '高能激光升级为冰霜射线，瞬间冰冻沿途全部僵尸 1.4 秒' }
+    { icon: '☄️❄️', name: '极寒射线', req: '高能射线 + 干冰急冻弹', fx: '高能激光升级为冰霜射线，瞬间冰冻沿途全部僵尸 1.4 秒' },
+    { icon: '🪃🔥', name: '烈焰电锯', req: '回旋锯刃 + 温压燃烧弹', fx: '合金锯刃进化为火焰锯轮，点燃沿途全员且伤害 +45%' },
+    { icon: '🌌⚡', name: '虚空雷暴', req: '黑洞奇点 + 电磁雷击', fx: '黑洞坍缩瞬间向周围 5 名僵尸轰出连锁暗紫天雷' }
   ];
   const zombies = [
     { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、旋风加农和装甲车清场' },
@@ -1262,7 +1267,7 @@ function renderGuide(): void {
         <div class="muted-xs">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
       </div>`;
     }).join('') +
-    `<div class="modal-tag" style="margin-top:6px;">⚡ 7 大核心羁绊配方</div>` +
+    `<div class="modal-tag" style="margin-top:6px;">⚡ 9 大核心羁绊配方</div>` +
     synergies
       .map(
         (s) => `
@@ -1622,6 +1627,7 @@ $('btn-buy-all-meta').addEventListener('click', () => {
 $('btn-draw-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW_COST) return;
   save.credits -= GEM_DRAW_COST;
+  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
   const gem = drawGemWithPity();
   persistSave(save);
   engine.updateSaveRef(save);
@@ -1635,6 +1641,7 @@ $('btn-draw-gem').addEventListener('click', () => {
 $('btn-draw10-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW10_COST) return;
   save.credits -= GEM_DRAW10_COST;
+  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
   const pulled: GemItem[] = [];
   for (let i = 0; i < 10; i++) pulled.push(drawGemWithPity());
   persistSave(save);
@@ -1898,6 +1905,7 @@ $('btn-do-smelt').addEventListener('click', () => {
   save.credits += sumDia;
   save.gold += sumGold;
   save.smeltCharge = (save.smeltCharge || 0) + sumFire;
+  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
   selectedGemUid = null;
   persistSave(save);
   engine.updateSaveRef(save);
