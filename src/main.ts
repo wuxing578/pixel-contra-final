@@ -237,11 +237,11 @@ function switchTab(tab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards'): void {
 
 function getPatrolAccumulated(): { mins: number; gold: number; diamonds: number } {
   const mins = Math.min(24 * 60, Math.max(0, Math.floor((Date.now() - save.lastPatrolTime) / 60000)));
-  const stageFactor = 1 + Object.keys(save.clearedStages).length * 0.35;
+  const stageFactor = 1 + Object.keys(save.clearedStages).length * 0.32;
   return {
     mins,
-    gold: Math.round(mins * 35 * stageFactor),
-    diamonds: Math.floor(mins * 1.4 * stageFactor)
+    gold: Math.round(mins * 40 * stageFactor),
+    diamonds: 0
   };
 }
 
@@ -691,7 +691,7 @@ function renderBattleView(): void {
   // Patrol Idle Loot
   const p = getPatrolAccumulated();
   $('patrol-time').textContent = p.mins >= 60 ? `${Math.floor(p.mins / 60)}时${p.mins % 60}分` : `${p.mins}分钟`;
-  $('patrol-preview').textContent = `💰 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`;
+  $('patrol-preview').textContent = `💰 +${p.gold.toLocaleString()}（纯金币补给）`;
   $('patrol-cta').textContent = p.gold > 0 ? '立即领取' : '巡逻中';
 }
 
@@ -1012,12 +1012,12 @@ function showGachaModal(pulled: GemItem[]): void {
 }
 
 const MARKET_OFFERS = [
-  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 3,200 金币', badge: '5折', currency: 'dia' as const, cost: 90, grant: () => { save.gold += 3200; } },
-  { id: 'mk_fire', icon: '🔥', name: '熔炼炉火罐', desc: '熔炼炉充能 +45 炉火', badge: '7折', currency: 'gold' as const, cost: 1400, grant: () => { save.smeltCharge = (save.smeltCharge || 0) + 45; } },
-  { id: 'mk_pass', icon: '🎖️', name: '战令加速包', desc: '赛季战令经验 +650 XP', badge: '7折', currency: 'dia' as const, cost: 110, grant: () => { save.passXp += 650; } },
-  { id: 'mk_epic', icon: '💜', name: '黑市·史诗核心', desc: '随机直购 1 颗史诗宝石', badge: '5折', currency: 'gold' as const, cost: 1800, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
-  { id: 'mk_leg', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '7折', currency: 'dia' as const, cost: 260, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
-  { id: 'mk_mythic', icon: '❤️', name: '黑市特供·神话', desc: '限量直购 1 颗神话红宝石', badge: '5折', currency: 'dia' as const, cost: 680, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
+  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 4,000 金币', badge: '5折', currency: 'dia' as const, cost: 120, grant: () => { save.gold += 4000; } },
+  { id: 'mk_fire', icon: '🔥', name: '熔炼炉火罐', desc: '熔炼炉充能 +35 炉火', badge: '7折', currency: 'gold' as const, cost: 1800, grant: () => { save.smeltCharge = (save.smeltCharge || 0) + 35; } },
+  { id: 'mk_pass', icon: '🎖️', name: '战令加速包', desc: '赛季战令经验 +600 XP', badge: '7折', currency: 'dia' as const, cost: 150, grant: () => { save.passXp += 600; } },
+  { id: 'mk_epic', icon: '💜', name: '黑市·史诗核心', desc: '随机直购 1 颗史诗宝石', badge: '5折', currency: 'gold' as const, cost: 2400, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_leg', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '7折', currency: 'dia' as const, cost: 420, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_mythic', icon: '❤️', name: '黑市特供·神话', desc: '限量直购 1 颗神话红宝石', badge: '限量', currency: 'dia' as const, cost: 1280, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
 ];
 
 function renderMarket(): void {
@@ -1068,12 +1068,12 @@ const COMMANDER_PACKS = [
     id: 'pk_starter_free',
     icon: '🎁',
     name: '指挥官启航免费礼',
-    desc: '免费领取：💰 2,500 金币 + 💎 300 钻石 + 史诗宝石×1',
+    desc: '免费领取：💰 2,000 金币 + 💎 100 钻石 + 史诗宝石×1',
     badge: '免费限1次',
     costDia: 0,
     grant: () => {
-      save.gold += 2500;
-      save.credits += 300;
+      save.gold += 2000;
+      save.credits += 100;
       const g = createGemByRarity('epic');
       save.gems.unshift(g);
       showGachaModal([g]);
@@ -1083,23 +1083,23 @@ const COMMANDER_PACKS = [
     id: 'pk_gold_surge',
     icon: '💰',
     name: '战备金币暴击箱',
-    desc: '一次性获 💰 12,000 金币 + 🔥 80 熔炼炉火（快速锻造/专精）',
+    desc: '一次性获 💰 15,000 金币 + 🔥 60 熔炼炉火（快速锻造/专精）',
     badge: '超值特惠',
-    costDia: 260,
+    costDia: 320,
     grant: () => {
-      save.gold += 12000;
-      save.smeltCharge = (save.smeltCharge || 0) + 80;
+      save.gold += 15000;
+      save.smeltCharge = (save.smeltCharge || 0) + 60;
     }
   },
   {
     id: 'pk_mythic_vip',
     icon: '👑',
     name: '神话核心尊享礼盒',
-    desc: '必得 ❤️ 神话红宝石×2 + 💰 8,000 金币 + 🎖️ 1,000 战令XP',
+    desc: '必得 ❤️ 神话红宝石×2 + 💰 10,000 金币 + 🎖️ 1,000 战令XP',
     badge: '限购1次',
-    costDia: 980,
+    costDia: 1680,
     grant: () => {
-      save.gold += 8000;
+      save.gold += 10000;
       save.passXp += 1000;
       const g1 = createGemByRarity('mythic');
       const g2 = createGemByRarity('mythic');
@@ -1111,13 +1111,13 @@ const COMMANDER_PACKS = [
     id: 'pk_growth_fund',
     icon: '🌟',
     name: '防线星级成长基金',
-    desc: '累计总星 ≥ 15★ 即可领取：💎 1,500 钻石 + 💰 15,000 金币',
+    desc: '累计总星 ≥ 15★ 即可领取：💎 680 钻石 + 💰 10,000 金币',
     badge: '成长返利',
     costDia: 0,
     reqStars: 15,
     grant: () => {
-      save.credits += 1500;
-      save.gold += 15000;
+      save.credits += 680;
+      save.gold += 10000;
     }
   }
 ];
@@ -1944,11 +1944,9 @@ $('btn-sweep-stage').addEventListener('click', () => {
   if (stars < 3 || save.sweepLeft <= 0) return;
   const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
   const diffMult = DIFFICULTIES[diff].rewardMult;
-  const goldGain = Math.round((420 + stage.index * 95) * diffMult);
-  const diaGain = Math.round((28 + stage.index * 6) * diffMult);
+  const goldGain = Math.round((560 + stage.index * 120) * diffMult);
   save.sweepLeft--;
   save.gold += goldGain;
-  save.credits += diaGain;
   save.passXp += 160;
   save.dailyQuests.runs = (save.dailyQuests.runs || 0) + 1;
   persistSave(save);
@@ -1956,7 +1954,7 @@ $('btn-sweep-stage').addEventListener('click', () => {
   sound.unlock();
   sound.playOverdrive();
   refreshAllLobbyViews();
-  showToast(`⚡ 三星扫荡【${stage.name}】：💰+${goldGain.toLocaleString()} · 💎+${diaGain} · +160XP`);
+  showToast(`⚡ 三星扫荡【${stage.name}】：💰+${goldGain.toLocaleString()} · +160XP`);
 });
 
 $('mode-campaign').addEventListener('click', () => {
@@ -2621,8 +2619,8 @@ $('btn-daily').addEventListener('click', () => {
       showGachaModal([g]);
     }
   } else {
-    save.credits += 200;
-    save.gold += 500;
+    save.credits += 25;
+    save.gold += 600;
   }
 
   persistSave(save);

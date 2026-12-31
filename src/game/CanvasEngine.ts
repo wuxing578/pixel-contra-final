@@ -697,7 +697,7 @@ export class CanvasEngine {
   }
 
   private getRunDiamondCap(): number {
-    return this.save.selectedMode === 'endless' ? 150 : 45;
+    return this.save.selectedMode === 'endless' ? 40 : 15;
   }
 
   private addRunDiamonds(amount: number): number {
@@ -1931,8 +1931,8 @@ export class CanvasEngine {
     this.sound.playOverdrive();
     const dmg = Math.round(this.bossRushTotalDmg);
     const stars = dmg >= 400000 ? 3 : dmg >= 150000 ? 2 : 1;
-    const rewardDia = Math.min(180, 35 + Math.round(dmg / 4500));
-    this.creditsEarned = Math.min(200, this.creditsEarned + rewardDia);
+    const rewardDia = Math.min(60, 15 + Math.round(dmg / 12000));
+    this.creditsEarned = Math.min(60, this.creditsEarned + rewardDia);
     const isNewBest = dmg > (this.save.bestBossDamage || 0);
     this.emitHud();
     this.callbacks.onGameOver({
@@ -2484,10 +2484,9 @@ export class CanvasEngine {
     } else if (roll === 2) {
       const heal = Math.round(this.wallMaxHp * 0.3);
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
-      const diaAdd = this.addRunDiamonds(15);
-      this.goldEarned += 180;
-      this.spawnDamageText(c.x, c.y - 10, `+${heal}防线 +180💰`, '#2ed573', true);
-      this.showBanner(`🧱 空投：紧急抢修！防线 +30% · 💰+180${diaAdd > 0 ? ` · 💎+${diaAdd}` : ''}！`, 2.2);
+      this.goldEarned += 240;
+      this.spawnDamageText(c.x, c.y - 10, `+${heal}防线 +240💰`, '#2ed573', true);
+      this.showBanner(`🧱 空投：紧急抢修！防线 +30% · 💰+240！`, 2.2);
     } else {
       this.airstrikeCharge = 100;
       this.spawnDamageText(c.x, c.y - 10, '✈️ 轰炸瞬间就绪!', '#ff7b00', true);
@@ -2681,8 +2680,8 @@ export class CanvasEngine {
       }
 
       // Boss Kill awards scarce anti-farm capped Diamonds!
-      this.addRunDiamonds(15);
-      this.goldEarned += Math.round(260 * this.getCurrentStage().creditMult);
+      this.addRunDiamonds(5);
+      this.goldEarned += Math.round(280 * this.getCurrentStage().creditMult);
 
       // Campaign Mode Wave 10 Final Boss Defeated => VICTORY!
       if (this.save.selectedMode === 'campaign' && this.wave >= 10) {
@@ -2813,7 +2812,7 @@ export class CanvasEngine {
     const isFirstClear = !this.save.clearedStages[clearKey];
     const diffReward = DIFFICULTIES[this.save.selectedDifficulty].rewardMult;
     const firstClearBonus = isFirstClear ? Math.round(stage.firstClearReward * diffReward) : 0;
-    this.addRunDiamonds(15);
+    this.addRunDiamonds(5);
     const totalCredits = this.creditsEarned + firstClearBonus;
     const isNewBest = this.score > this.save.bestScore;
 

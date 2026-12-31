@@ -55,7 +55,7 @@ export const HEROES: HeroDef[] = [
     passiveDesc: '开局自带【温压燃烧弹 Lv.1】，火焰与爆炸伤害 +25%',
     tintHex: 0xffd1b3,
     ringColor: 0xff7b00,
-    unlockCost: 600,
+    unlockCost: 680,
     unlockStageIndex: 1
   },
   {
@@ -68,7 +68,7 @@ export const HEROES: HeroDef[] = [
     passiveDesc: '开局自带【干冰急冻弹 Lv.1】，暴击率 +12%，冰冻延长 35%',
     tintHex: 0xc2f0ff,
     ringColor: 0x7dd3fc,
-    unlockCost: 1200,
+    unlockCost: 1280,
     unlockStageIndex: 2
   },
   {
@@ -81,7 +81,7 @@ export const HEROES: HeroDef[] = [
     passiveDesc: '开局自带【高能射线 Lv.1】，全技能冷却 -12%，暴击伤害 +35%',
     tintHex: 0xe9d5ff,
     ringColor: 0xc084fc,
-    unlockCost: 2000,
+    unlockCost: 1980,
     unlockStageIndex: 4
   }
 ];
@@ -100,7 +100,7 @@ export const STAGES: StageDef[] = [
     hpMult: 1.0,
     spawnRateMult: 1.0,
     creditMult: 1.0,
-    firstClearReward: 50
+    firstClearReward: 20
   },
   {
     id: 'sunset',
@@ -115,7 +115,7 @@ export const STAGES: StageDef[] = [
     hpMult: 1.8,
     spawnRateMult: 1.15,
     creditMult: 1.35,
-    firstClearReward: 65
+    firstClearReward: 22
   },
   {
     id: 'bloodmoon',
@@ -130,7 +130,7 @@ export const STAGES: StageDef[] = [
     hpMult: 3.2,
     spawnRateMult: 1.3,
     creditMult: 1.8,
-    firstClearReward: 80
+    firstClearReward: 25
   },
   {
     id: 'toxic',
@@ -145,7 +145,7 @@ export const STAGES: StageDef[] = [
     hpMult: 5.5,
     spawnRateMult: 1.45,
     creditMult: 2.4,
-    firstClearReward: 95
+    firstClearReward: 28
   },
   {
     id: 'apocalypse',
@@ -160,7 +160,7 @@ export const STAGES: StageDef[] = [
     hpMult: 9.5,
     spawnRateMult: 1.6,
     creditMult: 3.2,
-    firstClearReward: 110
+    firstClearReward: 30
   },
   {
     id: 'frostland',
@@ -175,7 +175,7 @@ export const STAGES: StageDef[] = [
     hpMult: 15,
     spawnRateMult: 1.7,
     creditMult: 4.0,
-    firstClearReward: 125
+    firstClearReward: 32
   },
   {
     id: 'cybercity',
@@ -190,7 +190,7 @@ export const STAGES: StageDef[] = [
     hpMult: 24,
     spawnRateMult: 1.8,
     creditMult: 5.0,
-    firstClearReward: 140
+    firstClearReward: 35
   },
   {
     id: 'voidrift',
@@ -205,7 +205,7 @@ export const STAGES: StageDef[] = [
     hpMult: 38,
     spawnRateMult: 1.9,
     creditMult: 6.5,
-    firstClearReward: 160
+    firstClearReward: 40
   }
 ];
 
@@ -296,7 +296,7 @@ EXTRA_STAGE_SPECS.forEach(([id, name, icon], i) => {
     hpMult,
     spawnRateMult: Math.min(2.6, 1.9 + i * 0.03),
     creditMult: Number((7.0 + i * 0.65).toFixed(1)),
-    firstClearReward: Math.min(300, 165 + Math.floor(i * 2.5))
+    firstClearReward: Math.min(60, 40 + Math.floor(i / 3))
   });
 });
 
@@ -376,11 +376,11 @@ export function getGearSetTier(gear: Record<GearSlotId, number>): number {
 }
 
 export const LOGIN_REWARDS_7D: LoginRewardDef[] = [
-  { day: 1, icon: '💰', label: '800金币', gold: 800 },
-  { day: 2, icon: '💎', label: '150钻石', diamonds: 150 },
+  { day: 1, icon: '💰', label: '1,200金币', gold: 1200 },
+  { day: 2, icon: '💎', label: '60钻石', diamonds: 60 },
   { day: 3, icon: '💜', label: '史诗宝石', gemRarity: 'epic' },
-  { day: 4, icon: '💰', label: '1800金币', gold: 1800 },
-  { day: 5, icon: '💎', label: '300钻石', diamonds: 300 },
+  { day: 4, icon: '💰', label: '2,800金币', gold: 2800 },
+  { day: 5, icon: '💎', label: '120钻石', diamonds: 120 },
   { day: 6, icon: '🧡', label: '传说宝石', gemRarity: 'legendary' },
   { day: 7, icon: '❤️', label: '神话红宝', gemRarity: 'mythic' }
 ];
@@ -495,7 +495,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'golden_valkyrie',
     name: '黄金女武神',
     icon: '👑',
-    cost: 400,
+    cost: 380,
     bonusDesc: '全武器与技能伤害 +12% · 黄金弹道',
     cssFilter: 'sepia(0.85) saturate(2.6) hue-rotate(-8deg) brightness(1.12)',
     haloColor: '#ffd43b',
@@ -509,7 +509,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'crimson_reaper',
     name: '猩红死神',
     icon: '🩸',
-    cost: 650,
+    cost: 580,
     bonusDesc: '暴击率 +8% · 全伤 +8% · 猩红弹道',
     cssFilter: 'hue-rotate(140deg) saturate(2.2) contrast(1.1)',
     haloColor: '#ff2e4c',
@@ -523,7 +523,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'cyber_phantom',
     name: '霓虹幻影',
     icon: '⚡',
-    cost: 900,
+    cost: 880,
     bonusDesc: '全技能冷却 -10% · 暴击 +5% · 霓虹弹道',
     cssFilter: 'hue-rotate(75deg) saturate(2.1) brightness(1.1)',
     haloColor: '#c084fc',
@@ -537,7 +537,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'void_emperor',
     name: '虚空机甲皇',
     icon: '🌌',
-    cost: 1500,
+    cost: 2280,
     bonusDesc: '全伤 +18% · 防线 +300 · 虚空紫金光环',
     cssFilter: 'hue-rotate(255deg) saturate(2.4) contrast(1.15) brightness(1.08)',
     haloColor: '#a855f7',
@@ -551,7 +551,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'frost_queen',
     name: '极地冰皇',
     icon: '❄️',
-    cost: 800,
+    cost: 1280,
     bonusDesc: '暴击率 +10% · 冷却 -8% · 极寒晶蓝光环',
     cssFilter: 'hue-rotate(185deg) saturate(1.8) brightness(1.18)',
     haloColor: '#7dd3fc',
@@ -565,7 +565,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'emerald_viper',
     name: '剧毒幽灵',
     icon: '☣️',
-    cost: 750,
+    cost: 1680,
     bonusDesc: '全伤 +14% · 防线 +180 · 荧光翡翠光环',
     cssFilter: 'hue-rotate(285deg) saturate(2.3) brightness(1.1)',
     haloColor: '#4ade80',
@@ -600,7 +600,7 @@ export const WEAPONS: WeaponDef[] = [
     id: 'shotgun',
     name: '爆裂霰弹炮',
     icon: '💥',
-    costGold: 1800,
+    costGold: 2800,
     costDiamonds: 0,
     tag: '扇形清潮·击退',
     desc: '每次喷射 5 发炽热散弹并强力击退僵尸，贴脸清潮极爽',
@@ -619,7 +619,7 @@ export const WEAPONS: WeaponDef[] = [
     name: '电磁加特林',
     icon: '⚙️',
     costGold: 0,
-    costDiamonds: 450,
+    costDiamonds: 580,
     tag: '超高速弹幕',
     desc: '三管旋转机枪，射速 +135% 倾泻密集弹雨，压制力拉满',
     fireRateMult: 2.35,
@@ -637,7 +637,7 @@ export const WEAPONS: WeaponDef[] = [
     name: '轨道穿甲狙',
     icon: '🎯',
     costGold: 0,
-    costDiamonds: 800,
+    costDiamonds: 980,
     tag: '高暴贯穿·秒王',
     desc: '发射磁轨贯穿光弹，单发伤害 2.85x，暴击 +18%，自带 +4 穿透',
     fireRateMult: 0.45,
@@ -671,7 +671,7 @@ export const DRONES: DroneDef[] = [
     name: '炽焰支援机',
     icon: '🔥',
     color: '#fb923c',
-    costGold: 2400,
+    costGold: 3200,
     costDiamonds: 0,
     skillName: '微型爆裂导弹',
     skillDesc: '每 2.0 秒发射追踪爆裂导弹，大范围轰炸并点燃尸潮',
@@ -685,7 +685,7 @@ export const DRONES: DroneDef[] = [
     icon: '❄️',
     color: '#7dd3fc',
     costGold: 0,
-    costDiamonds: 550,
+    costDiamonds: 680,
     skillName: '零度冰霜脉冲',
     skillDesc: '每 2.1 秒释放极寒冲击波，冰冻前排冲脸尸潮',
     bonusDesc: '全伤 +8% · 技能冷却 -4%',
@@ -698,7 +698,7 @@ export const DRONES: DroneDef[] = [
     icon: '⚡',
     color: '#c084fc',
     costGold: 0,
-    costDiamonds: 950,
+    costDiamonds: 1180,
     skillName: '双联破盾电磁炮',
     skillDesc: '每 1.7 秒齐射双道电磁射线，对精英与 Boss 护盾造成 1.75x 破盾伤害',
     bonusDesc: '全伤 +15% · 技能冷却 -6%',
@@ -732,7 +732,7 @@ export const PETS: PetDef[] = [
     name: '烈焰雏凤',
     icon: '🐦‍🔥',
     sprite: 'assets/pet_phoenix.png',
-    cost: 500,
+    cost: 480,
     color: '#ff7b00',
     skillName: '炽炎爆裂球',
     skillDesc: '每 2.6 秒发射爆裂火球灼烧成群尸潮',
@@ -745,7 +745,7 @@ export const PETS: PetDef[] = [
     name: '极寒雪鸮',
     icon: '🦉',
     sprite: 'assets/pet_frostowl.png',
-    cost: 800,
+    cost: 780,
     color: '#7dd3fc',
     skillName: '冰霜羽箭',
     skillDesc: '每 2.8 秒发射冰霜羽箭冰冻前排僵尸 1.8 秒',
@@ -758,7 +758,7 @@ export const PETS: PetDef[] = [
     name: '虚空机甲龙',
     icon: '🐉',
     sprite: 'assets/pet_phoenix.png',
-    cost: 1400,
+    cost: 1580,
     color: '#c084fc',
     skillName: '虚空双雷炮',
     skillDesc: '每 2.1 秒喷射双发虚空雷电穿透清场',
@@ -771,7 +771,7 @@ export const PETS: PetDef[] = [
     name: '泰坦炮塔机',
     icon: '🤖',
     sprite: 'assets/pet_titanbot.png',
-    cost: 1100,
+    cost: 1180,
     color: '#f59e0b',
     skillName: '高爆重炮',
     skillDesc: '每 2.3 秒轰射高爆炮弹范围重击尸潮',
@@ -784,7 +784,7 @@ export const PETS: PetDef[] = [
     name: '九尾星狐',
     icon: '🦊',
     sprite: 'assets/pet_celestial.png',
-    cost: 1800,
+    cost: 2280,
     color: '#fb7185',
     skillName: '九尾星辰雷',
     skillDesc: '每 1.9 秒释放 3 道星辰雷电精准锁敌',
@@ -857,8 +857,8 @@ export const DIFFICULTIES: Record<
   { id: DifficultyId; name: string; hpMult: number; rewardMult: number; badge: string }
 > = {
   normal: { id: 'normal', name: '普通', hpMult: 1.0, rewardMult: 1.0, badge: '1.0x' },
-  hard: { id: 'hard', name: '困难', hpMult: 2.3, rewardMult: 1.8, badge: '2.3x' },
-  nightmare: { id: 'nightmare', name: '噩梦', hpMult: 4.8, rewardMult: 3.0, badge: '4.8x' }
+  hard: { id: 'hard', name: '困难', hpMult: 2.3, rewardMult: 1.4, badge: '2.3x' },
+  nightmare: { id: 'nightmare', name: '噩梦', hpMult: 4.8, rewardMult: 1.8, badge: '4.8x' }
 };
 
 export function getStageClearKey(stageId: string, diff: DifficultyId): string {
@@ -939,8 +939,8 @@ export const DAILY_QUEST_DEFS = [
     desc: '今日累计击杀 300 只僵尸',
     target: 300,
     field: 'kills' as const,
-    diamonds: 80,
-    gold: 300,
+    diamonds: 15,
+    gold: 600,
     passXp: 120
   },
   {
@@ -949,8 +949,8 @@ export const DAILY_QUEST_DEFS = [
     desc: '今日完成 2 局战斗',
     target: 2,
     field: 'runs' as const,
-    diamonds: 60,
-    gold: 600,
+    diamonds: 15,
+    gold: 800,
     passXp: 120
   },
   {
@@ -959,8 +959,8 @@ export const DAILY_QUEST_DEFS = [
     desc: '今日锻造 / 附魔 / 升级 2 次',
     target: 2,
     field: 'upgrades' as const,
-    diamonds: 60,
-    gold: 400,
+    diamonds: 15,
+    gold: 600,
     passXp: 100
   },
   {
@@ -969,14 +969,14 @@ export const DAILY_QUEST_DEFS = [
     desc: '今日抽宝石或熔炼 1 次',
     target: 1,
     field: 'draws' as const,
-    diamonds: 70,
-    gold: 500,
+    diamonds: 15,
+    gold: 700,
     passXp: 100
   }
 ];
 
-export const GEM_DRAW_COST = 50;
-export const GEM_DRAW10_COST = 450;
+export const GEM_DRAW_COST = 60;
+export const GEM_DRAW10_COST = 540;
 export const GACHA_PITY_MAX = 30;
 
 export const BATTLE_PASS_TIERS: BattlePassTier[] = [
