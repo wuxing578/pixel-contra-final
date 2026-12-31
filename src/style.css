@@ -348,11 +348,8 @@ body {
   position: absolute;
   bottom: 72px;
   left: 8px;
-  max-width: 152px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  align-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, 76px);
   gap: 3px;
   pointer-events: none;
   z-index: 12;
@@ -364,10 +361,14 @@ body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   color: #fff;
   border-radius: 99px;
-  padding: 2px 6px;
+  padding: 2px 4px;
   font-size: 9px;
   font-weight: 900;
   line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
