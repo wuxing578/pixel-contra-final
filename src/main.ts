@@ -48,6 +48,8 @@ let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
 let toastTimer: number | null = null;
+const preBuffs = { fullAir: false, dmgBoost: false, wallBoost: false };
+const PREBUFF_COST = 150;
 
 function showToast(msg: string, warn = false): void {
   const el = $('app-toast');
@@ -906,7 +908,9 @@ function renderGuide(): void {
     { icon: '⚡❄️', name: '超导冰雷', req: '干冰急冻弹 + 电磁雷击', fx: '雷击命中冰冻僵尸触发 +85% 范围冰爆' },
     { icon: '🚛', name: '双重装甲车', req: '装甲车碾压 Lv.3+', fx: '每次召唤双车齐发，Lv.5 觉醒三车钢铁洪流' },
     { icon: '🛰️⚡', name: '天基雷暴', req: '卫星离子炮 + 电磁雷击', fx: '离子光柱轰击时向周围 4 名僵尸扩散紫雷' },
-    { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' }
+    { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' },
+    { icon: '🌪️🔥', name: '烈焰风暴', req: '旋风加农 + 温压燃烧弹', fx: '龙卷风进化为炽热火龙卷，绞杀伤害 +45% 并群体灼烧' },
+    { icon: '☄️❄️', name: '极寒射线', req: '高能射线 + 干冰急冻弹', fx: '高能激光升级为冰霜射线，瞬间冰冻沿途全部僵尸 1.4 秒' }
   ];
   const zombies = [
     { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、旋风加农和装甲车清场' },
@@ -930,7 +934,7 @@ function renderGuide(): void {
         <div class="muted-xs">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
       </div>`;
     }).join('') +
-    `<div class="modal-tag" style="margin-top:6px;">⚡ 5 大核心羁绊配方</div>` +
+    `<div class="modal-tag" style="margin-top:6px;">⚡ 7 大核心羁绊配方</div>` +
     synergies
       .map(
         (s) => `
@@ -1137,12 +1141,44 @@ $('mode-daily').addEventListener('click', () => {
   renderBattleView();
 });
 
+// Pre-Battle Tactical Buff Chips
+function syncPreBuffUI(): void {
+  $('buff-air').classList.toggle('active', preBuffs.fullAir);
+  $('buff-dmg').classList.toggle('active', preBuffs.dmgBoost);
+  $('buff-wall').classList.toggle('active', preBuffs.wallBoost);
+}
+$('buff-air').addEventListener('click', () => {
+  preBuffs.fullAir = !preBuffs.fullAir;
+  syncPreBuffUI();
+});
+$('buff-dmg').addEventListener('click', () => {
+  preBuffs.dmgBoost = !preBuffs.dmgBoost;
+  syncPreBuffUI();
+});
+$('buff-wall').addEventListener('click', () => {
+  preBuffs.wallBoost = !preBuffs.wallBoost;
+  syncPreBuffUI();
+});
+
 // Play & Base Upgrade All
 $('btn-play').addEventListener('click', () => {
+  const count = (preBuffs.fullAir ? 1 : 0) + (preBuffs.dmgBoost ? 1 : 0) + (preBuffs.wallBoost ? 1 : 0);
+  const totalCost = count * PREBUFF_COST;
+  if (totalCost > 0) {
+    if (save.gold < totalCost) {
+      showToast(`金币不足！开启 ${count} 项战前芯片需要 🪙${totalCost}`, true);
+      return;
+    }
+    save.gold -= totalCost;
+    persistSave(save);
+    engine.updateSaveRef(save);
+    updateTopBarAndDots();
+  }
+  const runBuffs = { ...preBuffs };
   gameoverModal.classList.add('hidden');
   levelupModal.classList.add('hidden');
   settingsModal.classList.add('hidden');
-  engine.startNewRun();
+  engine.startNewRun(runBuffs);
 });
 
 $('btn-buy-all-meta').addEventListener('click', () => {

@@ -266,6 +266,7 @@ export class CanvasEngine {
   private bossSummonTimer = 8;
   public rerollsLeft = 2;
   private endlessBonusMult = 1;
+  private runBuffDmgMult = 1;
   private frenzyTimer = 0;
   private weatherEvent: 'none' | 'storm' | 'goldrush' | 'blizzard' | 'bloodfrenzy' = 'none';
   private weatherTimer = 0;
@@ -457,7 +458,7 @@ export class CanvasEngine {
     this.emitHud();
   }
 
-  public startNewRun(): void {
+  public startNewRun(buffs?: { fullAir?: boolean; dmgBoost?: boolean; wallBoost?: boolean }): void {
     this.clearEntities();
     this.sound.unlock();
     this.sound.startBgm();
@@ -469,12 +470,13 @@ export class CanvasEngine {
 
     const armorBonus = (this.save.gear?.armor || 0) * 90;
     const setTier = getGearSetTier(this.save.gear);
-    this.wallMaxHp =
+    const baseWallHp =
       1000 +
       meta.wallHp * 120 +
       armorBonus +
       (setTier >= 3 ? 400 : 0) +
       (hero.id === 'vanguard' ? 150 : 0);
+    this.wallMaxHp = Math.round(baseWallHp * (buffs?.wallBoost ? 1.3 : 1));
     this.wallHp = this.wallMaxHp;
     this.wallHitFlash = 0;
     this.wallInvulnTimer = 0;
@@ -493,7 +495,8 @@ export class CanvasEngine {
     this.kills = 0;
     this.combo = 0;
     this.comboTimer = 0;
-    this.airstrikeCharge = this.hasRelic('overcharge_cell') ? 50 : 0;
+    this.airstrikeCharge = buffs?.fullAir ? 100 : this.hasRelic('overcharge_cell') ? 50 : 0;
+    this.runBuffDmgMult = buffs?.dmgBoost ? 1.2 : 1;
 
     this.upgrades = { [hero.startSkill]: 1 };
 
@@ -646,7 +649,7 @@ export class CanvasEngine {
     const setDmg = setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
     const gemDmg = 1 + this.getGemStatSum('gunDmg') / 100;
     const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
-    return metaDmg * gearDmg * setDmg * gemDmg * pierceDmg * this.endlessBonusMult;
+    return metaDmg * gearDmg * setDmg * gemDmg * pierceDmg * this.endlessBonusMult * this.runBuffDmgMult;
   }
 
   private getCooldownFactor(): number {
@@ -1126,6 +1129,7 @@ export class CanvasEngine {
 
     const dx = Math.cos(a);
     const dy = Math.sin(a);
+    const hasFrostBeam = (this.upgrades.skill_cryo || 0) > 0;
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];
       const zx = z.x - this.muzzleX;
@@ -1134,7 +1138,10 @@ export class CanvasEngine {
       if (proj < 0 || proj > len) continue;
       const perp = Math.abs(zx * -dy + zy * dx);
       if (perp <= width * 0.65 + z.radius) {
-        this.damageZombie(z, dmg, true, '#38bdf8', '☄️ 高能射线');
+        if (hasFrostBeam) {
+          z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.6 : 1.4);
+        }
+        this.damageZombie(z, dmg, true, hasFrostBeam ? '#bae6fd' : '#38bdf8', hasFrostBeam ? '☄️❄️ 极寒射线' : '☄️ 高能射线');
       }
     }
   }
@@ -1804,10 +1811,21 @@ export class CanvasEngine {
       tor.tickTimer -= dt;
       if (tor.tickTimer <= 0) {
         tor.tickTimer = 0.3;
+        const isFireTornado = (this.upgrades.skill_thermobaric || 0) > 0;
         for (let j = this.zombies.length - 1; j >= 0; j--) {
           const z = this.zombies[j];
           if (Math.hypot(z.x - tor.x, z.y - tor.y) <= tor.radius + z.radius) {
-            this.damageZombie(z, tor.dps * 0.3, false, '#7dd3fc', '🌪️ 旋风加农');
+            if (isFireTornado) {
+              z.burnTimer = Math.max(z.burnTimer, 2.6);
+              z.burnDps = 22 * this.getDamageMultiplier();
+            }
+            this.damageZombie(
+              z,
+              tor.dps * (isFireTornado ? 0.435 : 0.3),
+              false,
+              isFireTornado ? '#ff7b00' : '#7dd3fc',
+              isFireTornado ? '🌪️🔥 烈焰风暴' : '🌪️ 旋风加农'
+            );
           }
         }
       }
@@ -2474,7 +2492,8 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // 6. Tornados (Layered Swirling Anime Wind Vortex!)
+    // 6. Tornados (Layered Swirling Anime Wind or Blazing Fire-Tornado Synergy!)
+    const fireTornadoOn = (this.upgrades.skill_thermobaric || 0) > 0;
     for (const tor of this.tornados) {
       ctx.save();
       ctx.translate(tor.x, tor.y);
@@ -2483,7 +2502,13 @@ export class CanvasEngine {
         const ry = -ring * 18;
         const rx = 24 + ring * 13;
         const rot = this.elapsed * (9 - ring) + ring * 1.4;
-        ctx.strokeStyle = ring % 2 === 0 ? 'rgba(125, 211, 252, 0.65)' : 'rgba(255, 255, 255, 0.72)';
+        ctx.strokeStyle = fireTornadoOn
+          ? ring % 2 === 0
+            ? 'rgba(255, 107, 0, 0.78)'
+            : 'rgba(255, 224, 102, 0.85)'
+          : ring % 2 === 0
+            ? 'rgba(125, 211, 252, 0.65)'
+            : 'rgba(255, 255, 255, 0.72)';
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.ellipse(Math.sin(rot) * 5, ry, rx, rx * 0.36, 0, rot, rot + Math.PI * 1.45);
@@ -3189,6 +3214,12 @@ export class CanvasEngine {
     }
     if ((this.upgrades.skill_mines || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
       activeSynergies.push({ icon: '💣🔥', name: '烈焰雷区' });
+    }
+    if ((this.upgrades.skill_tornado || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
+      activeSynergies.push({ icon: '🌪️🔥', name: '烈焰风暴' });
+    }
+    if ((this.upgrades.skill_beam || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
+      activeSynergies.push({ icon: '☄️❄️', name: '极寒射线' });
     }
 
     this.callbacks.onHudUpdate({

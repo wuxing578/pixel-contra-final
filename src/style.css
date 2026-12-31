@@ -2269,3 +2269,37 @@ body {
   border-color: #7dd3fc;
   color: #fff;
 }
+
+/* PRE-BATTLE TACTICAL BUFF CHIPS */
+.prebuff-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.prebuff-chip {
+  padding: 5px 3px;
+  border-radius: 10px;
+  border: 1.5px solid #2b3f74;
+  background: #141e3c;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.prebuff-chip span {
+  font-size: 9px;
+  color: var(--gold);
+}
+
+.prebuff-chip.active {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.35), rgba(180, 83, 9, 0.25));
+  border-color: var(--gold);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(255, 212, 59, 0.35);
+}
