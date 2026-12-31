@@ -123,7 +123,10 @@ const engine = new CanvasEngine(canvas, sound, save, {
     $('go-wave').textContent = String(summary.wave);
     $('go-gold').textContent = goldEarned.toLocaleString();
     $('go-credits').textContent = summary.creditsEarned.toLocaleString();
-    $('go-passxp').textContent = `+${passXpGained} XP`;
+    const topSkill = engine.getDamageStats()[0];
+    $('go-passxp-bar').innerHTML = topSkill
+      ? `🏅 本局 MVP：<strong>${topSkill.label}</strong> · 🎖️ 战令 <strong>+${passXpGained} XP</strong>`
+      : `🎖️ 本局战令经验 <strong>+${passXpGained} XP</strong>`;
     $('go-newbest').classList.toggle('hidden', !summary.isNewBest);
     renderDpsStats('go-dps');
     gameoverModal.classList.remove('hidden');
@@ -650,14 +653,16 @@ function renderGems(): void {
   const selGem = selectedGemUid ? save.gems.find((g) => g.uid === selectedGemUid) : undefined;
   if (selGem) {
     const eq = save.equippedGemIds.includes(selGem.uid);
+    const reforgeCost = 300;
     inspector.classList.remove('hidden');
     inspector.innerHTML = `
       <div>
         <div style="font-size:12px;font-weight:900;">💎 ${selGem.name}</div>
         <div class="muted-xs">${selGem.desc}</div>
       </div>
-      <div style="display:flex;gap:5px;">
+      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
         <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
+        <button id="insp-reforge" class="btn-mini sky-tool" ${save.gold < reforgeCost ? 'disabled' : ''}>🎲洗炼🪙${reforgeCost}</button>
         ${!eq ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
       </div>
     `;
@@ -672,6 +677,24 @@ function renderGems(): void {
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playPickup(1.25);
+      renderGems();
+      updateTopBarAndDots();
+    });
+    $('insp-reforge').addEventListener('click', () => {
+      if (save.gold < reforgeCost) return;
+      save.gold -= reforgeCost;
+      let next = createGemByRarity(selGem.rarity);
+      for (let tries = 0; tries < 5 && next.stat === selGem.stat; tries++) {
+        next = createGemByRarity(selGem.rarity);
+      }
+      selGem.name = next.name;
+      selGem.stat = next.stat;
+      selGem.value = next.value;
+      selGem.desc = next.desc;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playLevelUp();
       renderGems();
       updateTopBarAndDots();
     });

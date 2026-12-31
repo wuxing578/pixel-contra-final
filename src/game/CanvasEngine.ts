@@ -1258,8 +1258,11 @@ export class CanvasEngine {
         this.spawnRing(boss.x, boss.y, '#ff3b5c', 120, 0.45);
         this.spawnZombie('runner');
         this.spawnZombie('runner');
-        // Boss fires 2 interceptable Crimson Mortar Fireballs toward the Fortress Wall!
-        for (const offset of [-75, 75]) {
+        // Boss fires 2 (or 3 when Phase-2 Enraged!) interceptable Crimson Mortar Fireballs!
+        const isEnraged = boss.hp < boss.maxHp * 0.5;
+        const offsets = isEnraged ? [-115, 0, 115] : [-75, 75];
+        if (isEnraged) this.spawnRing(boss.x, boss.y, '#ff2e4c', 120, 0.4);
+        for (const offset of offsets) {
           const tx = Math.max(ROAD_LEFT + 40, Math.min(ROAD_RIGHT - 40, HERO_X + offset));
           const a = Math.atan2(WALL_Y - boss.y, tx - boss.x);
           this.bullets.push({
@@ -2630,12 +2633,24 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // Soft contact shadow (+ Golden Elite Aura Ring!)
+    // Soft contact shadow (+ Elite Purple-Gold Aura & Crown / Boss Phase-2 Crimson Enrage Aura!)
     if (z.isElite) {
-      ctx.strokeStyle = 'rgba(255, 212, 59, 0.9)';
+      const pulse = 1 + Math.sin(this.elapsed * 9 + z.id) * 0.08;
+      ctx.strokeStyle = 'rgba(232, 121, 249, 0.92)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, z.size * 0.34, z.size * 0.42, z.size * 0.18, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, z.size * 0.34, z.size * 0.44 * pulse, z.size * 0.19 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('👑', 0, -z.size * 0.56);
+    }
+    if (z.isBoss && z.hp < z.maxHp * 0.5) {
+      const pulse = 1 + Math.sin(this.elapsed * 14) * 0.1;
+      ctx.strokeStyle = 'rgba(255, 46, 76, 0.88)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, z.size * 0.34, z.size * 0.48 * pulse, z.size * 0.22 * pulse, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.fillStyle = 'rgba(10, 14, 24, 0.42)';
