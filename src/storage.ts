@@ -260,6 +260,7 @@ export function createDefaultSave(): SaveData {
     marketBought: [],
     claimedPacks: [],
     redeemedCodes: [],
+    onboardingDone: false,
     meta: { ...DEFAULT_META },
     leaderboard: [],
     settings: {
@@ -440,6 +441,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     marketBought: Array.isArray(parsed.marketBought) ? parsed.marketBought : [],
     claimedPacks: Array.isArray(parsed.claimedPacks) ? parsed.claimedPacks : [],
     redeemedCodes: Array.isArray(parsed.redeemedCodes) ? parsed.redeemedCodes : [],
+    onboardingDone: Boolean(parsed.onboardingDone || (parsed.totalKills || 0) > 0),
     meta: { ...def.meta, ...(parsed.meta || {}) },
     leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
     settings: { ...def.settings, ...(parsed.settings || {}) }

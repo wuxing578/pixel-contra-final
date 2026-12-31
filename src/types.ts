@@ -333,6 +333,7 @@ export interface SaveData {
   marketBought: string[];
   claimedPacks: string[];
   redeemedCodes: string[];
+  onboardingDone?: boolean;
   meta: Record<MetaUpgradeId, number>;
   leaderboard: LeaderboardEntry[];
   settings: {

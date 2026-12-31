@@ -191,6 +191,15 @@
               <button id="buff-wall" class="prebuff-chip">🛡️防线+30% <span>💰150</span></button>
             </div>
 
+            <div id="onboarding-banner" class="section-card hidden" style="border-color:#ffd43b;background:linear-gradient(180deg,#1e2b54,#141d3a);padding:7px 10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <div style="font-size:11px;line-height:1.45;color:#fef08a;">
+                  <strong>📖 新手 3 步速成：</strong>① 点击下方开战 ② 战中<strong>按住屏幕</strong>可集火，选卡认准<strong>金色羁绊</strong> ③ 战后去「基地」锻造装备升级战力！
+                </div>
+                <button id="btn-dismiss-guide" class="btn-mini gold-btn" style="flex-shrink:0;">知道了</button>
+              </div>
+            </div>
+
             <button id="btn-play" class="btn-primary launch-cta">🔫 开始守卫防线</button>
           </section>
 
@@ -589,6 +598,21 @@
               <button id="btn-restart" class="btn-secondary" style="padding:10px 8px;font-size:13px;">🔄 重新挑战</button>
               <button id="btn-quit" class="btn-ghost" style="padding:10px 8px;font-size:13px;">🏠 返回大厅</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMERGENCY REVIVE MODAL (1x/run IAA Ad-Ready Hook!) -->
+      <div id="revive-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card compact">
+          <div class="modal-tag danger">WALL CRITICAL // 防线濒危</div>
+          <h2 class="modal-title" style="margin-bottom:6px;">⚡ 紧急防线抢修复活？</h2>
+          <div class="passive-hint" style="margin:0 0 12px;text-align:center;line-height:1.5;">
+            立即恢复 <strong class="gold">60% 防线血量</strong> + <strong>4 秒无敌护盾</strong> + 全屏震退清弹！（每局限 1 次）
+          </div>
+          <div class="stack-btns">
+            <button id="btn-accept-revive" class="btn-primary" style="background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;">⚡ 立即免费复活继续战斗</button>
+            <button id="btn-decline-revive" class="btn-ghost">放弃并结算</button>
           </div>
         </div>
       </div>

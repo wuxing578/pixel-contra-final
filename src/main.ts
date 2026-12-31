@@ -82,6 +82,7 @@ const settingsModal = $<HTMLDivElement>('settings-modal');
 const accountModal = $<HTMLDivElement>('account-modal');
 const rankModal = $<HTMLDivElement>('rank-modal');
 const pauseModal = $<HTMLDivElement>('pause-modal');
+const reviveModal = $<HTMLDivElement>('revive-modal');
 const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
@@ -137,7 +138,13 @@ const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v:
 const engine = new CanvasEngine(canvas, sound, save, {
   onHudUpdate: (hud) => renderHud(hud),
   onLevelUpChoices: (choices) => showLevelUpModal(choices),
+  onReviveOffer: () => {
+    pauseModal.classList.add('hidden');
+    reviveModal.classList.remove('hidden');
+  },
   onGameOver: (summary) => {
+    reviveModal.classList.add('hidden');
+    save.onboardingDone = true;
     const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
     if (summary.bossRushDamage !== undefined) {
       if (summary.bossRushDamage > (save.bestBossDamage || 0)) {
@@ -291,7 +298,7 @@ function renderHud(hud: HudSnapshot): void {
   const inRun = hud.state !== 'menu';
   hudEl.classList.toggle('hidden', !inRun);
   menuScreen.classList.toggle('hidden', inRun);
-  const isPaused = hud.state === 'paused';
+  const isPaused = hud.state === 'paused' && reviveModal.classList.contains('hidden');
   pauseModal.classList.toggle('hidden', !isPaused);
   if (isPaused) renderDpsStats('pause-dps');
 
@@ -717,6 +724,10 @@ function renderBattleView(): void {
     });
     stageBox.appendChild(btn);
   });
+
+  // First-time 3-step onboarding banner
+  const guideEl = $('onboarding-banner');
+  guideEl.classList.toggle('hidden', Boolean(save.onboardingDone || save.totalKills > 0));
 
   // Patrol Idle Loot
   const p = getPatrolAccumulated();
@@ -3035,6 +3046,20 @@ $('btn-airstrike').addEventListener('click', (e) => {
   engine.tryAirstrike();
 });
 $('btn-reroll').addEventListener('click', () => engine.rerollLevelUp());
+
+$('btn-dismiss-guide').addEventListener('click', () => {
+  save.onboardingDone = true;
+  persistSave(save);
+  $('onboarding-banner').classList.add('hidden');
+});
+$('btn-accept-revive').addEventListener('click', () => {
+  reviveModal.classList.add('hidden');
+  engine.acceptRevive();
+});
+$('btn-decline-revive').addEventListener('click', () => {
+  reviveModal.classList.add('hidden');
+  engine.declineRevive();
+});
 
 $('btn-resume').addEventListener('click', () => engine.togglePause());
 $('btn-restart').addEventListener('click', () => {

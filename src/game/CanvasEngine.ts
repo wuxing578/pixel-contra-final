@@ -187,6 +187,7 @@ interface DamageText {
 export interface EngineCallbacks {
   onHudUpdate: (hud: HudSnapshot) => void;
   onLevelUpChoices: (choices: UpgradeDef[]) => void;
+  onReviveOffer?: () => void;
   onGameOver: (summary: {
     score: number;
     wave: number;
@@ -253,6 +254,7 @@ export class CanvasEngine {
   private empShieldCd = 0;
   private empShieldMaxCd = 22;
   private aegisTriggered = false;
+  private reviveUsed = false;
   private aimAngle = -Math.PI / 2; // straight up (-Y)
   private heroRecoil = 0;
   private muzzleFlashTimer = 0;
@@ -581,6 +583,7 @@ export class CanvasEngine {
     this.wallInvulnTimer = 0;
     this.empShieldCd = 0;
     this.aegisTriggered = false;
+    this.reviveUsed = false;
 
     this.aimAngle = -Math.PI / 2;
     this.xp = 0;
@@ -2887,25 +2890,63 @@ export class CanvasEngine {
     }
 
     if (this.wallHp <= 0) {
-      this.state = 'gameover';
-      this.sound.setIntensity(0);
-      this.sound.playExplosion(true);
-      const isNewBest = this.score > this.save.bestScore;
-      this.emitHud();
-      this.callbacks.onGameOver({
-        score: this.score,
-        wave: this.wave,
-        kills: this.kills,
-        level: this.level,
-        goldEarned: this.goldEarned,
-        creditsEarned: this.creditsEarned,
-        isNewBest,
-        victory: false,
-        stars: 0,
-        firstClearBonus: 0
-      });
+      if (!this.reviveUsed && this.save.selectedMode !== 'bossrush' && this.callbacks.onReviveOffer) {
+        this.reviveUsed = true;
+        this.state = 'paused';
+        this.sound.playBossWarning();
+        this.emitHud();
+        this.callbacks.onReviveOffer();
+        return;
+      }
+      this.triggerDefeatGameOver();
+      return;
     }
     this.emitHud();
+  }
+
+  public acceptRevive(): void {
+    if (this.state !== 'paused') return;
+    this.wallHp = Math.round(this.wallMaxHp * 0.6);
+    this.wallInvulnTimer = 4.0;
+    this.shake = 14;
+    this.screenFlash = 0.5;
+    this.sound.playOverdrive();
+    this.spawnRing(HERO_X, WALL_Y, '#4ade80', 380, 0.55);
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      if (this.bullets[i].kind === 'acid') this.bullets.splice(i, 1);
+    }
+    for (const z of this.zombies) {
+      z.y = Math.max(70, z.y - (z.isBoss ? 70 : 210));
+      z.stunTimer = Math.max(z.stunTimer, 2.0);
+    }
+    this.state = 'playing';
+    this.lastTime = performance.now();
+    this.showBanner('⚡ 紧急复活成功！防线恢复 60% + 4 秒无敌！', 2.4);
+    this.emitHud();
+  }
+
+  public declineRevive(): void {
+    this.triggerDefeatGameOver();
+  }
+
+  private triggerDefeatGameOver(): void {
+    this.state = 'gameover';
+    this.sound.setIntensity(0);
+    this.sound.playExplosion(true);
+    const isNewBest = this.score > this.save.bestScore;
+    this.emitHud();
+    this.callbacks.onGameOver({
+      score: this.score,
+      wave: this.wave,
+      kills: this.kills,
+      level: this.level,
+      goldEarned: this.goldEarned,
+      creditsEarned: this.creditsEarned,
+      isNewBest,
+      victory: false,
+      stars: 0,
+      firstClearBonus: 0
+    });
   }
 
   // VFX helpers (capped for rock-solid 60fps even at Wave 50 + 10x speed!)
