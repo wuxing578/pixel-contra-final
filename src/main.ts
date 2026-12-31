@@ -93,7 +93,8 @@ let activeGemSubtab: 'bag' | 'market' | 'packs' = 'bag';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
-let activeWardrobeTab: 'heroes' | 'skins' | 'pets' | 'drones' = 'heroes';
+let activeWardrobeTab: 'heroes' | 'pets' | 'drones' = 'heroes';
+let expandedSkinHeroId: string | null = null;
 const HERO_DEFAULT_FILTERS: Record<string, string> = {
   vanguard: 'none',
   pyro: 'hue-rotate(155deg) saturate(1.9) brightness(1.06)',
@@ -2468,7 +2469,6 @@ $('btn-smelt-close').addEventListener('click', () => smeltModal.classList.add('h
 // Wardrobe Modal (4 Heroes, 7 Hero Skins, 6 Active Battle Pets & 4 Tactical Drones)
 function renderWardrobe(): void {
   $('wd-tab-heroes').classList.toggle('active', activeWardrobeTab === 'heroes');
-  $('wd-tab-skins').classList.toggle('active', activeWardrobeTab === 'skins');
   $('wd-tab-pets').classList.toggle('active', activeWardrobeTab === 'pets');
   $('wd-tab-drones').classList.toggle('active', activeWardrobeTab === 'drones');
   const list = $('wardrobe-list');
@@ -2545,26 +2545,42 @@ function renderWardrobe(): void {
 
   if (activeWardrobeTab === 'heroes') {
     const curCmdLv = save.commanderLevel || 1;
+    if (!expandedSkinHeroId) expandedSkinHeroId = save.selectedHero;
     for (const h of HEROES) {
       const owned = save.unlockedHeroes.includes(h.id);
       const eq = save.selectedHero === h.id;
       const lvLocked = !owned && curCmdLv < h.unlockCmdLv;
-      const ringHex = `#${h.ringColor.toString(16).padStart(6, '0')}`;
-      const row = document.createElement('div');
-      row.className = `pass-row ${eq ? 'ready' : ''}`;
-      row.innerHTML = `
+      const heroSkins = HERO_SKINS.filter((s) => s.heroId === h.id);
+      const equippedSkin = getEquippedSkinForHero(h.id, save.equippedSkinsByHero);
+      const ownedSkinsCount = heroSkins.filter((s) => s.cost === 0 || save.unlockedSkins.includes(s.id)).length;
+      const isExpanded = expandedSkinHeroId === h.id;
+
+      const wrap = document.createElement('div');
+      wrap.className = `section-card`;
+      wrap.style.cssText = `padding:9px 10px;display:flex;flex-direction:column;gap:8px;${eq ? 'border-color:#ffd43b;background:linear-gradient(180deg,#1e2b54,#141d3a);' : ''}`;
+
+      const topRow = document.createElement('div');
+      topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+      topRow.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-          <img src="./${h.sprite}" style="width:46px;height:46px;object-fit:contain;border-radius:10px;border:2px solid ${ringHex};background:#0f172e;flex-shrink:0;" />
+          <img src="./${equippedSkin.sprite || h.sprite}" style="width:48px;height:48px;object-fit:contain;${equippedSkin.cssFilter !== 'none' ? `filter:${equippedSkin.cssFilter};` : ''}border-radius:10px;border:2px solid ${equippedSkin.haloColor};background:#0f172e;flex-shrink:0;" />
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:900;">${h.icon} ${h.name} <span class="muted-xs">· ${h.title}</span></div>
+            <div class="muted-xs" style="color:#fef08a;">当前皮肤：${equippedSkin.icon} ${equippedSkin.name}</div>
             <div class="muted-xs">${h.passiveDesc}</div>
           </div>
         </div>
-        <button class="btn-mini ${eq ? 'ghost-tool' : lvLocked ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq || lvLocked ? 'disabled' : ''}>
-          ${eq ? '出战中' : lvLocked ? `🔒 Lv.${h.unlockCmdLv}` : owned ? '出战' : `💎${h.unlockCost}`}
-        </button>
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;align-items:flex-end;">
+          <button class="btn-mini btn-hero-action ${eq ? 'ghost-tool' : lvLocked ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq || lvLocked ? 'disabled' : ''}>
+            ${eq ? '✅ 出战中' : lvLocked ? `🔒 Lv.${h.unlockCmdLv}` : owned ? '出战' : `💎${h.unlockCost}`}
+          </button>
+          <button class="btn-mini btn-hero-skins ${isExpanded ? 'sky-tool' : 'ghost-tool'}" style="font-size:10px;padding:3px 7px;">
+            🎭 皮肤 ${ownedSkinsCount}/${heroSkins.length} ${isExpanded ? '▲' : '▼'}
+          </button>
+        </div>
       `;
-      row.querySelector('button')!.addEventListener('click', () => {
+
+      topRow.querySelector('.btn-hero-action')!.addEventListener('click', () => {
         if (eq) return;
         if (!owned) {
           if (save.credits < h.unlockCost) {
@@ -2576,6 +2592,7 @@ function renderWardrobe(): void {
           showToast(`🦸 解锁并出战新英雄：${h.name}！`);
         }
         save.selectedHero = h.id;
+        expandedSkinHeroId = h.id;
         persistSave(save);
         engine.updateSaveRef(save);
         sound.unlock();
@@ -2583,107 +2600,69 @@ function renderWardrobe(): void {
         renderWardrobe();
         refreshAllLobbyViews();
       });
-      list.appendChild(row);
-    }
-    return;
-  }
 
-  if (activeWardrobeTab === 'skins') {
-    const curHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
-    const heroOwned = save.unlockedHeroes.includes(curHero.id);
-    const activeSkinForHero = getEquippedSkinForHero(curHero.id, save.equippedSkinsByHero);
-
-    // Hero selector strip inside Skins tab so each hero has their OWN exclusive skin catalog!
-    const filterStrip = document.createElement('div');
-    filterStrip.className = 'mode-strip';
-    filterStrip.style.gridTemplateColumns = 'repeat(4, 1fr)';
-    filterStrip.style.marginBottom = '6px';
-    for (const h of HEROES) {
-      const btn = document.createElement('button');
-      btn.className = `mode-pill ${h.id === curHero.id ? 'active' : ''}`;
-      btn.style.fontSize = '10px';
-      btn.textContent = `${h.icon}${h.name.slice(0, 2)}`;
-      btn.addEventListener('click', () => {
-        if (!save.unlockedHeroes.includes(h.id)) {
-          showToast(`提示：查看【${h.name}】专属皮肤，需先在英雄页解锁该英雄才能出战`, false);
-        }
-        save.selectedHero = save.unlockedHeroes.includes(h.id) ? h.id : save.selectedHero;
-        renderWardrobeSkinsFor(h.id);
-      });
-      filterStrip.appendChild(btn);
-    }
-    list.appendChild(filterStrip);
-
-    const renderWardrobeSkinsFor = (targetHeroId: typeof curHero.id) => {
-      const targetHero = HEROES.find((h) => h.id === targetHeroId) || curHero;
-      const targetOwned = save.unlockedHeroes.includes(targetHero.id);
-      const equippedForTarget = getEquippedSkinForHero(targetHero.id, save.equippedSkinsByHero);
-      const heroSkins = HERO_SKINS.filter((s) => s.heroId === targetHero.id);
-      // Re-render cards below filter strip
-      while (list.children.length > 1) list.removeChild(list.lastChild!);
-      Array.from(filterStrip.children).forEach((el, idx) => {
-        el.classList.toggle('active', HEROES[idx].id === targetHero.id);
+      topRow.querySelector('.btn-hero-skins')!.addEventListener('click', () => {
+        expandedSkinHeroId = isExpanded ? null : h.id;
+        renderWardrobe();
       });
 
-      const headNote = document.createElement('div');
-      headNote.className = 'muted-xs';
-      headNote.style.marginBottom = '4px';
-      headNote.textContent = `🎭 ${targetHero.icon} ${targetHero.name} 专属皮肤 (${heroSkins.length} 款 · 独立穿戴记忆)`;
-      list.appendChild(headNote);
+      wrap.appendChild(topRow);
 
-      for (const sk of heroSkins) {
-        const owned = sk.cost === 0 || save.unlockedSkins.includes(sk.id);
-        const eq = equippedForTarget.id === sk.id;
-        const row = document.createElement('div');
-        row.className = `pass-row ${eq ? 'ready' : ''}`;
-        row.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-            <img src="./${sk.sprite || targetHero.sprite}" style="width:46px;height:46px;object-fit:contain;${sk.cssFilter !== 'none' ? `filter:${sk.cssFilter};` : ''}border-radius:9px;border:2px solid ${sk.haloColor};background:#0f172e;flex-shrink:0;" />
-            <div style="min-width:0;">
-              <div style="font-size:12px;font-weight:900;">${sk.icon} ${sk.name}</div>
-              <div class="muted-xs">${sk.bonusDesc}</div>
-            </div>
-          </div>
-          <button class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq || (!targetOwned && owned) ? 'disabled' : ''}>
-            ${eq ? '已穿戴' : !targetOwned && owned ? '未解锁英雄' : owned ? '穿戴' : `💎${sk.cost}`}
-          </button>
-        `;
-        row.querySelector('button')!.addEventListener('click', () => {
-          if (eq) return;
-          if (!owned) {
-            if (save.credits < sk.cost) {
-              showToast(`需要 💎${sk.cost} 解锁【${targetHero.name}】专属皮肤【${sk.name}】`, true);
-              return;
+      // Inline Exclusive Skins Drawer directly inside this Hero card!
+      if (isExpanded) {
+        const skinGrid = document.createElement('div');
+        skinGrid.style.cssText =
+          'display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:7px;border-top:1px solid rgba(148,163,184,0.18);';
+        for (const sk of heroSkins) {
+          const skOwned = sk.cost === 0 || save.unlockedSkins.includes(sk.id);
+          const skEq = equippedSkin.id === sk.id;
+          const skCard = document.createElement('div');
+          skCard.style.cssText = `background:rgba(15,23,46,0.78);border:1.5px solid ${skEq ? '#ffd43b' : sk.haloColor};border-radius:10px;padding:6px 5px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;`;
+          skCard.innerHTML = `
+            <img src="./${sk.sprite || h.sprite}" style="width:44px;height:44px;object-fit:contain;${sk.cssFilter !== 'none' ? `filter:${sk.cssFilter};` : ''}" />
+            <div style="font-size:11px;font-weight:900;line-height:1.2;">${sk.icon} ${sk.name}</div>
+            <div class="muted-xs" style="font-size:9px;line-height:1.25;min-height:22px;">${sk.bonusDesc.split('·')[0].trim()}</div>
+            <button class="btn-mini ${skEq ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:4px 2px;font-size:10px;" ${skEq || (!owned && skOwned) ? 'disabled' : ''}>
+              ${skEq ? '穿戴中' : !owned && skOwned ? '未解锁' : skOwned ? '穿戴' : `💎${sk.cost}`}
+            </button>
+          `;
+          skCard.querySelector('button')!.addEventListener('click', () => {
+            if (skEq) return;
+            if (!skOwned) {
+              if (save.credits < sk.cost) {
+                showToast(`需要 💎${sk.cost} 解锁【${h.name}】专属皮肤【${sk.name}】`, true);
+                return;
+              }
+              save.credits -= sk.cost;
+              save.unlockedSkins.push(sk.id);
+              showToast(`🎭 解锁【${h.name}】专属皮肤：${sk.name}！`);
             }
-            save.credits -= sk.cost;
-            save.unlockedSkins.push(sk.id);
-            showToast(`🎭 解锁【${targetHero.name}】专属皮肤：${sk.name}！`);
-          }
-          if (!save.equippedSkinsByHero) {
-            save.equippedSkinsByHero = {
-              vanguard: 'vanguard_default',
-              pyro: 'pyro_default',
-              frost: 'frost_default',
-              void: 'void_default',
-              valkyrie: 'valkyrie_default',
-              alchemist: 'alchemist_default'
-            };
-          }
-          save.equippedSkinsByHero[targetHero.id] = sk.id;
-          if (save.selectedHero === targetHero.id) save.equippedSkin = sk.id;
-          persistSave(save);
-          engine.updateSaveRef(save);
-          sound.unlock();
-          sound.playOverdrive();
-          renderWardrobeSkinsFor(targetHero.id);
-          refreshAllLobbyViews();
-        });
-        list.appendChild(row);
+            if (!save.equippedSkinsByHero) {
+              save.equippedSkinsByHero = {
+                vanguard: 'vanguard_default',
+                pyro: 'pyro_default',
+                frost: 'frost_default',
+                void: 'void_default',
+                valkyrie: 'valkyrie_default',
+                alchemist: 'alchemist_default'
+              };
+            }
+            save.equippedSkinsByHero[h.id] = sk.id;
+            if (save.selectedHero === h.id) save.equippedSkin = sk.id;
+            persistSave(save);
+            engine.updateSaveRef(save);
+            sound.unlock();
+            sound.playOverdrive();
+            renderWardrobe();
+            refreshAllLobbyViews();
+          });
+          skinGrid.appendChild(skCard);
+        }
+        wrap.appendChild(skinGrid);
       }
-    };
-    void heroOwned;
-    void activeSkinForHero;
-    renderWardrobeSkinsFor(curHero.id);
+
+      list.appendChild(wrap);
+    }
     return;
   } else {
     for (const p of PETS) {
@@ -2862,10 +2841,6 @@ function renderWardrobe(): void {
 $('btn-open-wardrobe').addEventListener('click', () => switchTab('hero'));
 $('wd-tab-heroes').addEventListener('click', () => {
   activeWardrobeTab = 'heroes';
-  renderWardrobe();
-});
-$('wd-tab-skins').addEventListener('click', () => {
-  activeWardrobeTab = 'skins';
   renderWardrobe();
 });
 $('wd-tab-pets').addEventListener('click', () => {
