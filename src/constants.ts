@@ -1,0 +1,420 @@
+import type { BountyDef, GemItem, GemStatType, HeroDef, MetaUpgradeDef, StageDef, UpgradeDef, UpgradeRarity } from './types';
+
+// Highway battlefield dimensions (X: lane width, Z: -24 spawn top -> +15 fortress wall bottom)
+export const LANE_HALF_WIDTH = 13.5;
+export const SPAWN_Z = -25;
+export const WALL_Z = 14.5;
+export const HERO_Z = 16.5;
+
+export const HEROES: HeroDef[] = [
+  {
+    id: 'vanguard',
+    name: '雷霆先锋',
+    title: '全能突击',
+    icon: '🛡️',
+    startSkill: 'gun_volley',
+    passiveDesc: '开局自带【枪械齐射 Lv.1】，防线最大血量 +150',
+    tintHex: 0xffffff,
+    ringColor: 0x38bdf8
+  },
+  {
+    id: 'pyro',
+    name: '烈焰重炮',
+    title: '爆破专家',
+    icon: '🔥',
+    startSkill: 'skill_thermobaric',
+    passiveDesc: '开局自带【温压燃烧弹 Lv.1】，火焰与爆炸伤害 +25%',
+    tintHex: 0xffd1b3,
+    ringColor: 0xff7b00
+  },
+  {
+    id: 'frost',
+    name: '极寒狙击',
+    title: '控场大师',
+    icon: '❄️',
+    startSkill: 'skill_cryo',
+    passiveDesc: '开局自带【干冰急冻弹 Lv.1】，暴击率 +12%，冰冻延长 35%',
+    tintHex: 0xc2f0ff,
+    ringColor: 0x7dd3fc
+  }
+];
+
+export const STAGES: StageDef[] = [
+  {
+    id: 'highway',
+    name: '废弃公路',
+    subtitle: '白昼 · 1.0x 金币',
+    icon: '🛣️',
+    skyColor: 0x3b82d6,
+    fogColor: 0x5da4e8,
+    groundColor: 0x26353d,
+    roadTint: 0xffffff,
+    hpMult: 1.0,
+    spawnRateMult: 1.0,
+    creditMult: 1.0
+  },
+  {
+    id: 'sunset',
+    name: '黄昏立交',
+    subtitle: '落日 · 1.35x 金币',
+    icon: '🌇',
+    skyColor: 0xb4533c,
+    fogColor: 0xd97746,
+    groundColor: 0x3b2626,
+    roadTint: 0xffdfc4,
+    hpMult: 1.3,
+    spawnRateMult: 1.18,
+    creditMult: 1.35
+  },
+  {
+    id: 'bloodmoon',
+    name: '血月禁区',
+    subtitle: '噩梦 · 1.8x 金币',
+    icon: '🌑',
+    skyColor: 0x1c1233,
+    fogColor: 0x311847,
+    groundColor: 0x171024,
+    roadTint: 0xd4bfff,
+    hpMult: 1.65,
+    spawnRateMult: 1.35,
+    creditMult: 1.8
+  }
+];
+
+export const GEM_DRAW_COST = 50;
+export const GEM_DRAW10_COST = 450;
+
+export function createGemByRarity(rarity: UpgradeRarity): GemItem {
+  const multMap: Record<UpgradeRarity, number> = {
+    common: 1,
+    rare: 1.35,
+    epic: 1.85,
+    legendary: 2.6,
+    mythic: 3.8
+  };
+  const mult = multMap[rarity];
+
+  const templates: { stat: GemStatType; name: string; base: number; fmt: (v: number) => string }[] = [
+    { stat: 'gunDmg', name: '狂怒红宝石', base: 10, fmt: (v) => `全武器与技能伤害 +${v}%` },
+    { stat: 'critRate', name: '鹰眼黄宝石', base: 5, fmt: (v) => `暴击率 +${v}%` },
+    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `所有大招冷却缩短 -${v}%` },
+    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王 BOSS 伤害 +${v}%` },
+    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `每击杀僵尸回复防线血量 +${v}` },
+    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受到的僵尸伤害 -${v}%` },
+    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` }
+  ];
+
+  const tpl = templates[Math.floor(Math.random() * templates.length)];
+  const val =
+    tpl.stat === 'startPierce'
+      ? rarity === 'mythic'
+        ? 3
+        : rarity === 'legendary'
+          ? 2
+          : 1
+      : Math.max(1, Math.round(tpl.base * mult));
+  const prefix: Record<UpgradeRarity, string> = {
+    common: '普通',
+    rare: '稀有',
+    epic: '史诗',
+    legendary: '传说',
+    mythic: '神话'
+  };
+
+  return {
+    uid: `gem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: `${prefix[rarity]}·${tpl.name}`,
+    rarity,
+    stat: tpl.stat,
+    value: val,
+    desc: tpl.fmt(val)
+  };
+}
+
+export function rollRandomGem(): GemItem {
+  const r = Math.random();
+  let rarity: UpgradeRarity = 'common';
+  if (r > 0.985) rarity = 'mythic';
+  else if (r > 0.91) rarity = 'legendary';
+  else if (r > 0.72) rarity = 'epic';
+  else if (r > 0.4) rarity = 'rare';
+  return createGemByRarity(rarity);
+}
+
+export const COLORS = {
+  sky: 0x3b82d6,
+  cyan: 0x38bdf8,
+  gold: 0xffd43b,
+  orange: 0xff7b00,
+  crimson: 0xff3b5c,
+  lime: 0x2ed573,
+  purple: 0xa855f7,
+  ice: 0x7dd3fc,
+  white: 0xffffff
+} as const;
+
+export const UPGRADE_POOL: UpgradeDef[] = [
+  {
+    id: 'gun_volley',
+    name: '枪械齐射',
+    category: 'gun',
+    rarity: 'rare',
+    icon: '🔫',
+    maxLevel: 5,
+    desc: (lv) => `主枪每次开火额外增加 +1 发平行子弹（Lv.${lv}）`
+  },
+  {
+    id: 'gun_split',
+    name: '分裂子弹',
+    category: 'gun',
+    rarity: 'epic',
+    icon: '💥',
+    maxLevel: 4,
+    desc: (lv) => `子弹命中僵尸后向四周分裂出 ${lv + 1} 发次级弹片（Lv.${lv}）`
+  },
+  {
+    id: 'gun_pierce',
+    name: '穿甲弹头',
+    category: 'gun',
+    rarity: 'rare',
+    icon: '🔩',
+    maxLevel: 5,
+    desc: (lv) => `主枪子弹穿透僵尸 +1 次，伤害 +18%（Lv.${lv}）`
+  },
+  {
+    id: 'gun_rapid',
+    name: '狂暴连射',
+    category: 'gun',
+    rarity: 'common',
+    icon: '⚡',
+    maxLevel: 6,
+    desc: (lv) => `主枪射速 +20%，暴击率 +5%（Lv.${lv}）`
+  },
+  {
+    id: 'skill_thermobaric',
+    name: '温压燃烧弹',
+    category: 'skill',
+    rarity: 'epic',
+    icon: '🔥',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '周期性轰出温压弹，落地炸裂并留下持续燃烧的火海！'
+        : `温压弹爆炸范围 +20%、火海灼烧伤害大幅提升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_cryo',
+    name: '干冰急冻弹',
+    category: 'skill',
+    rarity: 'epic',
+    icon: '❄️',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '发射穿透冰霜弹，命中僵尸造成高伤并冰冻定身！'
+        : `干冰弹数量 +1，冰冻时长与冰爆伤害提升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_lightning',
+    name: '电磁雷击',
+    category: 'skill',
+    rarity: 'epic',
+    icon: '🌩️',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '召唤高压雷电劈向尸潮，引发范围麻痹与连锁电弧！'
+        : `雷击次数 +1，感电麻痹与雷暴伤害大幅飙升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_truck',
+    name: '装甲车碾压',
+    category: 'skill',
+    rarity: 'legendary',
+    icon: '🚛',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '召唤重型卡通装甲车冲出防线，一路碾压并击退整列僵尸！'
+        : `装甲车撞击伤害与击退飙升，出车冷却大幅缩短（Lv.${lv}）`
+  },
+  {
+    id: 'skill_tornado',
+    name: '旋风加农',
+    category: 'skill',
+    rarity: 'legendary',
+    icon: '🌪️',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '在尸潮中释放巨型龙卷风，强力吸附周围僵尸并持续绞杀！'
+        : `龙卷风持续时间、吸力范围与绞杀伤害大幅提升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_beam',
+    name: '高能射线',
+    category: 'skill',
+    rarity: 'legendary',
+    icon: '☄️',
+    maxLevel: 4,
+    desc: (lv) =>
+      lv === 1
+        ? '锁定血量最高目标，轰出贯穿整条公路的超高能激光束！'
+        : `高能射线宽度与爆发伤害大幅提升，冷却缩短（Lv.${lv}）`
+  },
+  {
+    id: 'skill_orbital',
+    name: '卫星离子炮',
+    category: 'skill',
+    rarity: 'legendary',
+    icon: '🛰️',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '召唤天基卫星离子光柱轰击尸潮密集区，造成毁灭性范围伤害！'
+        : `离子光柱范围与爆发伤害大幅飙升，满级双柱连轰（Lv.${lv}）`
+  },
+  {
+    id: 'skill_mines',
+    name: '集束地雷阵',
+    category: 'skill',
+    rarity: 'epic',
+    icon: '💣',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '在防线前方公路布设 3 枚高爆感应地雷，僵尸踩中引发连环爆炸！'
+        : `每次布雷数量 +1，爆炸伤害与范围大幅提升（Lv.${lv}）`
+  },
+  {
+    id: 'wall_repair',
+    name: '防线加固修复',
+    category: 'wall',
+    rarity: 'common',
+    icon: '🧱',
+    maxLevel: 5,
+    desc: (lv) => `防线最大血量 +150 并立即修复 35% 血量（Lv.${lv}）`
+  },
+  {
+    id: 'wall_tesla',
+    name: '高压电网防线',
+    category: 'wall',
+    rarity: 'rare',
+    icon: '🛡️',
+    maxLevel: 4,
+    desc: (lv) => `僵尸攻击城墙时触发高压反伤电击并小幅击退（Lv.${lv}）`
+  }
+];
+
+export const META_UPGRADES: MetaUpgradeDef[] = [
+  {
+    id: 'gunDmg',
+    name: '重型枪管强化',
+    icon: '🔫',
+    desc: '每级永久增加 +12% 全武器与技能伤害',
+    maxLevel: 8,
+    baseCost: 80,
+    costStep: 75
+  },
+  {
+    id: 'wallHp',
+    name: '钢筋混凝土城墙',
+    icon: '🧱',
+    desc: '每级永久增加 +120 防线最大血量',
+    maxLevel: 8,
+    baseCost: 70,
+    costStep: 65
+  },
+  {
+    id: 'crit',
+    name: '爆头弱点瞄准镜',
+    icon: '🎯',
+    desc: '每级永久增加 +4% 暴击率与 +15% 暴击伤害',
+    maxLevel: 6,
+    baseCost: 100,
+    costStep: 85
+  },
+  {
+    id: 'cooldown',
+    name: '战术技能充能',
+    icon: '⏱️',
+    desc: '每级永久缩短 -6% 所有大招冷却时间',
+    maxLevel: 6,
+    baseCost: 110,
+    costStep: 95
+  },
+  {
+    id: 'wallArmor',
+    name: '防线减伤装甲',
+    icon: '🛡️',
+    desc: '每级永久减少僵尸对防线造成的 8% 伤害',
+    maxLevel: 5,
+    baseCost: 90,
+    costStep: 80
+  },
+  {
+    id: 'greed',
+    name: '战利品回收无人机',
+    icon: '💎',
+    desc: '每级永久增加 +15% 战斗金币获取',
+    maxLevel: 5,
+    baseCost: 100,
+    costStep: 90
+  }
+];
+
+export function getMetaUpgradeCost(def: MetaUpgradeDef, currentLevel: number): number {
+  return def.baseCost + currentLevel * def.costStep;
+}
+
+export const BOUNTIES: BountyDef[] = [
+  {
+    id: 'kill_100',
+    title: '初战告捷',
+    desc: '累计击杀 100 只僵尸',
+    reward: 120,
+    check: (s) => ({ cur: s.totalKills, target: 100 })
+  },
+  {
+    id: 'kill_1000',
+    title: '尸潮收割者',
+    desc: '累计击杀 1,000 只僵尸',
+    reward: 350,
+    check: (s) => ({ cur: s.totalKills, target: 1000 })
+  },
+  {
+    id: 'kill_5000',
+    title: '无双战神',
+    desc: '累计击杀 5,000 只僵尸',
+    reward: 800,
+    check: (s) => ({ cur: s.totalKills, target: 5000 })
+  },
+  {
+    id: 'wave_6',
+    title: '防线守卫专家',
+    desc: '单局守住第 6 波',
+    reward: 250,
+    check: (s) => ({ cur: s.bestWave, target: 6 })
+  },
+  {
+    id: 'wave_15',
+    title: '无尽征服者',
+    desc: '单局守住第 15 波',
+    reward: 600,
+    check: (s) => ({ cur: s.bestWave, target: 15 })
+  },
+  {
+    id: 'gems_5',
+    title: '宝石收藏家',
+    desc: '拥有 5 颗核心宝石',
+    reward: 200,
+    check: (s) => ({ cur: s.gems.length, target: 5 })
+  },
+  {
+    id: 'gem_mythic',
+    title: '神话降临',
+    desc: '合成或抽中 1 颗神话红宝石',
+    reward: 1000,
+    check: (s) => ({ cur: s.gems.filter((g) => g.rarity === 'mythic').length, target: 1 })
+  }
+];

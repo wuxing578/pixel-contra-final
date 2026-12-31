@@ -1,0 +1,16 @@
+{
+  "name": "向僵尸开炮 EX // 防线先锋",
+  "short_name": "向僵尸开炮EX",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080c17",
+  "theme_color": "#161b2e",
+  "icons": [
+    {
+      "src": "./assets/hero.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

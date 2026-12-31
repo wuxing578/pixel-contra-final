@@ -1,0 +1,106 @@
+import type { LeaderboardEntry, MetaUpgradeId, SaveData } from './types';
+
+const STORAGE_KEY = 'bangbang_zombie_3d_save_v2';
+
+const DEFAULT_META: Record<MetaUpgradeId, number> = {
+  wallHp: 0,
+  gunDmg: 0,
+  crit: 0,
+  cooldown: 0,
+  wallArmor: 0,
+  greed: 0
+};
+
+export function createDefaultSave(): SaveData {
+  return {
+    credits: 100, // Starter credits so player can immediately try Gem Gacha or Shop!
+    bestScore: 0,
+    bestWave: 1,
+    totalKills: 0,
+    selectedHero: 'vanguard',
+    selectedStage: 'highway',
+    gems: [
+      {
+        uid: 'gem_starter_1',
+        name: '稀有·狂怒红宝石',
+        rarity: 'rare',
+        stat: 'gunDmg',
+        value: 13,
+        desc: '全武器与技能伤害 +13%'
+      }
+    ],
+    equippedGemIds: ['gem_starter_1'],
+    claimedBounties: [],
+    meta: { ...DEFAULT_META },
+    leaderboard: [],
+    settings: {
+      bgm: true,
+      sfx: true,
+      bloom: true,
+      autoAim: true
+    }
+  };
+}
+
+export function loadSave(): SaveData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultSave();
+    const parsed = JSON.parse(raw) as Partial<SaveData>;
+    const def = createDefaultSave();
+    return {
+      credits: typeof parsed.credits === 'number' ? parsed.credits : def.credits,
+      bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
+      bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
+      totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
+      selectedHero: parsed.selectedHero || 'vanguard',
+      selectedStage: parsed.selectedStage || 'highway',
+      gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
+      equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
+      claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
+      lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,
+      meta: { ...def.meta, ...(parsed.meta || {}) },
+      leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
+      settings: { ...def.settings, ...(parsed.settings || {}) }
+    };
+  } catch {
+    return createDefaultSave();
+  }
+}
+
+export function persistSave(data: SaveData): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // ignore
+  }
+}
+
+export function recordRunResult(
+  data: SaveData,
+  score: number,
+  wave: number,
+  kills: number,
+  level: number,
+  creditsEarned: number
+): SaveData {
+  data.credits += creditsEarned;
+  data.totalKills += kills;
+  if (score > data.bestScore) data.bestScore = score;
+  if (wave > data.bestWave) data.bestWave = wave;
+
+  const entry: LeaderboardEntry = {
+    score,
+    wave,
+    kills,
+    level,
+    date: new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+  };
+
+  data.leaderboard = [...data.leaderboard, entry]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 10);
+
+  persistSave(data);
+  return data;
+}

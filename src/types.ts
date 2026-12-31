@@ -1,0 +1,162 @@
+export type GameState = 'menu' | 'playing' | 'levelup' | 'paused' | 'gameover';
+
+export type ZombieKind =
+  | 'walker'
+  | 'runner'
+  | 'bucket'
+  | 'boomer'
+  | 'spitter'
+  | 'boss_tyrant'
+  | 'boss_butcher';
+
+export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+
+export type HeroId = 'vanguard' | 'pyro' | 'frost';
+export type StageId = 'highway' | 'sunset' | 'bloodmoon';
+
+export interface HeroDef {
+  id: HeroId;
+  name: string;
+  title: string;
+  icon: string;
+  startSkill: string;
+  passiveDesc: string;
+  tintHex: number;
+  ringColor: number;
+}
+
+export interface StageDef {
+  id: StageId;
+  name: string;
+  subtitle: string;
+  icon: string;
+  skyColor: number;
+  fogColor: number;
+  groundColor: number;
+  roadTint: number;
+  hpMult: number;
+  spawnRateMult: number;
+  creditMult: number;
+}
+
+export type GemStatType =
+  | 'gunDmg'
+  | 'critRate'
+  | 'cooldown'
+  | 'bossDmg'
+  | 'wallKillHeal'
+  | 'startPierce'
+  | 'wallArmor';
+
+export interface GemItem {
+  uid: string;
+  name: string;
+  rarity: UpgradeRarity;
+  stat: GemStatType;
+  value: number;
+  desc: string;
+}
+
+export interface UpgradeDef {
+  id: string;
+  name: string;
+  category: 'gun' | 'skill' | 'wall';
+  rarity: UpgradeRarity;
+  icon: string;
+  maxLevel: number;
+  desc: (nextLevel: number) => string;
+}
+
+export type MetaUpgradeId = 'wallHp' | 'gunDmg' | 'crit' | 'cooldown' | 'wallArmor' | 'greed';
+
+export interface MetaUpgradeDef {
+  id: MetaUpgradeId;
+  name: string;
+  icon: string;
+  desc: string;
+  maxLevel: number;
+  baseCost: number;
+  costStep: number;
+}
+
+export interface LeaderboardEntry {
+  score: number;
+  wave: number;
+  kills: number;
+  level: number;
+  date: string;
+}
+
+export interface BountyDef {
+  id: string;
+  title: string;
+  desc: string;
+  reward: number;
+  check: (save: SaveData) => { cur: number; target: number };
+}
+
+export interface SaveData {
+  credits: number;
+  bestScore: number;
+  bestWave: number;
+  totalKills: number;
+  selectedHero: HeroId;
+  selectedStage: StageId;
+  gems: GemItem[];
+  equippedGemIds: string[];
+  claimedBounties: string[];
+  lastDailyDate?: string;
+  meta: Record<MetaUpgradeId, number>;
+  leaderboard: LeaderboardEntry[];
+  settings: {
+    bgm: boolean;
+    sfx: boolean;
+    bloom: boolean;
+    autoAim: boolean;
+    autoAirstrike?: boolean;
+    autoPick?: boolean;
+  };
+}
+
+export interface HudSnapshot {
+  state: GameState;
+  wallHp: number;
+  wallMaxHp: number;
+  xp: number;
+  xpToNext: number;
+  level: number;
+  wave: number;
+  waveTimeLeft: number;
+  score: number;
+  creditsEarned: number;
+  kills: number;
+  combo: number;
+  speedMultiplier: 1 | 2 | 6 | 10;
+  airstrikeCharge: number; // 0..100
+  boss: {
+    name: string;
+    hp: number;
+    maxHp: number;
+    phase: number;
+  } | null;
+  activeSkills: {
+    id: string;
+    icon: string;
+    name: string;
+    level: number;
+    cooldownRatio?: number;
+  }[];
+  activeSynergies: { icon: string; name: string }[];
+  bannerText: string | null;
+}
+
+export interface FloatingDamage {
+  id: number;
+  x: number;
+  y: number;
+  text: string;
+  color: string;
+  scale: number;
+  life: number;
+  maxLife: number;
+}
