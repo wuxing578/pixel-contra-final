@@ -1,4 +1,5 @@
 import {
+  BOSS_ROSTER_16,
   DIFFICULTIES,
   getGearSetTier,
   getStageClearKey,
@@ -474,9 +475,9 @@ export class CanvasEngine {
   public tryEmpShield(): void {
     if (this.state !== 'playing' || this.empShieldCd > 0) return;
     const empLv = this.save.talents?.t_emp_fast || 0;
-    this.empShieldMaxCd = Math.max(10, 22 - empLv * 2);
+    this.empShieldMaxCd = Math.max(8, 22 - empLv);
     this.empShieldCd = this.empShieldMaxCd * this.getCooldownFactor();
-    this.wallInvulnTimer = 2.6 + empLv * 0.25;
+    this.wallInvulnTimer = 2.6 + empLv * 0.2;
     this.sound.playOverdrive();
     this.shake = Math.max(this.shake, 10);
     this.spawnRing(HERO_X, WALL_Y, '#38bdf8', 290, 0.5);
@@ -513,12 +514,14 @@ export class CanvasEngine {
     const armorBonus = (this.save.gear?.armor || 0) * 90;
     const setTier = getGearSetTier(this.save.gear);
     const skin = this.getCurrentSkin();
+    const setWallBonus =
+      setTier >= 5 ? 1200 : setTier >= 4 ? 750 : setTier >= 3 ? 400 : 0;
     const baseWallHp =
       1000 +
       meta.wallHp * 120 +
       armorBonus +
       skin.wallBonus +
-      (setTier >= 3 ? 400 : 0) +
+      setWallBonus +
       (hero.id === 'vanguard' ? 150 : 0);
     this.wallMaxHp = Math.round(baseWallHp * (buffs?.wallBoost ? 1.3 : 1));
     this.wallHp = this.wallMaxHp;
@@ -723,7 +726,8 @@ export class CanvasEngine {
     const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
     const petDmg = 1 + this.getCurrentPet().dmgBonus;
     const setTier = getGearSetTier(this.save.gear);
-    const setDmg = setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
+    const setDmg =
+      setTier === 5 ? 2.0 : setTier === 4 ? 1.75 : setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
     const gemDmg = 1 + this.getGemStatSum('gunDmg') / 100;
     const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
     return (
@@ -798,7 +802,7 @@ export class CanvasEngine {
     // Talent: Nano Wall Regen (+4 HP/s per level)
     const regenLv = this.save.talents?.t_regen || 0;
     if (regenLv > 0 && this.wallHp > 0 && this.wallHp < this.wallMaxHp) {
-      this.regenAccum += regenLv * 4 * dt;
+      this.regenAccum += regenLv * 6 * dt;
       if (this.regenAccum >= 1) {
         const heal = Math.floor(this.regenAccum);
         this.regenAccum -= heal;
@@ -1741,14 +1745,11 @@ export class CanvasEngine {
     const isCampaign = this.save.selectedMode === 'campaign';
     const isFinalBoss = isCampaign && this.wave === 10;
     const tier = isCampaign ? (isFinalBoss ? 2 : 1) : Math.max(1, Math.floor(this.wave / 3));
+    const chapterIdx = Math.floor((this.getCurrentStage().index - 1) / 8); // 0..3
+    const bossIdx = (chapterIdx * 4 + (tier - 1) % 4) % BOSS_ROSTER_16.length;
+    const bossDef = BOSS_ROSTER_16[bossIdx];
     const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
-    const name = isFinalBoss
-      ? '👑 关底终极尸王'
-      : tier % 3 === 0
-        ? '⚡ 雷霆机甲尸王 · 高能护盾'
-        : tier % 3 === 2
-          ? '🩸 狂暴屠夫 · 弱雷电'
-          : '🔥 暴君尸王 · 火抗35%';
+    const name = isFinalBoss ? `👑 关底·${bossDef.name.replace(/^[^\s]+\s/, '')}` : bossDef.name;
     const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
     const diffHp =
       this.save.selectedMode === 'campaign'
@@ -1757,8 +1758,7 @@ export class CanvasEngine {
     const hp = Math.round(
       2100 * Math.pow(1.75, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.45 : 1)
     );
-    const bossShield =
-      this.save.selectedDifficulty !== 'normal' || tier >= 2 ? Math.round(hp * 0.25) : 0;
+    const bossShield = Math.round(hp * bossDef.shield);
 
     this.zombies.push({
       id: this.nextId++,
@@ -2275,7 +2275,7 @@ export class CanvasEngine {
     const gearCrit = (this.save.gear?.gloves || 0) * 0.02 + this.getEnchantSum('crit') / 100;
     const skinPetCrit = this.getCurrentSkin().critBonus + this.getCurrentPet().critBonus;
     const setTier = getGearSetTier(this.save.gear);
-    const setCrit = setTier >= 3 ? 0.15 : setTier >= 2 ? 0.1 : 0;
+    const setCrit = setTier >= 5 ? 0.25 : setTier >= 4 ? 0.2 : setTier >= 3 ? 0.15 : setTier >= 2 ? 0.1 : 0;
     const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
     const critChance =
       0.08 +
@@ -2333,9 +2333,14 @@ export class CanvasEngine {
       if (z.bossName.includes('暴君') && isFire) bossTraitMult = 0.65;
       else if (z.bossName.includes('屠夫') && isElec) bossTraitMult = 1.25;
     }
+    const pyroTalentMult =
+      (sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('地雷')) &&
+      (this.save.talents?.t_pyro_lord || 0) > 0
+        ? 1 + (this.save.talents.t_pyro_lord || 0) * 0.12
+        : 1;
     const finalDmg = Math.max(
       1,
-      Math.round(rawDmg * bossMult * bossTraitMult * freezeMult * masteryMult * (isCrit ? critMult : 1))
+      Math.round(rawDmg * bossMult * bossTraitMult * freezeMult * masteryMult * pyroTalentMult * (isCrit ? critMult : 1))
     );
 
     this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp + (z.shieldHp || 0), finalDmg);
@@ -2377,7 +2382,7 @@ export class CanvasEngine {
 
     // Talent: Lethal Execution on low-HP non-boss zombies!
     const execLv = this.save.talents?.t_execute || 0;
-    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= (6 + execLv * 3) / 100) {
+    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= (5 + execLv * 2.5) / 100) {
       z.hp = 0;
       this.spawnDamageText(z.x, z.y - z.size * 0.4, '💀 斩杀!', '#ff2e4c', true);
     }

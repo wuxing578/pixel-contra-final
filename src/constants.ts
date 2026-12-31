@@ -201,6 +201,80 @@ export const STAGES: StageDef[] = [
   }
 ];
 
+export const CHAPTERS = [
+  { id: 1, name: '第1章 · 废土防线', theme: 'highway' },
+  { id: 2, name: '第2章 · 极寒炼狱', theme: 'frostland' },
+  { id: 3, name: '第3章 · 生化深渊', theme: 'toxic' },
+  { id: 4, name: '第4章 · 星际虚空', theme: 'voidrift' }
+] as const;
+
+// Auto-generate Chapters 2..4 (Stages 9..32) cleanly with distinct names, icons & scaling!
+const EXTRA_STAGE_SPECS: [string, string, string][] = [
+  ['ch2_1', '9·冰封大桥', '❄️'],
+  ['ch2_2', '10·雪崩隧道', '🏔️'],
+  ['ch2_3', '11·极光哨所', '🌌'],
+  ['ch2_4', '12·冰川裂谷', '🧊'],
+  ['ch2_5', '13·暴雪机场', '✈️'],
+  ['ch2_6', '14·冻土核站', '☢️'],
+  ['ch2_7', '15·零度堡垒', '🏰'],
+  ['ch2_8', '16·霜龙王座', '🐉'],
+  ['ch3_1', '17·毒气街区', '☣️'],
+  ['ch3_2', '18·酸液工厂', '🏭'],
+  ['ch3_3', '19·变异地铁', '🚇'],
+  ['ch3_4', '20·瘟疫病院', '🏥'],
+  ['ch3_5', '21·孢子森林', '🍄'],
+  ['ch3_6', '22·辐射港口', '⚓'],
+  ['ch3_7', '23·母巢核心', '🧬'],
+  ['ch3_8', '24·深渊王座', '👑'],
+  ['ch4_1', '25·霓虹外环', '🌃'],
+  ['ch4_2', '26·量子高架', '⚡'],
+  ['ch4_3', '27·轨道电梯', '🛰️'],
+  ['ch4_4', '28·暗星前哨', '🌑'],
+  ['ch4_5', '29·陨石长廊', '☄️'],
+  ['ch4_6', '30·星门遗址', '🌀'],
+  ['ch4_7', '31·虚空神殿', '🏛️'],
+  ['ch4_8', '32·终焉古神', '🔥']
+];
+
+EXTRA_STAGE_SPECS.forEach(([id, name, icon], i) => {
+  const idx = 9 + i;
+  const hpMult = Math.round(38 * Math.pow(1.32, i + 1));
+  STAGES.push({
+    id,
+    index: idx,
+    name,
+    subtitle: `难度 ${hpMult >= 1000 ? `${(hpMult / 1000).toFixed(1)}kx` : `${hpMult}x`}`,
+    icon,
+    skyColor: idx <= 16 ? 0x0c243c : idx <= 24 ? 0x112b1f : 0x090514,
+    fogColor: idx <= 16 ? 0x1d4e78 : idx <= 24 ? 0x1e4d36 : 0x1e0b36,
+    groundColor: 0x101828,
+    roadTint: 0xffffff,
+    hpMult,
+    spawnRateMult: Math.min(2.6, 1.9 + i * 0.03),
+    creditMult: Number((7.0 + i * 0.65).toFixed(1)),
+    firstClearReward: 5500 + i * 650
+  });
+});
+
+export const BOSS_ROSTER_16 = [
+  { name: '🔥 暴君尸王 · 火抗35%', trait: 'fire_res', shield: 0.15, orbs: 2, spd: 195 },
+  { name: '🩸 狂暴屠夫 · 弱雷电', trait: 'elec_weak', shield: 0.1, orbs: 2, spd: 200 },
+  { name: '⚡ 雷霆机甲尸王 · 高能护盾', trait: 'shield', shield: 0.35, orbs: 3, spd: 245 },
+  { name: '👑 终焉尸王 · 全能统领', trait: 'none', shield: 0.25, orbs: 3, spd: 220 },
+  { name: '❄️ 极地霜龙 · 冰抗35%', trait: 'ice_res', shield: 0.25, orbs: 3, spd: 215 },
+  { name: '🧊 冰甲巨像 · 极厚护盾', trait: 'shield', shield: 0.45, orbs: 2, spd: 190 },
+  { name: '🔥 霜火魔导 · 双元素弹幕', trait: 'fire_res', shield: 0.2, orbs: 3, spd: 230 },
+  { name: '👑 零度领主 · 极寒霸主', trait: 'ice_res', shield: 0.3, orbs: 3, spd: 225 },
+  { name: '☣️ 剧毒母皇 · 酸液狂潮', trait: 'none', shield: 0.2, orbs: 3, spd: 210 },
+  { name: '🦖 腐蚀巨兽 · 弱雷电', trait: 'elec_weak', shield: 0.25, orbs: 2, spd: 215 },
+  { name: '☠️ 瘟疫领主 · 极速突袭', trait: 'none', shield: 0.2, orbs: 3, spd: 240 },
+  { name: '👑 深渊暴君 · 终极变异', trait: 'fire_res', shield: 0.35, orbs: 3, spd: 230 },
+  { name: '🌑 暗星收割者 · 弱雷电', trait: 'elec_weak', shield: 0.3, orbs: 3, spd: 250 },
+  { name: '🌀 虚空行者 · 高能护盾', trait: 'shield', shield: 0.48, orbs: 3, spd: 245 },
+  { name: '🤖 灭世机神 · 四连弹幕', trait: 'shield', shield: 0.4, orbs: 4, spd: 255 },
+  { name: '🌌 终焉古神 · 灭世之主', trait: 'none', shield: 0.5, orbs: 4, spd: 260 }
+] as const;
+
 export const GEAR_SLOTS: GearDef[] = [
   { id: 'weapon', name: '脉冲步枪', icon: '🔫', statLabel: (lv) => `全伤 +${lv * 6}%` },
   { id: 'helmet', name: '战术头盔', icon: '⛑️', statLabel: (lv) => `暴伤 +${lv * 10}%` },
@@ -210,17 +284,17 @@ export const GEAR_SLOTS: GearDef[] = [
   { id: 'core', name: '聚变核心', icon: '⚛️', statLabel: (lv) => `首领伤 +${lv * 8}%` }
 ];
 
-export const GEAR_MAX_LEVEL = 20;
+export const GEAR_MAX_LEVEL = 50;
 
 export function getGearUpgradeCost(lv: number): number {
   return 180 + lv * 140 + lv * lv * 18;
 }
 
 export function getGearRarity(lv: number): UpgradeRarity {
-  if (lv >= 15) return 'mythic';
-  if (lv >= 10) return 'legendary';
-  if (lv >= 6) return 'epic';
-  if (lv >= 3) return 'rare';
+  if (lv >= 25) return 'mythic';
+  if (lv >= 15) return 'legendary';
+  if (lv >= 8) return 'epic';
+  if (lv >= 4) return 'rare';
   return 'common';
 }
 
@@ -233,6 +307,8 @@ export function getGearSetTier(gear: Record<GearSlotId, number>): number {
     gear.boots || 0,
     gear.core || 0
   );
+  if (minLv >= 40) return 5;
+  if (minLv >= 25) return 4;
   if (minLv >= 15) return 3;
   if (minLv >= 10) return 2;
   if (minLv >= 5) return 1;
@@ -262,7 +338,7 @@ export const SKILL_MASTERY_LIST = [
   { id: 'skill_blackhole', name: '黑洞奇点', icon: '🌌', label: '🌌 黑洞奇点' }
 ] as const;
 
-export const SKILL_MASTERY_MAX = 10;
+export const SKILL_MASTERY_MAX = 25;
 
 export function getSkillMasteryCost(lv: number): number {
   return 240 + lv * 220;
@@ -533,15 +609,15 @@ export const TALENTS: TalentDef[] = [
     branch: 'offense',
     name: '致命斩杀',
     icon: '💀',
-    maxLevel: 5,
-    desc: (lv) => `普通/精英僵尸血量低于 ${6 + lv * 3}% 时直接一击斩杀`
+    maxLevel: 10,
+    desc: (lv) => `普通/精英僵尸血量低于 ${5 + lv * 2.5}% 时直接一击斩杀`
   },
   {
     id: 't_overkill',
     branch: 'offense',
     name: '毁灭增幅',
     icon: '⚔️',
-    maxLevel: 5,
+    maxLevel: 10,
     desc: (lv) => `全武器与技能基础伤害永久 +${lv * 8}%`
   },
   {
@@ -549,32 +625,48 @@ export const TALENTS: TalentDef[] = [
     branch: 'control',
     name: '碎冰裂解',
     icon: '❄️',
-    maxLevel: 5,
-    desc: (lv) => `对被冰冻僵尸造成的伤害额外 +${lv * 12}%`
+    maxLevel: 10,
+    desc: (lv) => `对被冰冻僵尸造成的伤害额外 +${lv * 10}%`
   },
   {
     id: 't_overload',
     branch: 'control',
     name: '元素超载',
     icon: '⚡',
-    maxLevel: 5,
-    desc: (lv) => `全技能冷却时间额外缩短 -${lv * 3}%`
+    maxLevel: 10,
+    desc: (lv) => `全技能冷却时间额外缩短 -${(lv * 2.2).toFixed(1)}%`
   },
   {
     id: 't_regen',
     branch: 'fortress',
     name: '纳米自愈',
     icon: '💚',
-    maxLevel: 5,
-    desc: (lv) => `防线每秒自动回复 +${lv * 4} 点血量`
+    maxLevel: 10,
+    desc: (lv) => `防线每秒自动回复 +${lv * 6} 点血量`
   },
   {
     id: 't_emp_fast',
     branch: 'fortress',
     name: '护盾超频',
     icon: '🛡️',
-    maxLevel: 5,
-    desc: (lv) => `EMP 城墙护盾冷却缩短 -${lv * 2} 秒，无敌延长 +${(lv * 0.25).toFixed(2)} 秒`
+    maxLevel: 10,
+    desc: (lv) => `EMP 城墙护盾冷却缩短 -${lv} 秒，无敌延长 +${(lv * 0.2).toFixed(1)} 秒`
+  },
+  {
+    id: 't_pyro_lord',
+    branch: 'offense',
+    name: '烈焰主宰',
+    icon: '🔥',
+    maxLevel: 10,
+    desc: (lv) => `所有灼烧与爆炸伤害永久 +${lv * 12}%`
+  },
+  {
+    id: 't_plunder',
+    branch: 'fortress',
+    name: '战利掠夺',
+    icon: '💰',
+    maxLevel: 10,
+    desc: (lv) => `战斗结算金币与钻石额外 +${lv * 10}%`
   }
 ];
 
@@ -890,7 +982,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '重型枪管强化',
     icon: '🔫',
     desc: '每级永久增加 +12% 全武器与技能伤害',
-    maxLevel: 12,
+    maxLevel: 25,
     baseCost: 80,
     costStep: 75
   },
@@ -899,7 +991,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '钢筋混凝土城墙',
     icon: '🧱',
     desc: '每级永久增加 +120 防线最大血量',
-    maxLevel: 12,
+    maxLevel: 25,
     baseCost: 70,
     costStep: 65
   },
@@ -908,7 +1000,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '爆头弱点瞄准镜',
     icon: '🎯',
     desc: '每级永久增加 +4% 暴击率与 +15% 暴击伤害',
-    maxLevel: 10,
+    maxLevel: 25,
     baseCost: 100,
     costStep: 85
   },
@@ -917,7 +1009,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '战术技能充能',
     icon: '⏱️',
     desc: '每级永久缩短 -5% 所有大招冷却时间',
-    maxLevel: 10,
+    maxLevel: 25,
     baseCost: 110,
     costStep: 95
   },
@@ -926,7 +1018,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '防线减伤装甲',
     icon: '🛡️',
     desc: '每级永久减少僵尸对防线造成的 6% 伤害',
-    maxLevel: 10,
+    maxLevel: 25,
     baseCost: 90,
     costStep: 80
   },
@@ -935,7 +1027,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '战利品回收无人机',
     icon: '💎',
     desc: '每级永久增加 +15% 战斗金币获取',
-    maxLevel: 10,
+    maxLevel: 25,
     baseCost: 100,
     costStep: 90
   }

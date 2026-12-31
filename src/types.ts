@@ -12,15 +12,7 @@ export type ZombieKind =
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void';
-export type StageId =
-  | 'highway'
-  | 'sunset'
-  | 'bloodmoon'
-  | 'toxic'
-  | 'apocalypse'
-  | 'frostland'
-  | 'cybercity'
-  | 'voidrift';
+export type StageId = string;
 export type GameMode = 'campaign' | 'endless' | 'daily' | 'bossrush';
 export type DifficultyId = 'normal' | 'hard' | 'nightmare';
 

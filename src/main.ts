@@ -1,6 +1,7 @@
 import {
   BATTLE_PASS_TIERS,
   BOUNTIES,
+  CHAPTERS,
   createGemByRarity,
   createGemByStatAndRarity,
   DAILY_QUEST_DEFS,
@@ -58,6 +59,7 @@ const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
+let activeChapter = 1;
 let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
 let activeGemSubtab: 'bag' | 'market' = 'bag';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
@@ -127,11 +129,14 @@ const engine = new CanvasEngine(canvas, sound, save, {
       }
     }
 
+    const plunderMult = 1 + (save.talents?.t_plunder || 0) * 0.1;
     const goldEarned = Math.round(
       (summary.kills * 2.2 + summary.wave * 55 + (summary.victory ? 300 : 0)) *
         stage.creditMult *
-        (1 + (save.meta.greed || 0) * 0.15)
+        (1 + (save.meta.greed || 0) * 0.15) *
+        plunderMult
     );
+    const finalDiaEarned = Math.round(summary.creditsEarned * plunderMult);
 
     const passXpGained = Math.round(summary.wave * 28 + summary.kills * 0.15);
     recordRunResult(
@@ -140,7 +145,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
       summary.wave,
       summary.kills,
       summary.level,
-      summary.creditsEarned,
+      finalDiaEarned,
       goldEarned
     );
     engine.updateSaveRef(save);
@@ -408,17 +413,29 @@ function updateTopBarAndDots(): void {
     gemPower +
     save.bestWave * 25;
   const rankTitle =
-    power >= 8000
-      ? '传奇统帅'
-      : power >= 4500
-        ? '防线元帅'
-        : power >= 2200
-          ? '五星上将'
-          : power >= 1000
-            ? '钢铁上校'
-            : power >= 450
-              ? '先锋少尉'
-              : '防线新兵';
+    power >= 300000
+      ? '创世至尊'
+      : power >= 160000
+        ? '永恒神王'
+        : power >= 90000
+          ? '虚空帝皇'
+          : power >= 50000
+            ? '星际督军'
+            : power >= 28000
+              ? '末日主宰'
+              : power >= 15000
+                ? '苍穹战神'
+                : power >= 8000
+                  ? '传奇统帅'
+                  : power >= 4500
+                    ? '防线元帅'
+                    : power >= 2200
+                      ? '五星上将'
+                      : power >= 1000
+                        ? '钢铁上校'
+                        : power >= 450
+                          ? '先锋少尉'
+                          : '防线新兵';
   $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · ${power.toLocaleString()}`;
 
   // Toggles sync
@@ -549,7 +566,10 @@ function renderBattleView(): void {
   stageBox.innerHTML = '';
   const diff = save.selectedMode === 'campaign' ? save.selectedDifficulty : 'normal';
   const totalStars = getTotalStars();
+  const chObj = CHAPTERS[activeChapter - 1] || CHAPTERS[0];
+  $('chapter-title').textContent = chObj.name;
   $('stage-unlock-hint').textContent = `总星 ★${totalStars}/${STAGES.length * 9} · ${DIFFICULTIES[diff].name}`;
+  const chapterStages = STAGES.slice((activeChapter - 1) * 8, activeChapter * 8);
 
   // S-Curve coordinates (4 top L->R, curve down right, 4 bottom R->L)
   const coords: [number, number][] = [
@@ -563,12 +583,12 @@ function renderBattleView(): void {
     [13, 74]
   ];
 
-  // Build glowing SVG route lines connecting stages 1 -> 8
+  // Build glowing SVG route lines connecting chapter's 8 stages
   const svgParts: string[] = [];
-  for (let i = 0; i < STAGES.length - 1; i++) {
+  for (let i = 0; i < chapterStages.length - 1; i++) {
     const [x1, y1] = coords[i];
     const [x2, y2] = coords[i + 1];
-    const nextUnlocked = isStageUnlocked(STAGES[i + 1].index, diff);
+    const nextUnlocked = isStageUnlocked(chapterStages[i + 1].index, diff);
     const stroke = nextUnlocked ? '#ffd43b' : 'rgba(148,163,184,0.32)';
     const dash = nextUnlocked ? '' : 'stroke-dasharray="5 5"';
     const w = nextUnlocked ? '3.2' : '2.2';
@@ -588,7 +608,7 @@ function renderBattleView(): void {
   }
   stageBox.innerHTML = `<svg class="route-map-svg" viewBox="0 0 400 156" preserveAspectRatio="none">${svgParts.join('')}</svg>`;
 
-  STAGES.forEach((s, idx) => {
+  chapterStages.forEach((s, idx) => {
     const unlocked = isStageUnlocked(s.index, diff);
     const stars = save.clearedStages[getStageClearKey(s.id, diff)] || 0;
     const [px, py] = coords[idx] || [50, 50];
@@ -626,8 +646,10 @@ function renderBattleView(): void {
 function renderGear(): void {
   const tier = getGearSetTier(save.gear);
   const banner = $('gear-set-banner');
-  if (tier === 3) banner.textContent = '✨ 终极共鸣 (Lv.15+)：全伤 +50% · 暴击 +15% · 防线 +400';
-  else if (tier === 2) banner.textContent = '🧡 高阶共鸣 (Lv.10+)：全伤 +30% · 暴击 +10%（全Lv.15升终极）';
+  if (tier === 5) banner.textContent = '🌟 至尊共鸣 (Lv.40+)：全伤 +100% · 暴击 +25% · 防线 +1200';
+  else if (tier === 4) banner.textContent = '❤️ 神话共鸣 (Lv.25+)：全伤 +75% · 暴击 +20% · 防线 +750';
+  else if (tier === 3) banner.textContent = '✨ 终极共鸣 (Lv.15+)：全伤 +50% · 暴击 +15% · 防线 +400';
+  else if (tier === 2) banner.textContent = '🧡 高阶共鸣 (Lv.10+)：全伤 +30% · 暴击 +10%（全Lv.15升三阶）';
   else if (tier === 1) banner.textContent = '💜 初阶共鸣 (Lv.5+)：全伤 +15%（全套Lv.10升二阶）';
   else banner.textContent = '套装共鸣：6 部位全达 Lv.5 激活全伤 +15%';
 
@@ -1630,6 +1652,15 @@ $('btn-claim-patrol').addEventListener('click', () => {
 });
 
 // Mode switchers
+$('btn-prev-chapter').addEventListener('click', () => {
+  activeChapter = activeChapter <= 1 ? CHAPTERS.length : activeChapter - 1;
+  renderBattleView();
+});
+$('btn-next-chapter').addEventListener('click', () => {
+  activeChapter = activeChapter >= CHAPTERS.length ? 1 : activeChapter + 1;
+  renderBattleView();
+});
+
 $('mode-campaign').addEventListener('click', () => {
   save.selectedMode = 'campaign';
   persistSave(save);
