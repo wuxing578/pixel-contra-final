@@ -11,6 +11,7 @@ import type {
   GemItem,
   GemStatType,
   HeroDef,
+  HeroId,
   HeroSkinDef,
   LoginRewardDef,
   MetaUpgradeDef,
@@ -493,12 +494,15 @@ export function rollGearEnchant(): GearEnchant {
 }
 
 export const HERO_SKINS: HeroSkinDef[] = [
+  // ===== 🛡️ 雷霆先锋 专属皮肤 =====
   {
-    id: 'default',
-    name: '经典防线蓝',
+    id: 'vanguard_default',
+    heroId: 'vanguard',
+    name: '标准先锋甲',
     icon: '🛡️',
+    sprite: 'assets/hero.png',
     cost: 0,
-    bonusDesc: '标准先锋涂装',
+    bonusDesc: '雷霆先锋经典制式战甲',
     cssFilter: 'none',
     haloColor: '#38bdf8',
     bulletColor: '#38bdf8',
@@ -509,11 +513,12 @@ export const HERO_SKINS: HeroSkinDef[] = [
   },
   {
     id: 'golden_valkyrie',
+    heroId: 'vanguard',
     name: '黄金女武神',
     icon: '👑',
     sprite: 'assets/skin_valkyrie.png',
     cost: 680,
-    bonusDesc: '全武器与技能伤害 +12% · 黄金弹道',
+    bonusDesc: '全武器与技能伤害 +12% · 黄金光翼弹道',
     cssFilter: 'none',
     haloColor: '#ffd43b',
     bulletColor: '#ffd43b',
@@ -523,12 +528,47 @@ export const HERO_SKINS: HeroSkinDef[] = [
     wallBonus: 0
   },
   {
+    id: 'cyber_phantom',
+    heroId: 'vanguard',
+    name: '霓虹幻影',
+    icon: '⚡',
+    sprite: 'assets/skin_phantom.png',
+    cost: 1680,
+    bonusDesc: '全技能冷却 -10% · 暴击 +5% · 赛博霓虹弹道',
+    cssFilter: 'none',
+    haloColor: '#c084fc',
+    bulletColor: '#e879f9',
+    dmgBonus: 0,
+    critBonus: 0.05,
+    cdBonus: 0.1,
+    wallBonus: 0
+  },
+
+  // ===== 🔥 烈焰行者 专属皮肤 =====
+  {
+    id: 'pyro_default',
+    heroId: 'pyro',
+    name: '赤焰爆破甲',
+    icon: '🔥',
+    sprite: 'assets/hero_pyro.png',
+    cost: 0,
+    bonusDesc: '烈焰行者经典爆破战甲',
+    cssFilter: 'none',
+    haloColor: '#ff7b00',
+    bulletColor: '#fb923c',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
     id: 'crimson_reaper',
+    heroId: 'pyro',
     name: '猩红死神',
     icon: '🩸',
     sprite: 'assets/skin_reaper.png',
     cost: 980,
-    bonusDesc: '暴击率 +8% · 全伤 +8% · 猩红弹道',
+    bonusDesc: '暴击率 +8% · 全伤 +8% · 猩红恶魔翼弹道',
     cssFilter: 'none',
     haloColor: '#ff2e4c',
     bulletColor: '#ff4757',
@@ -538,42 +578,47 @@ export const HERO_SKINS: HeroSkinDef[] = [
     wallBonus: 0
   },
   {
-    id: 'cyber_phantom',
-    name: '霓虹幻影',
-    icon: '⚡',
-    sprite: 'assets/skin_phantom.png',
-    cost: 1680,
-    bonusDesc: '全技能冷却 -10% · 暴击 +5% · 霓虹弹道',
+    id: 'pyro_inferno_lord',
+    heroId: 'pyro',
+    name: '熔核炎皇',
+    icon: '🌋',
+    sprite: 'assets/hero_pyro.png',
+    cost: 2280,
+    bonusDesc: '全伤 +16% · 暴击 +6% · 炽金熔核光环',
+    cssFilter: 'sepia(0.5) saturate(2.4) hue-rotate(-14deg) brightness(1.12)',
+    haloColor: '#f59e0b',
+    bulletColor: '#fbbf24',
+    dmgBonus: 0.16,
+    critBonus: 0.06,
+    cdBonus: 0,
+    wallBonus: 150
+  },
+
+  // ===== ❄️ 极寒魅影 专属皮肤 =====
+  {
+    id: 'frost_default',
+    heroId: 'frost',
+    name: '冰霜潜行装',
+    icon: '❄️',
+    sprite: 'assets/hero_frost.png',
+    cost: 0,
+    bonusDesc: '极寒魅影经典冰晶战甲',
     cssFilter: 'none',
-    haloColor: '#c084fc',
-    bulletColor: '#e879f9',
+    haloColor: '#7dd3fc',
+    bulletColor: '#7dd3fc',
     dmgBonus: 0,
-    critBonus: 0.05,
-    cdBonus: 0.1,
+    critBonus: 0,
+    cdBonus: 0,
     wallBonus: 0
   },
   {
-    id: 'void_emperor',
-    name: '虚空机甲皇',
-    icon: '🌌',
-    sprite: 'assets/skin_voidemperor.png',
-    cost: 3880,
-    bonusDesc: '全伤 +18% · 防线 +300 · 虚空紫金光环',
-    cssFilter: 'none',
-    haloColor: '#a855f7',
-    bulletColor: '#c084fc',
-    dmgBonus: 0.18,
-    critBonus: 0.05,
-    cdBonus: 0.06,
-    wallBonus: 300
-  },
-  {
     id: 'frost_queen',
+    heroId: 'frost',
     name: '极地冰皇',
-    icon: '❄️',
+    icon: '👑',
     sprite: 'assets/skin_frostqueen.png',
     cost: 2280,
-    bonusDesc: '暴击率 +10% · 冷却 -8% · 极寒晶蓝光环',
+    bonusDesc: '暴击率 +10% · 冷却 -8% · 六翼晶蓝光环',
     cssFilter: 'none',
     haloColor: '#7dd3fc',
     bulletColor: '#bae6fd',
@@ -583,12 +628,47 @@ export const HERO_SKINS: HeroSkinDef[] = [
     wallBonus: 120
   },
   {
+    id: 'frost_aurora',
+    heroId: 'frost',
+    name: '极光圣女',
+    icon: '✨',
+    sprite: 'assets/skin_frostqueen.png',
+    cost: 2980,
+    bonusDesc: '全伤 +14% · 暴击 +10% · 极光幻彩弹道',
+    cssFilter: 'hue-rotate(65deg) saturate(1.6) brightness(1.1)',
+    haloColor: '#e879f9',
+    bulletColor: '#f0abfc',
+    dmgBonus: 0.14,
+    critBonus: 0.1,
+    cdBonus: 0.06,
+    wallBonus: 180
+  },
+
+  // ===== 🌌 虚空游侠 专属皮肤 =====
+  {
+    id: 'void_default',
+    heroId: 'void',
+    name: '暗星游侠装',
+    icon: '🌌',
+    sprite: 'assets/hero_void.png',
+    cost: 0,
+    bonusDesc: '虚空游侠经典星穹战甲',
+    cssFilter: 'none',
+    haloColor: '#c084fc',
+    bulletColor: '#c084fc',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
     id: 'emerald_viper',
+    heroId: 'void',
     name: '剧毒幽灵',
     icon: '☣️',
     sprite: 'assets/skin_viper.png',
     cost: 2980,
-    bonusDesc: '全伤 +14% · 防线 +180 · 荧光翡翠光环',
+    bonusDesc: '全伤 +14% · 防线 +180 · 荧光翡翠生化弹道',
     cssFilter: 'none',
     haloColor: '#4ade80',
     bulletColor: '#86efac',
@@ -596,8 +676,40 @@ export const HERO_SKINS: HeroSkinDef[] = [
     critBonus: 0.04,
     cdBonus: 0.04,
     wallBonus: 180
+  },
+  {
+    id: 'void_emperor',
+    heroId: 'void',
+    name: '虚空机甲皇',
+    icon: '👑',
+    sprite: 'assets/skin_voidemperor.png',
+    cost: 3880,
+    bonusDesc: '全伤 +18% · 防线 +300 · 虚空紫金星环',
+    cssFilter: 'none',
+    haloColor: '#a855f7',
+    bulletColor: '#c084fc',
+    dmgBonus: 0.18,
+    critBonus: 0.05,
+    cdBonus: 0.06,
+    wallBonus: 300
   }
 ];
+
+export function getHeroDefaultSkinId(heroId: HeroId): string {
+  return `${heroId}_default`;
+}
+
+export function getEquippedSkinForHero(
+  heroId: HeroId,
+  equippedByHero?: Partial<Record<HeroId, string>>
+): HeroSkinDef {
+  const sid = equippedByHero?.[heroId] || getHeroDefaultSkinId(heroId);
+  return (
+    HERO_SKINS.find((s) => s.id === sid && s.heroId === heroId) ||
+    HERO_SKINS.find((s) => s.heroId === heroId) ||
+    HERO_SKINS[0]
+  );
+}
 
 export const WEAPONS: WeaponDef[] = [
   {

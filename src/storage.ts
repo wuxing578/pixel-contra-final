@@ -210,8 +210,14 @@ export function createDefaultSave(): SaveData {
     gear: { ...DEFAULT_GEAR },
     gearEnchants: {},
     skillMastery: {},
-    unlockedSkins: ['default'],
-    equippedSkin: 'default',
+    unlockedSkins: ['default', 'vanguard_default', 'pyro_default', 'frost_default', 'void_default'],
+    equippedSkin: 'vanguard_default',
+    equippedSkinsByHero: {
+      vanguard: 'vanguard_default',
+      pyro: 'pyro_default',
+      frost: 'frost_default',
+      void: 'void_default'
+    },
     unlockedPets: ['drone_spark'],
     equippedPet: 'drone_spark',
     petLevels: { drone_spark: 1 },
@@ -322,11 +328,24 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       parsed.gearEnchants && typeof parsed.gearEnchants === 'object' ? { ...parsed.gearEnchants } : {},
     skillMastery:
       parsed.skillMastery && typeof parsed.skillMastery === 'object' ? { ...parsed.skillMastery } : {},
-    unlockedSkins:
-      Array.isArray(parsed.unlockedSkins) && parsed.unlockedSkins.length > 0
-        ? parsed.unlockedSkins
-        : ['default'],
-    equippedSkin: typeof parsed.equippedSkin === 'string' ? parsed.equippedSkin : 'default',
+    unlockedSkins: Array.from(
+      new Set([
+        'default',
+        'vanguard_default',
+        'pyro_default',
+        'frost_default',
+        'void_default',
+        ...(Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : [])
+      ])
+    ),
+    equippedSkin: typeof parsed.equippedSkin === 'string' ? parsed.equippedSkin : 'vanguard_default',
+    equippedSkinsByHero: {
+      vanguard: 'vanguard_default',
+      pyro: 'pyro_default',
+      frost: 'frost_default',
+      void: 'void_default',
+      ...(parsed.equippedSkinsByHero || {})
+    },
     unlockedPets:
       Array.isArray(parsed.unlockedPets) && parsed.unlockedPets.length > 0
         ? parsed.unlockedPets

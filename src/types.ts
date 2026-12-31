@@ -194,9 +194,11 @@ export interface GearEnchant {
 
 export interface HeroSkinDef {
   id: string;
+  heroId: HeroId;
   name: string;
   icon: string;
   sprite?: string;
+  battleBackSprite?: string;
   cost: number;
   bonusDesc: string;
   cssFilter: string;
@@ -293,6 +295,7 @@ export interface SaveData {
   skillMastery: Record<string, number>;
   unlockedSkins: string[];
   equippedSkin: string;
+  equippedSkinsByHero: Record<HeroId, string>;
   unlockedPets: string[];
   equippedPet: string;
   petLevels: Record<string, number>;

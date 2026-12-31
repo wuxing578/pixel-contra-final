@@ -2,6 +2,7 @@ import {
   BOSS_ROSTER_16,
   DIFFICULTIES,
   DRONES,
+  getEquippedSkinForHero,
   getGearSetTier,
   getStageClearKey,
   getTodayDailyModifier,
@@ -791,7 +792,7 @@ export class CanvasEngine {
   }
 
   private getCurrentSkin(): HeroSkinDef {
-    return HERO_SKINS.find((s) => s.id === this.save.equippedSkin) || HERO_SKINS[0];
+    return getEquippedSkinForHero(this.save.selectedHero, this.save.equippedSkinsByHero);
   }
 
   private getCurrentPet(): PetDef {
@@ -3822,6 +3823,7 @@ export class CanvasEngine {
       cyber_phantom: 'skin_phantom',
       void_emperor: 'skin_voidemperor',
       frost_queen: 'skin_frostqueen',
+      frost_aurora: 'skin_frostqueen',
       emerald_viper: 'skin_viper'
     };
     const heroKey: AssetKey =
