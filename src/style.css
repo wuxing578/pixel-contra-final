@@ -404,15 +404,16 @@ body {
 }
 
 .hud-vitals {
-  width: 248px;
-  padding: 10px 12px;
+  width: 148px;
+  padding: 0;
 }
 
 .vitals-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 5px;
   font-size: 13px;
 }
 
@@ -1590,7 +1591,7 @@ body {
     grid-template-columns: 1fr;
   }
   .hud-vitals {
-    width: 170px;
+    width: 140px;
   }
   .hud-stats {
     min-width: 140px;

@@ -3855,38 +3855,19 @@ export class CanvasEngine {
     }
     ctx.restore();
 
-    // Dynamic Primary Weapon Barrel / Muzzle Module rotating along aimAngle!
-    ctx.save();
-    ctx.translate(0, -12 + recoilY * 1.6);
-    ctx.rotate(this.aimAngle);
-    if (wep.id === 'shotgun') {
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#fb923c';
-      ctx.lineWidth = 2;
-      ctx.fillRect(24, -8, 26, 6);
-      ctx.fillRect(24, 2, 26, 6);
-      ctx.strokeRect(24, -8, 26, 16);
-    } else if (wep.id === 'gatling') {
-      const spin = Math.sin(this.elapsed * 32) * 3;
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#22d3ee';
-      ctx.lineWidth = 1.8;
-      ctx.fillRect(22, -9, 32, 18);
-      ctx.strokeRect(22, -9, 32, 18);
-      ctx.fillStyle = '#22d3ee';
-      ctx.fillRect(26, -6 + spin * 0.4, 26, 2.5);
-      ctx.fillRect(26, 0, 26, 2.5);
-      ctx.fillRect(26, 4 - spin * 0.4, 26, 2.5);
-    } else if (wep.id === 'sniper') {
-      ctx.fillStyle = '#1e1b4b';
-      ctx.strokeStyle = '#c084fc';
-      ctx.lineWidth = 2;
-      ctx.fillRect(22, -4, 44, 8);
-      ctx.strokeRect(22, -4, 44, 8);
-      ctx.fillStyle = '#e879f9';
-      ctx.fillRect(36, -1.5, 28, 3);
+    // Anime Hero already holds a detailed painted weapon — show subtle muzzle energy ring on aim instead of blocky barrel!
+    if (wep.id !== 'rifle' && this.muzzleFlashTimer > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(0, -12 + recoilY);
+      ctx.rotate(this.aimAngle);
+      ctx.strokeStyle = wep.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(44, 0, 5, wep.id === 'shotgun' ? 14 : 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.restore();
 
     // Symmetrical Left-Side Anime-Mecha Floating Wing Drone!
     const drone = this.getCurrentDrone();
