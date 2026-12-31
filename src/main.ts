@@ -2492,7 +2492,7 @@ function renderWardrobe(): void {
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-          <div class="pass-tier-badge" style="border-color:${d.color};width:44px;height:44px;font-size:20px;flex-shrink:0;">${d.icon}</div>
+          <div class="pass-tier-badge" style="border-color:${d.color};width:44px;height:44px;padding:3px;overflow:hidden;flex-shrink:0;"><img src="./assets/${d.id}.png" alt="${d.name}" style="width:100%;height:100%;object-fit:contain;" /></div>
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:900;">${d.name} ${owned ? `<span class="gold">Lv.${lv}/${DRONE_MAX_LEVEL}</span>` : ''}</div>
             <div class="muted-xs" style="color:#fef08a;">武器【${d.skillName}】：${d.skillDesc}</div>

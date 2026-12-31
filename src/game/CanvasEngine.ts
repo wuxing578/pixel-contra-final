@@ -215,11 +215,23 @@ export interface EngineCallbacks {
 type AssetKey =
   | 'highway'
   | 'bg_frost'
+  | 'bg_toxic'
+  | 'bg_void'
   | 'wall'
   | 'hero'
   | 'hero_pyro'
   | 'hero_frost'
   | 'hero_void'
+  | 'hero_vanguard_back'
+  | 'hero_pyro_back'
+  | 'hero_frost_back'
+  | 'hero_void_back'
+  | 'hero_valkyrie_back'
+  | 'hero_alchemist_back'
+  | 'drone_pulse'
+  | 'drone_missile'
+  | 'drone_frost'
+  | 'drone_rail'
   | 'skin_valkyrie'
   | 'skin_reaper'
   | 'skin_phantom'
@@ -472,11 +484,23 @@ export class CanvasEngine {
     const manifest: Record<AssetKey, string> = {
       highway: './assets/highway_bg.jpg',
       bg_frost: './assets/bg_frost.jpg',
+      bg_toxic: './assets/bg_toxic.jpg',
+      bg_void: './assets/bg_void.jpg',
       wall: './assets/wall_tex.jpg',
       hero: './assets/hero.png',
       hero_pyro: './assets/hero_pyro.png',
       hero_frost: './assets/hero_frost.png',
       hero_void: './assets/hero_void.png',
+      hero_vanguard_back: './assets/hero_vanguard_back.png',
+      hero_pyro_back: './assets/hero_pyro_back.png',
+      hero_frost_back: './assets/hero_frost_back.png',
+      hero_void_back: './assets/hero_void_back.png',
+      hero_valkyrie_back: './assets/hero_valkyrie_back.png',
+      hero_alchemist_back: './assets/hero_alchemist_back.png',
+      drone_pulse: './assets/drone_pulse.png',
+      drone_missile: './assets/drone_missile.png',
+      drone_frost: './assets/drone_frost.png',
+      drone_rail: './assets/drone_rail.png',
       skin_valkyrie: './assets/skin_valkyrie.png',
       skin_reaper: './assets/skin_reaper.png',
       skin_phantom: './assets/skin_phantom.png',
@@ -3383,21 +3407,34 @@ export class CanvasEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // 1. Hand-Painted Stage-Themed Highway Background (Frost Glacier map for ice chapters!)
+    // 1. Hand-Painted Stage-Themed Highway Background (4 Distinct Chapter Biomes!)
     const curSt = this.getCurrentStage();
     const isFrostStage = curSt.id === 'frostland' || (curSt.index >= 9 && curSt.index <= 16);
-    const bg = (isFrostStage ? this.images.bg_frost : this.images.highway) || this.images.highway;
+    const isToxicStage =
+      (curSt.index >= 17 && curSt.index <= 24) || (curSt.index >= 33 && curSt.index <= 40);
+    const isVoidStage =
+      (curSt.index >= 25 && curSt.index <= 32) || curSt.index >= 41;
+    const bg =
+      (isFrostStage
+        ? this.images.bg_frost
+        : isToxicStage
+          ? this.images.bg_toxic
+          : isVoidStage
+            ? this.images.bg_void
+            : this.images.highway) || this.images.highway;
     if (bg && bg.complete && bg.naturalWidth > 0) {
-      const segH = Math.round(STAGE_H * 0.82);
-      const topGap = STAGE_H - segH;
-      // Seamless mirrored extension for the upper horizon
-      ctx.save();
-      ctx.translate(0, topGap);
-      ctx.scale(1, -1);
-      ctx.drawImage(bg, 0, 0, STAGE_W, segH);
-      ctx.restore();
-      // Main highway segment
-      ctx.drawImage(bg, 0, topGap, STAGE_W, segH);
+      if (isToxicStage || isVoidStage) {
+        ctx.drawImage(bg, 0, 0, STAGE_W, STAGE_H);
+      } else {
+        const segH = Math.round(STAGE_H * 0.82);
+        const topGap = STAGE_H - segH;
+        ctx.save();
+        ctx.translate(0, topGap);
+        ctx.scale(1, -1);
+        ctx.drawImage(bg, 0, 0, STAGE_W, segH);
+        ctx.restore();
+        ctx.drawImage(bg, 0, topGap, STAGE_W, segH);
+      }
     } else {
       ctx.fillStyle = '#334155';
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
@@ -4214,23 +4251,36 @@ export class CanvasEngine {
       frost_aurora: 'skin_frostqueen',
       emerald_viper: 'skin_viper'
     };
+    const backKeyMap: Record<string, AssetKey> = {
+      vanguard: 'hero_vanguard_back',
+      pyro: 'hero_pyro_back',
+      frost: 'hero_frost_back',
+      void: 'hero_void_back',
+      valkyrie: 'hero_valkyrie_back',
+      alchemist: 'hero_alchemist_back'
+    };
+    const backKey = backKeyMap[hero.id] || 'hero_vanguard_back';
+    const backImg = this.images[backKey];
+    const hasBackSprite = !!(backImg && backImg.complete && backImg.naturalWidth > 0);
     const heroKey: AssetKey =
-      skinAssetMap[skin.id] ||
-      (hero.id === 'pyro'
-        ? 'hero_pyro'
-        : hero.id === 'frost'
-          ? 'hero_frost'
-          : hero.id === 'void'
-            ? 'hero_void'
-            : hero.id === 'valkyrie'
-              ? 'skin_valkyrie'
-              : hero.id === 'alchemist'
-                ? 'skin_viper'
-                : 'hero');
+      hasBackSprite
+        ? backKey
+        : skinAssetMap[skin.id] ||
+          (hero.id === 'pyro'
+            ? 'hero_pyro'
+            : hero.id === 'frost'
+              ? 'hero_frost'
+              : hero.id === 'void'
+                ? 'hero_void'
+                : hero.id === 'valkyrie'
+                  ? 'skin_valkyrie'
+                  : hero.id === 'alchemist'
+                    ? 'skin_viper'
+                    : 'hero');
     const img = this.images[heroKey] || this.images.hero;
     const recoilY = this.heroRecoil * 1.4;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
-    const tilt = Math.max(-0.22, Math.min(0.22, (this.aimAngle + Math.PI / 2) * 0.28));
+    const tilt = Math.max(-0.28, Math.min(0.28, (this.aimAngle + Math.PI / 2) * 0.34));
 
     ctx.save();
     ctx.translate(HERO_X, HERO_Y);
@@ -4265,8 +4315,12 @@ export class CanvasEngine {
 
     ctx.save();
     ctx.translate(0, recoilY);
-    ctx.rotate(facingLeft ? tilt + 0.14 : tilt - 0.14);
-    if (facingLeft) ctx.scale(-1, 1);
+    if (hasBackSprite) {
+      ctx.rotate(tilt);
+    } else {
+      ctx.rotate(facingLeft ? tilt + 0.14 : tilt - 0.14);
+      if (facingLeft) ctx.scale(-1, 1);
+    }
     if (skin.cssFilter !== 'none') ctx.filter = skin.cssFilter;
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -58, -70, 116, 116);
@@ -4290,56 +4344,29 @@ export class CanvasEngine {
     // Symmetrical Left-Side Anime-Mecha Floating Wing Drone!
     const drone = this.getCurrentDrone();
     const droneBob = Math.sin(this.elapsed * 4.4) * 5.5;
+    const droneImg = this.images[drone.id as AssetKey];
     ctx.save();
-    ctx.translate(-72, -20 + droneBob);
+    ctx.translate(-74, -18 + droneBob);
     // Ground projection halo
     ctx.strokeStyle = drone.color;
     ctx.lineWidth = 1.8;
     ctx.globalAlpha = 0.65;
     ctx.beginPath();
-    ctx.ellipse(0, 22, 20, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 26, 22, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    // Swept dual mecha energy wings
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = drone.color;
-    ctx.lineWidth = 2;
-    for (const side of [-1, 1]) {
-      ctx.save();
-      ctx.scale(side, 1);
+    if (droneImg && droneImg.complete && droneImg.naturalWidth > 0) {
+      ctx.drawImage(droneImg, -31, -31, 62, 62);
+    } else {
+      // Fallback vector drone
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = drone.color;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(6, -4);
-      ctx.lineTo(24, -14);
-      ctx.lineTo(20, 2);
-      ctx.lineTo(12, 8);
-      ctx.lineTo(5, 4);
-      ctx.closePath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.restore();
     }
-    // Armored angular drone chassis
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(0, -16);
-    ctx.lineTo(10, -4);
-    ctx.lineTo(7, 10);
-    ctx.lineTo(-7, 10);
-    ctx.lineTo(-10, -4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Pulsing plasma reactor core
-    ctx.fillStyle = drone.color;
-    ctx.beginPath();
-    ctx.arc(0, -2, 5 + Math.sin(this.elapsed * 10) * 0.9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, -2, 2.2, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
 
     // Anime Painted Hovering Battle Pet Sprite!
