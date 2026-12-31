@@ -135,9 +135,11 @@ function renderHud(hud: HudSnapshot): void {
   const synHtml = hud.activeSynergies
     .map(
       (s) =>
-        `<div class="weapon-chip synergy-chip" title="羁绊：${s.name}">${s.icon}</div>`
+        `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon} ${s.name}</div>`
     )
     .join('');
+  $('synergy-strip').innerHTML = synHtml;
+
   const skillHtml = hud.activeSkills
     .map((w) => {
       const cdBar =
@@ -147,7 +149,7 @@ function renderHud(hud: HudSnapshot): void {
       return `<div class="weapon-chip icon-chip" title="${w.name} Lv.${w.level}"><em>${w.icon}</em><span>${w.level}</span>${cdBar}</div>`;
     })
     .join('');
-  $('weapon-chips').innerHTML = synHtml + skillHtml;
+  $('weapon-chips').innerHTML = skillHtml;
 }
 
 function showLevelUpModal(choices: UpgradeDef[]): void {

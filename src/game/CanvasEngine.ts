@@ -20,9 +20,9 @@ export const STAGE_W = 540;
 export const STAGE_H = 960;
 const ROAD_LEFT = 46;
 const ROAD_RIGHT = STAGE_W - 46;
-const WALL_Y = 780;
+const WALL_Y = 758;
 const HERO_X = STAGE_W / 2;
-const HERO_Y = 842;
+const HERO_Y = 814;
 
 interface Bullet {
   x: number;

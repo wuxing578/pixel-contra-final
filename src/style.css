@@ -150,34 +150,42 @@ body {
 }
 
 .ability-slot {
-  width: 102px;
+  width: 98px;
+  height: 52px;
   padding: 6px 8px;
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .hud-bottom {
   align-items: flex-end;
   gap: 6px;
+  height: 56px;
 }
 
 .weapon-chips {
-  max-width: calc(100% - 110px);
+  flex: 1;
+  max-width: calc(100% - 104px);
+  max-height: 54px;
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
   align-content: flex-end;
 }
 
 .weapon-chip {
   position: relative;
   overflow: hidden;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   justify-content: center;
   align-items: center;
-  border-radius: 7px;
-  font-size: 14px;
+  border-radius: 6px;
+  font-size: 12px;
 }
 
 .weapon-chip em {
@@ -187,20 +195,13 @@ body {
 
 .weapon-chip span {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
-  font-size: 9px;
+  right: 1px;
+  bottom: 1px;
+  font-size: 8px;
   font-weight: 900;
   line-height: 1;
   color: var(--gold);
   text-shadow: 0 1px 2px #000;
-}
-
-.synergy-chip {
-  width: auto;
-  min-width: 28px;
-  padding: 0 5px;
-  font-size: 12px;
 }
 
 .hud-panel {
@@ -312,9 +313,34 @@ body {
   color: var(--gold);
 }
 
+.synergy-strip {
+  position: absolute;
+  top: 70px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.synergy-pill {
+  background: linear-gradient(180deg, #d97706, #92400e);
+  border: 2px solid var(--gold);
+  box-shadow: 0 2px 0 var(--ink);
+  color: #fff;
+  border-radius: 99px;
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
 .boss-bar {
   position: absolute;
-  top: 74px;
+  top: 96px;
   left: 50%;
   transform: translateX(-50%);
   width: 92%;
@@ -421,22 +447,22 @@ body {
 
 .banner-toast {
   position: absolute;
-  top: 76px;
+  top: 102px;
   left: 50%;
   transform: translateX(-50%);
   max-width: 92%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 7px 18px;
+  padding: 6px 16px;
   border-radius: 99px;
   background: linear-gradient(180deg, #ffd43b, #ff9f1c);
   border: 3px solid var(--ink);
   box-shadow: 0 4px 0 var(--ink);
   color: var(--ink);
   font-weight: 900;
-  font-size: 13px;
-  z-index: 18;
+  font-size: 12px;
+  z-index: 20;
   animation: popBanner 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
