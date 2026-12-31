@@ -1,6 +1,7 @@
 import {
   BOSS_ROSTER_16,
   DIFFICULTIES,
+  DRONES,
   getGearSetTier,
   getStageClearKey,
   getTodayDailyModifier,
@@ -13,6 +14,7 @@ import {
   WEAPONS
 } from '../constants';
 import type {
+  DroneDef,
   EnchantKind,
   GameState,
   GemStatType,
@@ -756,6 +758,10 @@ export class CanvasEngine {
     return PETS.find((p) => p.id === this.save.equippedPet) || PETS[0];
   }
 
+  private getCurrentDrone(): DroneDef {
+    return DRONES.find((d) => d.id === this.save.equippedDrone) || DRONES[0];
+  }
+
   private getDamageMultiplier(): number {
     const metaDmg = 1 + this.save.meta.gunDmg * 0.12;
     const talentDmg = 1 + (this.save.talents?.t_overkill || 0) * 0.08;
@@ -766,6 +772,7 @@ export class CanvasEngine {
     const enchantDmg = 1 + (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
     const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
     const petDmg = 1 + this.getCurrentPet().dmgBonus;
+    const droneDmg = 1 + this.getCurrentDrone().dmgBonus;
     const setTier = getGearSetTier(this.save.gear);
     const setDmg =
       setTier === 5 ? 2.0 : setTier === 4 ? 1.75 : setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
@@ -780,6 +787,7 @@ export class CanvasEngine {
       enchantDmg *
       skinDmg *
       petDmg *
+      droneDmg *
       setDmg *
       gemDmg *
       pierceDmg *
@@ -794,11 +802,12 @@ export class CanvasEngine {
     const enchantCd = Math.min(0.25, this.getEnchantSum('thunder') / 100);
     const talentCd = (this.save.talents?.t_overload || 0) * 0.03;
     const skinCd = this.getCurrentSkin().cdBonus;
+    const droneCd = this.getCurrentDrone().cdBonus;
     const heroCd = this.save.selectedHero === 'void' ? 0.12 : 0;
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
     return Math.max(
       0.26,
-      (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd - enchantCd - talentCd - skinCd - heroCd) * dailyCd
+      (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd - enchantCd - talentCd - skinCd - droneCd - heroCd) * dailyCd
     );
   }
 
@@ -968,41 +977,65 @@ export class CanvasEngine {
       this.firePrimaryGun();
     }
 
-    // 1b. Class-specific Tactical Support Drone Attack!
+    // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack!
     this.droneTimer -= dt;
     if (this.zombies.length > 0 && this.droneTimer <= 0) {
-      const hero = this.getCurrentHero();
+      const drone = this.getCurrentDrone();
+      const droneLv = this.save.droneLevels?.[drone.id] || 1;
       const target = this.getPriorityZombie();
       if (target) {
-        const droneX = Math.cos(this.aimAngle) < -0.08 ? HERO_X + 68 : HERO_X - 68;
-        const droneY = HERO_Y - 18;
-        if (hero.id === 'vanguard') {
-          this.droneTimer = 1.15;
+        const droneX = HERO_X - 72;
+        const droneY = HERO_Y - 20;
+        const baseDmg = (24 + droneLv * 12) * this.getDamageMultiplier();
+        const label = `🛸 ${drone.name}`;
+        if (drone.id === 'drone_pulse') {
+          this.droneTimer = Math.max(0.45, 1.05 * cdFactor);
           const a = Math.atan2(target.y - droneY, target.x - droneX);
-          this.bullets.push({
-            x: droneX,
-            y: droneY,
-            vx: Math.cos(a) * 700,
-            vy: Math.sin(a) * 700,
-            damage: 18 * this.getDamageMultiplier(),
-            radius: 9,
-            life: 1.4,
-            pierce: 1,
-            hitIds: new Set(),
-            kind: 'normal',
-            angle: a
-          });
-        } else if (hero.id === 'pyro') {
-          this.droneTimer = 2.4;
-          this.spawnExplosionVfx(target.x, target.y, 58, '#ff7b00');
-          this.damageZombie(target, 32 * this.getDamageMultiplier(), false, '#ff7b00');
-          target.burnTimer = Math.max(target.burnTimer, 2.5);
-          target.burnDps = 16 * this.getDamageMultiplier();
+          for (const off of [-0.06, 0.06]) {
+            this.bullets.push({
+              x: droneX,
+              y: droneY,
+              vx: Math.cos(a + off) * 760,
+              vy: Math.sin(a + off) * 760,
+              damage: baseDmg * 0.85,
+              radius: 8,
+              life: 1.4,
+              pierce: 1,
+              hitIds: new Set(),
+              kind: 'normal',
+              weaponColor: '#38bdf8',
+              angle: a + off
+            });
+          }
+        } else if (drone.id === 'drone_missile') {
+          this.droneTimer = Math.max(0.8, 2.0 * cdFactor);
+          this.spawnExplosionVfx(target.x, target.y, 72, '#fb923c');
+          for (let i = this.zombies.length - 1; i >= 0; i--) {
+            const z = this.zombies[i];
+            if (Math.hypot(z.x - target.x, z.y - target.y) <= 72 + z.radius) {
+              z.burnTimer = Math.max(z.burnTimer, 2.5);
+              z.burnDps = Math.max(z.burnDps, 16 * this.getDamageMultiplier());
+              this.damageZombie(z, baseDmg * 1.45, false, '#fb923c', label);
+            }
+          }
+        } else if (drone.id === 'drone_frost') {
+          this.droneTimer = Math.max(0.85, 2.1 * cdFactor);
+          this.spawnFrostBurst(target.x, target.y, 78);
+          for (let i = this.zombies.length - 1; i >= 0; i--) {
+            const z = this.zombies[i];
+            if (Math.hypot(z.x - target.x, z.y - target.y) <= 78 + z.radius) {
+              z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.55 : 1.75);
+              this.damageZombie(z, baseDmg * 1.25, false, '#7dd3fc', label);
+            }
+          }
         } else {
-          this.droneTimer = 2.2;
-          this.spawnLightningBolt(droneX, droneY, target.x, target.y, '#bae6fd');
-          target.freezeTimer = Math.max(target.freezeTimer, target.isBoss ? 0.45 : 1.35);
-          this.damageZombie(target, 28 * this.getDamageMultiplier(), false, '#7dd3fc');
+          // drone_rail: Twin Shield-Breaker Electromagnetic Beams!
+          this.droneTimer = Math.max(0.7, 1.7 * cdFactor);
+          const sorted = [...this.zombies].sort((a, b) => ((b.shieldHp || 0) > 0 ? 1 : 0) - ((a.shieldHp || 0) > 0 ? 1 : 0) || b.y - a.y);
+          for (const t of sorted.slice(0, 2)) {
+            this.spawnLightningBolt(droneX, droneY, t.x, t.y, '#c084fc');
+            this.damageZombie(t, baseDmg * 1.55, true, '#e879f9', '🛸 磁暴浮游炮·电磁');
+          }
         }
       }
     }
@@ -3781,6 +3814,61 @@ export class CanvasEngine {
       ctx.fillStyle = '#e879f9';
       ctx.fillRect(36, -1.5, 28, 3);
     }
+    ctx.restore();
+
+    // Symmetrical Left-Side Anime-Mecha Floating Wing Drone!
+    const drone = this.getCurrentDrone();
+    const droneBob = Math.sin(this.elapsed * 4.4) * 5.5;
+    ctx.save();
+    ctx.translate(-72, -20 + droneBob);
+    // Ground projection halo
+    ctx.strokeStyle = drone.color;
+    ctx.lineWidth = 1.8;
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.ellipse(0, 22, 20, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Swept dual mecha energy wings
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = drone.color;
+    ctx.lineWidth = 2;
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      ctx.beginPath();
+      ctx.moveTo(6, -4);
+      ctx.lineTo(24, -14);
+      ctx.lineTo(20, 2);
+      ctx.lineTo(12, 8);
+      ctx.lineTo(5, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    // Armored angular drone chassis
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(7, 10);
+    ctx.lineTo(-7, 10);
+    ctx.lineTo(-10, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Pulsing plasma reactor core
+    ctx.fillStyle = drone.color;
+    ctx.beginPath();
+    ctx.arc(0, -2, 5 + Math.sin(this.elapsed * 10) * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, -2, 2.2, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
 
     // Anime Painted Hovering Battle Pet Sprite!

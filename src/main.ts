@@ -7,12 +7,15 @@ import {
   createGemByStatAndRarity,
   DAILY_QUEST_DEFS,
   DIFFICULTIES,
+  DRONE_MAX_LEVEL,
+  DRONES,
   GACHA_PITY_MAX,
   GEAR_ENCHANT_COST,
   GEAR_MAX_LEVEL,
   GEAR_SLOTS,
   GEM_DRAW10_COST,
   GEM_DRAW_COST,
+  getDroneUpgradeCost,
   getGearRarity,
   getGearSetTier,
   getGearUpgradeCost,
@@ -72,7 +75,7 @@ let activeGemSubtab: 'bag' | 'market' = 'bag';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
-let activeWardrobeTab: 'heroes' | 'skins' | 'pets' = 'heroes';
+let activeWardrobeTab: 'heroes' | 'skins' | 'pets' | 'drones' = 'heroes';
 const HERO_DEFAULT_FILTERS: Record<string, string> = {
   vanguard: 'none',
   pyro: 'hue-rotate(155deg) saturate(1.9) brightness(1.06)',
@@ -400,6 +403,7 @@ function updateTopBarAndDots(): void {
   const masterySum = Object.values(save.skillMastery || {}).reduce((a, b) => a + b, 0);
   const skinPower = Math.max(0, (save.unlockedSkins?.length || 1) - 1) * 260;
   const petPower = (save.petLevels?.[save.equippedPet] || 1) * 60 + Math.max(0, (save.unlockedPets?.length || 1) - 1) * 200;
+  const dronePower = (save.droneLevels?.[save.equippedDrone] || 1) * 55 + Math.max(0, (save.unlockedDrones?.length || 1) - 1) * 220;
   const setBonusPower = getGearSetTier(save.gear) * 320;
   const gemPower = save.equippedGemIds.reduce((sum, id) => {
     const g = save.gems.find((x) => x.uid === id);
@@ -416,6 +420,7 @@ function updateTopBarAndDots(): void {
     masterySum * 45 +
     skinPower +
     petPower +
+    dronePower +
     setBonusPower +
     gemPower +
     save.bestWave * 25;
@@ -2021,13 +2026,77 @@ $('btn-smelt-close').addEventListener('click', () => smeltModal.classList.add('h
   });
 });
 
-// Wardrobe Modal (4 Heroes, 7 Hero Skins & 6 Active Battle Pets)
+// Wardrobe Modal (4 Heroes, 7 Hero Skins, 6 Active Battle Pets & 4 Tactical Drones)
 function renderWardrobe(): void {
   $('wd-tab-heroes').classList.toggle('active', activeWardrobeTab === 'heroes');
   $('wd-tab-skins').classList.toggle('active', activeWardrobeTab === 'skins');
   $('wd-tab-pets').classList.toggle('active', activeWardrobeTab === 'pets');
+  $('wd-tab-drones').classList.toggle('active', activeWardrobeTab === 'drones');
   const list = $('wardrobe-list');
   list.innerHTML = '';
+
+  if (activeWardrobeTab === 'drones') {
+    for (const d of DRONES) {
+      const owned = save.unlockedDrones.includes(d.id);
+      const eq = save.equippedDrone === d.id;
+      const lv = save.droneLevels?.[d.id] || 1;
+      const upCost = getDroneUpgradeCost(lv);
+      const canBuy = d.costDiamonds > 0 ? save.credits >= d.costDiamonds : save.gold >= d.costGold;
+      const priceLabel = d.costDiamonds > 0 ? `💎${d.costDiamonds}` : `💰${d.costGold.toLocaleString()}`;
+      const row = document.createElement('div');
+      row.className = `pass-row ${eq ? 'ready' : ''}`;
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+          <div class="pass-tier-badge" style="border-color:${d.color};width:44px;height:44px;font-size:20px;flex-shrink:0;">${d.icon}</div>
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:900;">${d.name} ${owned ? `<span class="gold">Lv.${lv}/${DRONE_MAX_LEVEL}</span>` : ''}</div>
+            <div class="muted-xs" style="color:#fef08a;">武器【${d.skillName}】：${d.skillDesc}</div>
+            <div class="muted-xs" style="color:#7dd3fc;">光环：${d.bonusDesc}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+          <button class="btn-mini btn-dr-eq ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
+            ${eq ? '出战中' : owned ? '出战' : priceLabel}
+          </button>
+          ${owned && lv < DRONE_MAX_LEVEL ? `<button class="btn-mini gold-btn btn-dr-up" ${save.gold < upCost ? 'disabled' : ''}>升级💰${upCost.toLocaleString()}</button>` : ''}
+        </div>
+      `;
+      row.querySelector('.btn-dr-eq')!.addEventListener('click', () => {
+        if (eq) return;
+        if (!owned) {
+          if (!canBuy) return;
+          if (d.costDiamonds > 0) save.credits -= d.costDiamonds;
+          else save.gold -= d.costGold;
+          save.unlockedDrones.push(d.id);
+          save.droneLevels[d.id] = 1;
+          showToast(`🛸 解锁并部署战术无人机：${d.name}！`);
+        }
+        save.equippedDrone = d.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      });
+      const upBtn = row.querySelector('.btn-dr-up');
+      if (upBtn) {
+        upBtn.addEventListener('click', () => {
+          if (save.gold < upCost || lv >= DRONE_MAX_LEVEL) return;
+          save.gold -= upCost;
+          save.droneLevels[d.id] = lv + 1;
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.unlock();
+          sound.playLevelUp();
+          renderWardrobe();
+          updateTopBarAndDots();
+        });
+      }
+      list.appendChild(row);
+    }
+    return;
+  }
 
   if (activeWardrobeTab === 'heroes') {
     for (const h of HEROES) {
@@ -2295,6 +2364,10 @@ $('wd-tab-skins').addEventListener('click', () => {
 });
 $('wd-tab-pets').addEventListener('click', () => {
   activeWardrobeTab = 'pets';
+  renderWardrobe();
+});
+$('wd-tab-drones').addEventListener('click', () => {
+  activeWardrobeTab = 'drones';
   renderWardrobe();
 });
 

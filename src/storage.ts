@@ -1,6 +1,7 @@
 import type {
   DailyQuestState,
   DifficultyId,
+  DroneId,
   GearSlotId,
   LeaderboardEntry,
   MetaUpgradeId,
@@ -69,6 +70,9 @@ export function createDefaultSave(): SaveData {
     petTalents: {},
     unlockedWeapons: ['rifle'],
     equippedWeapon: 'rifle',
+    unlockedDrones: ['drone_pulse'],
+    equippedDrone: 'drone_pulse',
+    droneLevels: { drone_pulse: 1 },
     sweepLeft: 5,
     defeatedBosses: [],
     bestScore: 0,
@@ -178,6 +182,20 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       parsed.equippedWeapon === 'sniper'
         ? parsed.equippedWeapon
         : 'rifle',
+    unlockedDrones:
+      Array.isArray(parsed.unlockedDrones) && parsed.unlockedDrones.length > 0
+        ? (parsed.unlockedDrones as DroneId[])
+        : ['drone_pulse'],
+    equippedDrone:
+      parsed.equippedDrone === 'drone_missile' ||
+      parsed.equippedDrone === 'drone_frost' ||
+      parsed.equippedDrone === 'drone_rail'
+        ? parsed.equippedDrone
+        : 'drone_pulse',
+    droneLevels:
+      parsed.droneLevels && typeof parsed.droneLevels === 'object'
+        ? { drone_pulse: 1, ...parsed.droneLevels }
+        : { drone_pulse: 1 },
     sweepDate: typeof parsed.sweepDate === 'string' ? parsed.sweepDate : undefined,
     sweepLeft:
       typeof parsed.sweepLeft === 'number' && Number.isFinite(parsed.sweepLeft)

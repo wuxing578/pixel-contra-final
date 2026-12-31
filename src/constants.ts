@@ -3,6 +3,7 @@ import type {
   BountyDef,
   DailyModifier,
   DifficultyId,
+  DroneDef,
   EnchantKind,
   GearDef,
   GearEnchant,
@@ -650,6 +651,67 @@ export const WEAPONS: WeaponDef[] = [
     recommendedHero: 'frost'
   }
 ];
+
+export const DRONES: DroneDef[] = [
+  {
+    id: 'drone_pulse',
+    name: '脉冲护卫机',
+    icon: '🛸',
+    color: '#38bdf8',
+    costGold: 0,
+    costDiamonds: 0,
+    skillName: '双联脉冲连射',
+    skillDesc: '每 1.05 秒发射双发高能脉冲弹精准补刀',
+    bonusDesc: '全伤 +4%',
+    dmgBonus: 0.04,
+    cdBonus: 0
+  },
+  {
+    id: 'drone_missile',
+    name: '炽焰支援机',
+    icon: '🔥',
+    color: '#fb923c',
+    costGold: 2400,
+    costDiamonds: 0,
+    skillName: '微型爆裂导弹',
+    skillDesc: '每 2.0 秒发射追踪爆裂导弹，大范围轰炸并点燃尸潮',
+    bonusDesc: '全伤 +10%',
+    dmgBonus: 0.1,
+    cdBonus: 0
+  },
+  {
+    id: 'drone_frost',
+    name: '极寒干扰机',
+    icon: '❄️',
+    color: '#7dd3fc',
+    costGold: 0,
+    costDiamonds: 550,
+    skillName: '零度冰霜脉冲',
+    skillDesc: '每 2.1 秒释放极寒冲击波，冰冻前排冲脸尸潮',
+    bonusDesc: '全伤 +8% · 技能冷却 -4%',
+    dmgBonus: 0.08,
+    cdBonus: 0.04
+  },
+  {
+    id: 'drone_rail',
+    name: '磁暴浮游炮',
+    icon: '⚡',
+    color: '#c084fc',
+    costGold: 0,
+    costDiamonds: 950,
+    skillName: '双联破盾电磁炮',
+    skillDesc: '每 1.7 秒齐射双道电磁射线，对精英与 Boss 护盾造成 1.75x 破盾伤害',
+    bonusDesc: '全伤 +15% · 技能冷却 -6%',
+    dmgBonus: 0.15,
+    cdBonus: 0.06
+  }
+];
+
+export const DRONE_MAX_LEVEL = 20;
+
+export function getDroneUpgradeCost(lv: number): number {
+  return 220 + lv * 200 + lv * lv * 10;
+}
 
 export const PETS: PetDef[] = [
   {

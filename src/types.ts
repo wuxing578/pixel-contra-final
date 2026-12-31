@@ -19,6 +19,7 @@ export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void';
 export type WeaponId = 'rifle' | 'shotgun' | 'gatling' | 'sniper';
+export type DroneId = 'drone_pulse' | 'drone_missile' | 'drone_frost' | 'drone_rail';
 export type PetGearSlotId = 'collar' | 'core' | 'wing';
 export type StageId = string;
 export type GameMode = 'campaign' | 'endless' | 'daily' | 'bossrush';
@@ -239,6 +240,20 @@ export interface PetTalentDef {
   desc: (lv: number) => string;
 }
 
+export interface DroneDef {
+  id: DroneId;
+  name: string;
+  icon: string;
+  color: string;
+  costGold: number;
+  costDiamonds: number;
+  skillName: string;
+  skillDesc: string;
+  bonusDesc: string;
+  dmgBonus: number;
+  cdBonus: number;
+}
+
 export interface PetDef {
   id: string;
   name: string;
@@ -275,6 +290,9 @@ export interface SaveData {
   petTalents: Record<string, number>;
   unlockedWeapons: WeaponId[];
   equippedWeapon: WeaponId;
+  unlockedDrones: DroneId[];
+  equippedDrone: DroneId;
+  droneLevels: Record<string, number>;
   sweepDate?: string;
   sweepLeft: number;
   defeatedBosses: string[];
