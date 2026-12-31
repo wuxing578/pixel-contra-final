@@ -256,9 +256,10 @@ function renderHud(hud: HudSnapshot): void {
     bossBar.classList.add('hidden');
   }
 
+  const fmtCompact = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : String(n));
   $('hud-score').textContent = hud.score.toLocaleString();
-  $('hud-kills').textContent = String(hud.kills);
-  $('hud-credits').textContent = String(hud.creditsEarned);
+  $('hud-kills').textContent = fmtCompact(hud.kills);
+  $('hud-credits').textContent = fmtCompact(hud.creditsEarned);
 
   const comboEl = $('hud-combo');
   if (hud.combo >= 3) {
