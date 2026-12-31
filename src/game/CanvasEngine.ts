@@ -3723,14 +3723,14 @@ export class CanvasEngine {
     const heroKey: AssetKey =
       hero.id === 'pyro' ? 'hero_pyro' : hero.id === 'frost' ? 'hero_frost' : hero.id === 'void' ? 'hero_void' : 'hero';
     const img = this.images[heroKey] || this.images.hero;
-    const recoilY = this.heroRecoil * 6;
+    const recoilY = this.heroRecoil * 1.4;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
-    const tilt = Math.max(-0.35, Math.min(0.35, (this.aimAngle + Math.PI / 2) * 0.45));
+    const tilt = Math.max(-0.22, Math.min(0.22, (this.aimAngle + Math.PI / 2) * 0.28));
 
     ctx.save();
-    ctx.translate(HERO_X, HERO_Y + recoilY);
+    ctx.translate(HERO_X, HERO_Y);
 
-    // Skin / Class aura ring under hero boots
+    // Skin / Class aura ring planted firmly under hero boots (never bounces!)
     ctx.strokeStyle = skin.id !== 'default' ? skin.haloColor : hero.id === 'pyro' ? 'rgba(255,123,0,0.6)' : hero.id === 'frost' ? 'rgba(125,211,252,0.65)' : 'rgba(56,189,248,0.55)';
     ctx.lineWidth = skin.id !== 'default' ? 3.5 : 3;
     ctx.beginPath();
@@ -3741,7 +3741,8 @@ export class CanvasEngine {
     this.drawSkinSilhouette(ctx, skin.id);
 
     ctx.save();
-    ctx.rotate(facingLeft ? tilt + 0.18 : tilt - 0.18);
+    ctx.translate(0, recoilY);
+    ctx.rotate(facingLeft ? tilt + 0.14 : tilt - 0.14);
     if (facingLeft) ctx.scale(-1, 1);
     if (skin.cssFilter !== 'none') ctx.filter = skin.cssFilter;
     if (img && img.complete && img.naturalWidth > 0) {
@@ -3751,7 +3752,7 @@ export class CanvasEngine {
 
     // Dynamic Primary Weapon Barrel / Muzzle Module rotating along aimAngle!
     ctx.save();
-    ctx.translate(0, -12);
+    ctx.translate(0, -12 + recoilY * 1.6);
     ctx.rotate(this.aimAngle);
     if (wep.id === 'shotgun') {
       ctx.fillStyle = '#334155';
@@ -3780,25 +3781,6 @@ export class CanvasEngine {
       ctx.fillStyle = '#e879f9';
       ctx.fillRect(36, -1.5, 28, 3);
     }
-    ctx.restore();
-
-    const droneBob = Math.sin(this.elapsed * 4.5) * 6;
-    const droneX = -68;
-    const droneY = -18 + droneBob;
-    const droneColor = hero.id === 'pyro' ? '#ff7b00' : hero.id === 'frost' ? '#7dd3fc' : '#38bdf8';
-    ctx.save();
-    ctx.translate(droneX, droneY);
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#141824';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = droneColor;
-    ctx.beginPath();
-    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
 
     // Anime Painted Hovering Battle Pet Sprite!
