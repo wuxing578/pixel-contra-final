@@ -2,15 +2,20 @@ import {
   getGearSetTier,
   getTodayDailyModifier,
   HEROES,
+  HERO_SKINS,
+  PETS,
   RELICS,
   STAGES,
   UPGRADE_POOL
 } from '../constants';
 import type {
+  EnchantKind,
   GameState,
   GemStatType,
   HeroDef,
+  HeroSkinDef,
   HudSnapshot,
+  PetDef,
   SaveData,
   StageDef,
   UpgradeDef,
@@ -263,6 +268,7 @@ export class CanvasEngine {
   private crateTimer = 15;
   private eliteTimer = 16;
   private droneTimer = 1.4;
+  private petTimer = 1.8;
   private bossSummonTimer = 8;
   public rerollsLeft = 2;
   private endlessBonusMult = 1;
@@ -470,10 +476,12 @@ export class CanvasEngine {
 
     const armorBonus = (this.save.gear?.armor || 0) * 90;
     const setTier = getGearSetTier(this.save.gear);
+    const skin = this.getCurrentSkin();
     const baseWallHp =
       1000 +
       meta.wallHp * 120 +
       armorBonus +
+      skin.wallBonus +
       (setTier >= 3 ? 400 : 0) +
       (hero.id === 'vanguard' ? 150 : 0);
     this.wallMaxHp = Math.round(baseWallHp * (buffs?.wallBoost ? 1.3 : 1));
@@ -522,6 +530,7 @@ export class CanvasEngine {
     this.crateTimer = this.hasRelic('golden_compass') ? 10 : 14;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
+    this.petTimer = 1.6;
     this.bossSummonTimer = 8;
     this.rerollsLeft = 2 + (this.hasRelic('lucky_dice') ? 2 : 0);
     this.endlessBonusMult = 1;
@@ -642,21 +651,54 @@ export class CanvasEngine {
       .slice(0, 7);
   }
 
+  private getEnchantSum(kind: EnchantKind): number {
+    let sum = 0;
+    const ench = this.save.gearEnchants || {};
+    for (const e of Object.values(ench)) {
+      if (e && e.kind === kind) sum += e.value;
+    }
+    return sum;
+  }
+
+  private getCurrentSkin(): HeroSkinDef {
+    return HERO_SKINS.find((s) => s.id === this.save.equippedSkin) || HERO_SKINS[0];
+  }
+
+  private getCurrentPet(): PetDef {
+    return PETS.find((p) => p.id === this.save.equippedPet) || PETS[0];
+  }
+
   private getDamageMultiplier(): number {
     const metaDmg = 1 + this.save.meta.gunDmg * 0.12;
     const gearDmg = 1 + (this.save.gear?.weapon || 0) * 0.06;
+    const enchantDmg = 1 + (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
+    const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
+    const petDmg = 1 + this.getCurrentPet().dmgBonus;
     const setTier = getGearSetTier(this.save.gear);
     const setDmg = setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
     const gemDmg = 1 + this.getGemStatSum('gunDmg') / 100;
     const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
-    return metaDmg * gearDmg * setDmg * gemDmg * pierceDmg * this.endlessBonusMult * this.runBuffDmgMult;
+    return (
+      metaDmg *
+      gearDmg *
+      enchantDmg *
+      skinDmg *
+      petDmg *
+      setDmg *
+      gemDmg *
+      pierceDmg *
+      this.endlessBonusMult *
+      this.runBuffDmgMult
+    );
   }
 
   private getCooldownFactor(): number {
     const gemCd = this.getGemStatSum('cooldown') / 100;
     const bootsCd = Math.min(0.25, (this.save.gear?.boots || 0) * 0.015);
+    const enchantCd = Math.min(0.25, this.getEnchantSum('thunder') / 100);
+    const skinCd = this.getCurrentSkin().cdBonus;
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
-    return Math.max(0.32, (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd) * dailyCd);
+    return Math.max(0.3, (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd - enchantCd - skinCd) * dailyCd);
   }
 
   private showBanner(text: string, duration = 2.0): void {
@@ -738,6 +780,7 @@ export class CanvasEngine {
     this.updateTornados(dt);
     this.updateMines(dt);
     this.updateCrates(dt);
+    this.updatePet(dt);
     this.updateVfx(dt);
 
     // Auto-Airstrike when enabled!
@@ -1905,7 +1948,8 @@ export class CanvasEngine {
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
     const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
-    const gearCrit = (this.save.gear?.gloves || 0) * 0.02;
+    const gearCrit = (this.save.gear?.gloves || 0) * 0.02 + this.getEnchantSum('crit') / 100;
+    const skinPetCrit = this.getCurrentSkin().critBonus + this.getCurrentPet().critBonus;
     const setTier = getGearSetTier(this.save.gear);
     const setCrit = setTier >= 3 ? 0.15 : setTier >= 2 ? 0.1 : 0;
     const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
@@ -1916,13 +1960,14 @@ export class CanvasEngine {
       heroCrit +
       gemCrit +
       gearCrit +
+      skinPetCrit +
       setCrit +
       feverCrit +
       weatherCrit +
       dailyCrit;
     const isCrit = forceCrit || Math.random() < critChance;
     const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1;
-    const coreBossBonus = (this.save.gear?.core || 0) * 0.08;
+    const coreBossBonus = (this.save.gear?.core || 0) * 0.08 + this.getEnchantSum('execute') / 100;
     const bossMult =
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
       ((z.isBoss || z.isElite) && this.hasRelic('kingslayer_crown') ? 1.25 : 1);
@@ -2046,7 +2091,7 @@ export class CanvasEngine {
         this.wallHp = Math.min(this.wallMaxHp, this.wallHp + Math.round(this.wallMaxHp * 0.03));
       }
 
-      const killHeal = this.getGemStatSum('wallKillHeal');
+      const killHeal = this.getGemStatSum('wallKillHeal') + this.getEnchantSum('vamp');
       if (killHeal > 0) this.wallHp = Math.min(this.wallMaxHp, this.wallHp + killHeal);
 
       if (this.combo > 0 && this.combo % 100 === 0) {
@@ -2887,8 +2932,54 @@ export class CanvasEngine {
     }
   }
 
+  private updatePet(dt: number): void {
+    if (this.zombies.length === 0) return;
+    const pet = this.getCurrentPet();
+    const petLv = this.save.petLevels?.[pet.id] || 1;
+    this.petTimer -= dt;
+    if (this.petTimer > 0) return;
+
+    const cdBase =
+      pet.id === 'pet_mechadragon' ? 2.1 : pet.id === 'drone_spark' ? 2.4 : pet.id === 'pet_phoenix' ? 2.6 : 2.8;
+    this.petTimer = Math.max(0.9, cdBase * this.getCooldownFactor());
+
+    const petX = HERO_X + 68;
+    const petY = HERO_Y - 18;
+    const dmg = (42 + petLv * 18) * this.getDamageMultiplier();
+    const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
+    const target = sorted[0];
+    if (!target) return;
+
+    if (pet.id === 'drone_spark') {
+      this.spawnLightningBolt(petX, petY, target.x, target.y, '#38bdf8');
+      this.damageZombie(target, dmg, false, '#38bdf8', `🐾 ${pet.name}`);
+    } else if (pet.id === 'pet_phoenix') {
+      this.spawnExplosionVfx(target.x, target.y, 75, '#ff7b00');
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        if (Math.hypot(z.x - target.x, z.y - target.y) <= 75 + z.radius) {
+          z.burnTimer = Math.max(z.burnTimer, 2.5);
+          z.burnDps = 18 * this.getDamageMultiplier();
+          this.damageZombie(z, dmg, false, '#ff7b00', `🐾 ${pet.name}`);
+        }
+      }
+    } else if (pet.id === 'pet_frostowl') {
+      this.spawnFrostBurst(target.x, target.y, 68);
+      target.freezeTimer = Math.max(target.freezeTimer, target.isBoss ? 0.7 : 1.8);
+      this.damageZombie(target, dmg * 1.15, true, '#bae6fd', `🐾 ${pet.name}`);
+    } else {
+      const targets = sorted.slice(0, 2);
+      for (const t of targets) {
+        this.spawnLightningBolt(petX, petY, t.x, t.y, '#c084fc');
+        this.damageZombie(t, dmg * 1.25, true, '#e879f9', `🐾 ${pet.name}`);
+      }
+    }
+  }
+
   private drawHero(ctx: CanvasRenderingContext2D): void {
     const hero = this.getCurrentHero();
+    const skin = this.getCurrentSkin();
+    const pet = this.getCurrentPet();
     const img = this.images.hero;
     const recoilY = this.heroRecoil * 6;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
@@ -2897,25 +2988,23 @@ export class CanvasEngine {
     ctx.save();
     ctx.translate(HERO_X, HERO_Y + recoilY);
 
-    // Subtle class aura ring under hero boots
-    ctx.strokeStyle = hero.id === 'pyro' ? 'rgba(255,123,0,0.6)' : hero.id === 'frost' ? 'rgba(125,211,252,0.65)' : 'rgba(56,189,248,0.55)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = skin.id !== 'default' ? skin.haloColor : hero.id === 'pyro' ? 'rgba(255,123,0,0.6)' : hero.id === 'frost' ? 'rgba(125,211,252,0.65)' : 'rgba(56,189,248,0.55)';
+    ctx.lineWidth = skin.id !== 'default' ? 3.5 : 3;
     ctx.beginPath();
     ctx.ellipse(0, 32, 42, 16, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Draw HD painted hero.png smoothly aligned with aim direction
     ctx.save();
     ctx.rotate(facingLeft ? tilt + 0.18 : tilt - 0.18);
     if (facingLeft) ctx.scale(-1, 1);
+    if (skin.cssFilter !== 'none') ctx.filter = skin.cssFilter;
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -56, -68, 112, 112);
     }
     ctx.restore();
 
-    // Class-specific Floating Tactical Support Drone flanking the Hero (gives each class a distinct look without ugly recolors!)
     const droneBob = Math.sin(this.elapsed * 4.5) * 6;
-    const droneX = facingLeft ? 68 : -68;
+    const droneX = -68;
     const droneY = -18 + droneBob;
     const droneColor = hero.id === 'pyro' ? '#ff7b00' : hero.id === 'frost' ? '#7dd3fc' : '#38bdf8';
     ctx.save();
@@ -2924,13 +3013,29 @@ export class CanvasEngine {
     ctx.strokeStyle = '#141824';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = droneColor;
     ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+
+    const petBob = Math.cos(this.elapsed * 4.8) * 6;
+    ctx.save();
+    ctx.translate(68, -18 + petBob);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = pet.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pet.icon, 0, 1);
     ctx.restore();
 
     ctx.restore();

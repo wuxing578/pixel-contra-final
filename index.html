@@ -86,7 +86,7 @@
           </div>
           <div class="topbar-currencies">
             <div class="curr-pill gold-pill" title="金币（用于基地永久强化）">
-              <span>🪙</span><strong id="top-gold">0</strong>
+              <span>💰</span><strong id="top-gold">0</strong>
             </div>
             <div class="curr-pill dia-pill" title="钻石（用于抽卡与解锁英雄）">
               <span>💎</span><strong id="top-diamonds">0</strong>
@@ -112,8 +112,11 @@
               </div>
 
               <div class="hero-showcase-row">
-                <div id="hero-portrait-aura" class="hero-portrait-box">
-                  <img src="./assets/hero.png" alt="Hero" class="hero-portrait-img" />
+                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;">
+                  <div id="hero-portrait-aura" class="hero-portrait-box">
+                    <img id="hero-portrait-img" src="./assets/hero.png" alt="Hero" class="hero-portrait-img" />
+                  </div>
+                  <button id="btn-open-wardrobe" class="btn-mini sky-tool" style="padding:3px 7px;font-size:10px;">🎭皮肤/🐾宠物</button>
                 </div>
                 <div class="hero-showcase-info">
                   <div id="hero-selector" class="hero-pill-row"></div>
@@ -142,16 +145,16 @@
                 <span class="patrol-icon">🚁</span>
                 <div>
                   <div class="patrol-title">防线巡逻挂机收益 <span id="patrol-time" class="patrol-sub">0分钟</span></div>
-                  <div id="patrol-preview" class="patrol-loot">🪙 +0 · 💎 +0</div>
+                  <div id="patrol-preview" class="patrol-loot">💰 +0 · 💎 +0</div>
                 </div>
               </div>
               <span id="patrol-cta" class="patrol-cta">领取</span>
             </button>
 
             <div class="prebuff-strip">
-              <button id="buff-air" class="prebuff-chip">⚡满轰炸 <span>🪙150</span></button>
-              <button id="buff-dmg" class="prebuff-chip">🔥全伤+20% <span>🪙150</span></button>
-              <button id="buff-wall" class="prebuff-chip">🛡️防线+30% <span>🪙150</span></button>
+              <button id="buff-air" class="prebuff-chip">⚡满轰炸 <span>💰150</span></button>
+              <button id="buff-dmg" class="prebuff-chip">🔥全伤+20% <span>💰150</span></button>
+              <button id="buff-wall" class="prebuff-chip">🛡️防线+30% <span>💰150</span></button>
             </div>
 
             <button id="btn-play" class="btn-primary launch-cta">🔫 开始守卫防线</button>
@@ -234,7 +237,7 @@
             <div id="panel-tech" class="hidden">
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
-                  <div class="brand-kicker">BASE RESEARCH // 消耗 🪙 金币</div>
+                  <div class="brand-kicker">BASE RESEARCH // 消耗 💰 金币</div>
                   <strong style="font-size:14px;">基地防线永久科技</strong>
                 </div>
                 <button id="btn-buy-all-meta" class="btn-mini gold-btn">⚡ 一键最划算升级</button>
@@ -310,6 +313,20 @@
         </nav>
       </div>
 
+      <!-- WARDROBE MODAL (Hero Skins & Active Battle Pets) -->
+      <div id="wardrobe-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card compact" style="text-align:left;">
+          <div class="modal-tag">WARDROBE // 英雄涂装 & 协同宠物</div>
+          <h2 class="modal-title" style="margin-bottom:10px;">🎭 皮肤与战斗宠物</h2>
+          <div class="mode-strip" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+            <button id="wd-tab-skins" class="mode-pill active">🎭 英雄皮肤 (5)</button>
+            <button id="wd-tab-pets" class="mode-pill">🐾 战斗宠物 (4)</button>
+          </div>
+          <div id="wardrobe-list" class="compact-list" style="margin-top:0;margin-bottom:12px;"></div>
+          <button id="btn-wardrobe-close" class="btn-ghost" style="width:100%;">返回大厅</button>
+        </div>
+      </div>
+
       <!-- SMELTING FURNACE MODAL (Batch Sell + Targeted Mythic Forging) -->
       <div id="smelt-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact" style="text-align:left;">
@@ -334,11 +351,12 @@
               <span>勾选批量熔炼品质</span>
               <span class="muted-xs">自动跳过已装 / 🔒锁定</span>
             </div>
-            <div class="gem-filter-bar" style="margin-bottom:8px;">
+            <div class="gem-filter-bar" style="grid-template-columns:repeat(5,1fr);margin-bottom:8px;">
               <button id="sm-common" class="gf-pill active">普通</button>
               <button id="sm-rare" class="gf-pill active">稀有</button>
               <button id="sm-epic" class="gf-pill">💜史诗</button>
               <button id="sm-legendary" class="gf-pill">🧡传说</button>
+              <button id="sm-mythic" class="gf-pill">❤️神话</button>
             </div>
             <div id="smelt-preview" class="passive-hint" style="margin:0 0 8px;text-align:center;">将熔炼 0 颗</div>
             <button id="btn-do-smelt" class="btn-secondary" style="width:100%;padding:9px;font-size:13px;background:linear-gradient(180deg,#f97316,#c2410c);">
@@ -440,7 +458,7 @@
           <div class="go-stats">
             <div><span>最终得分</span><strong id="go-score">0</strong></div>
             <div><span>守住波次</span><strong>第 <span id="go-wave">1</span> 波</strong></div>
-            <div><span>获得金币</span><strong class="gold">+🪙 <span id="go-gold">0</span></strong></div>
+            <div><span>获得金币</span><strong class="gold">+💰 <span id="go-gold">0</span></strong></div>
             <div><span>获得钻石</span><strong style="color:#38bdf8">+💎 <span id="go-credits">0</span></strong></div>
           </div>
           <div id="go-passxp-bar" class="passive-hint" style="margin:0 0 10px;text-align:center;">

@@ -31,7 +31,13 @@ export function createDefaultSave(): SaveData {
     claimedPassTiers: [],
     loginDaysClaimed: 0,
     gear: { ...DEFAULT_GEAR },
+    gearEnchants: {},
     skillMastery: {},
+    unlockedSkins: ['default'],
+    equippedSkin: 'default',
+    unlockedPets: ['drone_spark'],
+    equippedPet: 'drone_spark',
+    petLevels: { drone_spark: 1 },
     bestScore: 0,
     bestWave: 1,
     totalKills: 0,
@@ -98,8 +104,24 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         ? Math.max(0, Math.min(7, Math.round(parsed.loginDaysClaimed)))
         : 0,
     gear: { ...DEFAULT_GEAR, ...(parsed.gear || {}) },
+    gearEnchants:
+      parsed.gearEnchants && typeof parsed.gearEnchants === 'object' ? { ...parsed.gearEnchants } : {},
     skillMastery:
       parsed.skillMastery && typeof parsed.skillMastery === 'object' ? { ...parsed.skillMastery } : {},
+    unlockedSkins:
+      Array.isArray(parsed.unlockedSkins) && parsed.unlockedSkins.length > 0
+        ? parsed.unlockedSkins
+        : ['default'],
+    equippedSkin: typeof parsed.equippedSkin === 'string' ? parsed.equippedSkin : 'default',
+    unlockedPets:
+      Array.isArray(parsed.unlockedPets) && parsed.unlockedPets.length > 0
+        ? parsed.unlockedPets
+        : ['drone_spark'],
+    equippedPet: typeof parsed.equippedPet === 'string' ? parsed.equippedPet : 'drone_spark',
+    petLevels:
+      parsed.petLevels && typeof parsed.petLevels === 'object'
+        ? { drone_spark: 1, ...parsed.petLevels }
+        : { drone_spark: 1 },
     bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
     bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
     totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,

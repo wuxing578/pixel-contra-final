@@ -4,6 +4,7 @@ import {
   createGemByRarity,
   createGemByStatAndRarity,
   GACHA_PITY_MAX,
+  GEAR_ENCHANT_COST,
   GEAR_MAX_LEVEL,
   GEAR_SLOTS,
   GEM_DRAW10_COST,
@@ -12,12 +13,17 @@ import {
   getGearSetTier,
   getGearUpgradeCost,
   getMetaUpgradeCost,
+  getPetUpgradeCost,
   getSkillMasteryCost,
   getTodayDailyModifier,
   HEROES,
+  HERO_SKINS,
   LOGIN_REWARDS_7D,
   META_UPGRADES,
+  PET_MAX_LEVEL,
+  PETS,
   RELICS,
+  rollGearEnchant,
   rollRandomGem,
   SKILL_MASTERY_LIST,
   SKILL_MASTERY_MAX,
@@ -39,6 +45,7 @@ const canvas = $<HTMLCanvasElement>('game-canvas');
 const hudEl = $<HTMLDivElement>('hud');
 const menuScreen = $<HTMLDivElement>('menu-screen');
 const levelupModal = $<HTMLDivElement>('levelup-modal');
+const wardrobeModal = $<HTMLDivElement>('wardrobe-modal');
 const smeltModal = $<HTMLDivElement>('smelt-modal');
 const gachaModal = $<HTMLDivElement>('gacha-modal');
 const settingsModal = $<HTMLDivElement>('settings-modal');
@@ -52,11 +59,13 @@ let activeBaseSubtab: 'gear' | 'mastery' | 'tech' = 'gear';
 let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
-const smeltSelection: Record<'common' | 'rare' | 'epic' | 'legendary', boolean> = {
+let activeWardrobeTab: 'skins' | 'pets' = 'skins';
+const smeltSelection: Record<'common' | 'rare' | 'epic' | 'legendary' | 'mythic', boolean> = {
   common: true,
   rare: true,
   epic: false,
-  legendary: false
+  legendary: false,
+  mythic: false
 };
 let selectedSmeltStat: GemStatType = 'gunDmg';
 let toastTimer: number | null = null;
@@ -434,10 +443,13 @@ function renderBattleView(): void {
   heroBox.innerHTML = '';
   const activeHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
   $('hero-passive-hint').textContent = `${activeHero.icon} ${activeHero.passiveDesc}`;
-  const auraColor = `#${activeHero.ringColor.toString(16).padStart(6, '0')}`;
+  const activeSkin = HERO_SKINS.find((s) => s.id === save.equippedSkin) || HERO_SKINS[0];
+  const auraColor = activeSkin.id !== 'default' ? activeSkin.haloColor : `#${activeHero.ringColor.toString(16).padStart(6, '0')}`;
   const portraitAura = $('hero-portrait-aura');
   portraitAura.style.borderColor = auraColor;
   portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
+  const portraitImg = document.getElementById('hero-portrait-img') as HTMLImageElement | null;
+  if (portraitImg) portraitImg.style.filter = activeSkin.cssFilter;
 
   for (const h of HEROES) {
     const unlocked = save.unlockedHeroes.includes(h.id);
@@ -501,7 +513,7 @@ function renderBattleView(): void {
   // Patrol Idle Loot
   const p = getPatrolAccumulated();
   $('patrol-time').textContent = p.mins >= 60 ? `${Math.floor(p.mins / 60)}时${p.mins % 60}分` : `${p.mins}分钟`;
-  $('patrol-preview').textContent = `🪙 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`;
+  $('patrol-preview').textContent = `💰 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`;
   $('patrol-cta').textContent = p.gold > 0 ? '立即领取' : '巡逻中';
 }
 
@@ -520,6 +532,10 @@ function renderGear(): void {
     const maxed = lv >= GEAR_MAX_LEVEL;
     const cost = getGearUpgradeCost(lv);
     const rarity = getGearRarity(lv);
+    const ench = save.gearEnchants?.[g.id];
+    const enchBadge = ench
+      ? `<div class="muted-xs" style="color:${ench.rarity === 'legendary' ? '#ffd43b' : ench.rarity === 'epic' ? '#e879f9' : '#7dd3fc'};font-weight:900;">✨${ench.icon}${ench.name} ${ench.desc}</div>`
+      : `<div class="muted-xs" style="opacity:0.6;">未附魔</div>`;
     const card = document.createElement('div');
     card.className = `tech-card rarity-${rarity}`;
     card.innerHTML = `
@@ -528,14 +544,20 @@ function renderGear(): void {
           <span>${g.icon} ${g.name}</span>
           <span class="gold">Lv.${lv}</span>
         </div>
-        <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
-        <div class="tech-desc" style="min-height:18px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
+        <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
+        <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
+        ${enchBadge}
       </div>
-      <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-        ${maxed ? '已满级 MAX' : `锻造 · 🪙 ${cost.toLocaleString()}`}
-      </button>
+      <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:4px;">
+        <button class="shop-buy-btn btn-forge-one" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAX' : `锻造💰${cost.toLocaleString()}`}
+        </button>
+        <button class="btn-mini sky-tool btn-ench-one" style="padding:5px 4px;font-size:10px;" ${save.gold < GEAR_ENCHANT_COST ? 'disabled' : ''}>
+          ✨附魔💰${GEAR_ENCHANT_COST}
+        </button>
+      </div>
     `;
-    card.querySelector('button')!.addEventListener('click', () => {
+    card.querySelector('.btn-forge-one')!.addEventListener('click', () => {
       if (maxed || save.gold < cost) return;
       save.gold -= cost;
       save.gear[g.id] = lv + 1;
@@ -545,6 +567,19 @@ function renderGear(): void {
       sound.playLevelUp();
       renderShop();
       updateTopBarAndDots();
+    });
+    card.querySelector('.btn-ench-one')!.addEventListener('click', () => {
+      if (save.gold < GEAR_ENCHANT_COST) return;
+      save.gold -= GEAR_ENCHANT_COST;
+      const rolled = rollGearEnchant();
+      save.gearEnchants[g.id] = rolled;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderShop();
+      updateTopBarAndDots();
+      showToast(`✨ ${g.name}附魔：${rolled.icon}${rolled.name}（${rolled.desc}）`);
     });
     grid.appendChild(card);
   }
@@ -569,7 +604,7 @@ function renderMastery(): void {
         <div class="tech-desc" style="min-height:18px;color:#e2e8f0;font-weight:800;">永久伤害 +${lv * 10}%</div>
       </div>
       <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-        ${maxed ? '已满级 MAX' : `专精 · 🪙 ${cost.toLocaleString()}`}
+        ${maxed ? '已满级 MAX' : `专精 · 💰 ${cost.toLocaleString()}`}
       </button>
     `;
     card.querySelector('button')!.addEventListener('click', () => {
@@ -624,7 +659,7 @@ function renderShop(): void {
         <div class="tech-desc">${def.desc}</div>
       </div>
       <button class="shop-buy-btn" style="padding:6px 8px;font-size:12px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-        ${maxed ? '已满级 MAX' : `升级 · 🪙 ${cost.toLocaleString()}`}
+        ${maxed ? '已满级 MAX' : `升级 · 💰 ${cost.toLocaleString()}`}
       </button>
     `;
     item.querySelector('button')!.addEventListener('click', () => {
@@ -743,19 +778,51 @@ function renderGems(): void {
     const eq = save.equippedGemIds.includes(selGem.uid);
     const locked = save.lockedGemIds.includes(selGem.uid);
     const reforgeCost = 300;
+    const curStars = selGem.stars || 0;
+    const spareMythics =
+      selGem.rarity === 'mythic'
+        ? save.gems.filter(
+            (x) =>
+              x.uid !== selGem.uid &&
+              x.rarity === 'mythic' &&
+              !save.equippedGemIds.includes(x.uid) &&
+              !save.lockedGemIds.includes(x.uid)
+          )
+        : [];
+    const canStarUp = selGem.rarity === 'mythic' && curStars < 5 && spareMythics.length >= 2;
     inspector.classList.remove('hidden');
     inspector.innerHTML = `
       <div>
-        <div style="font-size:12px;font-weight:900;">💎 ${selGem.name}</div>
+        <div style="font-size:12px;font-weight:900;">💎 ${selGem.name}${curStars > 0 ? ` <span class="gold">${'★'.repeat(curStars)}</span>` : ''}</div>
         <div class="muted-xs">${selGem.desc}</div>
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
         <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
+        ${selGem.rarity === 'mythic' && curStars < 5 ? `<button id="insp-starup" class="btn-mini crimson-btn" ${canStarUp ? '' : 'disabled'}>🌟升星(吃2红)</button>` : ''}
         <button id="insp-lock" class="btn-mini ghost-tool">${locked ? '🔓解锁' : '🔒锁定'}</button>
-        <button id="insp-reforge" class="btn-mini sky-tool" ${save.gold < reforgeCost ? 'disabled' : ''}>🎲洗炼🪙${reforgeCost}</button>
+        <button id="insp-reforge" class="btn-mini sky-tool" ${save.gold < reforgeCost ? 'disabled' : ''}>🎲洗炼💰${reforgeCost}</button>
         ${!eq && !locked ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
       </div>
     `;
+    const starBtn = document.getElementById('insp-starup');
+    if (starBtn) {
+      starBtn.addEventListener('click', () => {
+        if (!canStarUp) return;
+        const eatIds = new Set(spareMythics.slice(0, 2).map((x) => x.uid));
+        save.gems = save.gems.filter((x) => !eatIds.has(x.uid));
+        selGem.stars = curStars + 1;
+        selGem.value = Math.max(selGem.value + 1, Math.round(selGem.value * 1.25));
+        const m = GEM_STAT_META[selGem.stat];
+        selGem.desc = `${m.short} ${m.fmt(selGem.value)}（★${selGem.stars}突破）`;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderGems();
+        updateTopBarAndDots();
+        showToast(`🌟 神话突破至 ★${selGem.stars}！属性暴涨至 ${m.fmt(selGem.value)}！`);
+      });
+    }
     $('insp-equip').addEventListener('click', () => {
       if (eq) {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== selGem.uid);
@@ -843,7 +910,7 @@ function renderGems(): void {
       ${equipped ? '<span class="gem-tile-badge">已装</span>' : ''}
       <span class="gem-tile-icon">${m.icon}</span>
       <span class="gem-tile-val">${m.fmt(g.value)}</span>
-      <span class="gem-tile-name">${m.short}</span>
+      <span class="gem-tile-name">${g.stars ? '★'.repeat(g.stars) : m.short}</span>
     `;
     tile.addEventListener('click', () => {
       selectedGemUid = selectedGemUid === g.uid ? null : g.uid;
@@ -1205,7 +1272,7 @@ $('btn-claim-patrol').addEventListener('click', () => {
   sound.unlock();
   sound.playOverdrive();
   refreshAllLobbyViews();
-  showToast(`🚁 巡逻收获：🪙 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`);
+  showToast(`🚁 巡逻收获：💰 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`);
 });
 
 // Mode switchers
@@ -1257,7 +1324,7 @@ $('btn-play').addEventListener('click', () => {
   const totalCost = count * PREBUFF_COST;
   if (totalCost > 0) {
     if (save.gold < totalCost) {
-      showToast(`金币不足！开启 ${count} 项战前芯片需要 🪙${totalCost}`, true);
+      showToast(`金币不足！开启 ${count} 项战前芯片需要 💰${totalCost}`, true);
       return;
     }
     save.gold -= totalCost;
@@ -1364,17 +1431,17 @@ $('btn-merge-gems').addEventListener('click', () => {
   }
 });
 
-const SMELT_RATES: Record<'common' | 'rare' | 'epic' | 'legendary', { dia: number; gold: number; fire: number }> = {
+const SMELT_RATES: Record<'common' | 'rare' | 'epic' | 'legendary' | 'mythic', { dia: number; gold: number; fire: number }> = {
   common: { dia: 12, gold: 45, fire: 5 },
   rare: { dia: 25, gold: 90, fire: 12 },
   epic: { dia: 45, gold: 180, fire: 25 },
-  legendary: { dia: 100, gold: 380, fire: 50 }
+  legendary: { dia: 100, gold: 380, fire: 50 },
+  mythic: { dia: 220, gold: 900, fire: 100 }
 };
 
 function getSmeltCandidates(): GemItem[] {
   return save.gems.filter((g) => {
     if (save.equippedGemIds.includes(g.uid) || save.lockedGemIds.includes(g.uid)) return false;
-    if (g.rarity === 'mythic') return false;
     return !!smeltSelection[g.rarity];
   });
 }
@@ -1407,7 +1474,7 @@ function renderSmeltModal(): void {
       ? `❤️ 消耗 100 炉火锻造【神话·${GEM_STAT_META[selectedSmeltStat].short}】`
       : `❤️ 炉火需满 100 才可定向锻造 (${charge}/100)`;
 
-  (['common', 'rare', 'epic', 'legendary'] as const).forEach((r) => {
+  (['common', 'rare', 'epic', 'legendary', 'mythic'] as const).forEach((r) => {
     $(`sm-${r}`).classList.toggle('active', smeltSelection[r]);
   });
 
@@ -1416,14 +1483,14 @@ function renderSmeltModal(): void {
   let sumGold = 0;
   let sumFire = 0;
   for (const g of cands) {
-    const rate = SMELT_RATES[g.rarity as 'common' | 'rare' | 'epic' | 'legendary'];
+    const rate = SMELT_RATES[g.rarity];
     sumDia += rate.dia;
     sumGold += rate.gold;
     sumFire += rate.fire;
   }
   $('smelt-preview').textContent =
     cands.length > 0
-      ? `将熔炼 ${cands.length} 颗 · 返还 +💎${sumDia} +🪙${sumGold} · 🔥炉火 +${sumFire}`
+      ? `将熔炼 ${cands.length} 颗 · 返还 +💎${sumDia} +💰${sumGold} · 🔥炉火 +${sumFire}`
       : '当前勾选品质无可熔炼宝石（已跳过已装与🔒锁定）';
   $<HTMLButtonElement>('btn-do-smelt').disabled = cands.length === 0;
 }
@@ -1434,11 +1501,134 @@ $('btn-open-smelt').addEventListener('click', () => {
 });
 $('btn-smelt-close').addEventListener('click', () => smeltModal.classList.add('hidden'));
 
-(['common', 'rare', 'epic', 'legendary'] as const).forEach((r) => {
+(['common', 'rare', 'epic', 'legendary', 'mythic'] as const).forEach((r) => {
   $(`sm-${r}`).addEventListener('click', () => {
     smeltSelection[r] = !smeltSelection[r];
     renderSmeltModal();
   });
+});
+
+// Wardrobe Modal (5 Hero Skins & 4 Active Battle Pets)
+function renderWardrobe(): void {
+  $('wd-tab-skins').classList.toggle('active', activeWardrobeTab === 'skins');
+  $('wd-tab-pets').classList.toggle('active', activeWardrobeTab === 'pets');
+  const list = $('wardrobe-list');
+  list.innerHTML = '';
+
+  if (activeWardrobeTab === 'skins') {
+    for (const sk of HERO_SKINS) {
+      const owned = save.unlockedSkins.includes(sk.id);
+      const eq = save.equippedSkin === sk.id;
+      const row = document.createElement('div');
+      row.className = `pass-row ${eq ? 'ready' : ''}`;
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <img src="./assets/hero.png" style="width:38px;height:38px;object-fit:contain;filter:${sk.cssFilter};border-radius:8px;border:2px solid ${sk.haloColor};background:#0f172e;" />
+          <div>
+            <div style="font-size:12px;font-weight:900;">${sk.icon} ${sk.name}</div>
+            <div class="muted-xs">${sk.bonusDesc}</div>
+          </div>
+        </div>
+        <button class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq ? 'disabled' : ''}>
+          ${eq ? '已穿戴' : owned ? '穿戴' : `💎${sk.cost}`}
+        </button>
+      `;
+      row.querySelector('button')!.addEventListener('click', () => {
+        if (eq) return;
+        if (!owned) {
+          if (save.credits < sk.cost) {
+            showToast(`需要 💎${sk.cost} 解锁皮肤【${sk.name}】`, true);
+            return;
+          }
+          save.credits -= sk.cost;
+          save.unlockedSkins.push(sk.id);
+          showToast(`🎭 解锁并穿戴皮肤：${sk.name}！`);
+        }
+        save.equippedSkin = sk.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      });
+      list.appendChild(row);
+    }
+  } else {
+    for (const p of PETS) {
+      const owned = save.unlockedPets.includes(p.id);
+      const eq = save.equippedPet === p.id;
+      const lv = save.petLevels[p.id] || 1;
+      const upCost = getPetUpgradeCost(lv);
+      const row = document.createElement('div');
+      row.className = `pass-row ${eq ? 'ready' : ''}`;
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+          <div class="pass-tier-badge" style="border-color:${p.color};font-size:18px;">${p.icon}</div>
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:900;">${p.name} ${owned ? `<span class="gold">Lv.${lv}</span>` : ''}</div>
+            <div class="muted-xs">${p.skillDesc}</div>
+            <div class="muted-xs" style="color:#7dd3fc;">光环：${p.bonusDesc}</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
+          <button class="btn-mini btn-pet-eq ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq ? 'disabled' : ''}>
+            ${eq ? '出战中' : owned ? '出战' : `💎${p.cost}`}
+          </button>
+          ${owned && lv < PET_MAX_LEVEL ? `<button class="btn-mini gold-btn btn-pet-up" ${save.gold < upCost ? 'disabled' : ''}>升级💰${upCost}</button>` : ''}
+        </div>
+      `;
+      row.querySelector('.btn-pet-eq')!.addEventListener('click', () => {
+        if (eq) return;
+        if (!owned) {
+          if (save.credits < p.cost) {
+            showToast(`需要 💎${p.cost} 领养宠物【${p.name}】`, true);
+            return;
+          }
+          save.credits -= p.cost;
+          save.unlockedPets.push(p.id);
+          save.petLevels[p.id] = 1;
+          showToast(`🐾 成功领养战斗宠物：${p.name}！`);
+        }
+        save.equippedPet = p.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      });
+      const upBtn = row.querySelector('.btn-pet-up');
+      if (upBtn) {
+        upBtn.addEventListener('click', () => {
+          if (save.gold < upCost || lv >= PET_MAX_LEVEL) return;
+          save.gold -= upCost;
+          save.petLevels[p.id] = lv + 1;
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.unlock();
+          sound.playLevelUp();
+          renderWardrobe();
+          updateTopBarAndDots();
+        });
+      }
+      list.appendChild(row);
+    }
+  }
+}
+
+$('btn-open-wardrobe').addEventListener('click', () => {
+  renderWardrobe();
+  wardrobeModal.classList.remove('hidden');
+});
+$('btn-wardrobe-close').addEventListener('click', () => wardrobeModal.classList.add('hidden'));
+$('wd-tab-skins').addEventListener('click', () => {
+  activeWardrobeTab = 'skins';
+  renderWardrobe();
+});
+$('wd-tab-pets').addEventListener('click', () => {
+  activeWardrobeTab = 'pets';
+  renderWardrobe();
 });
 
 $('btn-do-smelt').addEventListener('click', () => {
@@ -1466,7 +1656,7 @@ $('btn-do-smelt').addEventListener('click', () => {
   renderSmeltModal();
   renderGems();
   updateTopBarAndDots();
-  showToast(`🔥 熔炼 ${cands.length} 颗！获得 💎+${sumDia} 🪙+${sumGold} 🔥+${sumFire}`);
+  showToast(`🔥 熔炼 ${cands.length} 颗！获得 💎+${sumDia} 💰+${sumGold} 🔥+${sumFire}`);
 });
 
 $('btn-smelt-mythic').addEventListener('click', () => {
@@ -1647,7 +1837,7 @@ $('btn-double-loot').addEventListener('click', () => {
   dblBtn.textContent = `✅ 已领取双倍！(剩余 ${save.doubleClaimLeft}/3)`;
   dblBtn.style.opacity = '0.55';
   refreshAllLobbyViews();
-  showToast(`⚡ 双倍成功！额外获得 🪙+${lastRunReward.gold.toLocaleString()} · 💎+${lastRunReward.credits}`);
+  showToast(`⚡ 双倍成功！额外获得 💰+${lastRunReward.gold.toLocaleString()} · 💎+${lastRunReward.credits}`);
 });
 
 $('btn-retry').addEventListener('click', () => {
@@ -1668,7 +1858,8 @@ $('btn-go-menu').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
+    if (!wardrobeModal.classList.contains('hidden')) wardrobeModal.classList.add('hidden');
+    else if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
     else if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
     else if (!rankModal.classList.contains('hidden')) rankModal.classList.add('hidden');
     else if (!settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');

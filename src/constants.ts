@@ -2,13 +2,17 @@ import type {
   BattlePassTier,
   BountyDef,
   DailyModifier,
+  EnchantKind,
   GearDef,
+  GearEnchant,
   GearSlotId,
   GemItem,
   GemStatType,
   HeroDef,
+  HeroSkinDef,
   LoginRewardDef,
   MetaUpgradeDef,
+  PetDef,
   RelicDef,
   StageDef,
   UpgradeDef,
@@ -140,7 +144,7 @@ export const STAGES: StageDef[] = [
 
 export const GEAR_SLOTS: GearDef[] = [
   { id: 'weapon', name: '脉冲步枪', icon: '🔫', statLabel: (lv) => `全伤 +${lv * 6}%` },
-  { id: 'helmet', name: '战术头盔', icon: '🪖', statLabel: (lv) => `暴伤 +${lv * 10}%` },
+  { id: 'helmet', name: '战术头盔', icon: '⛑️', statLabel: (lv) => `暴伤 +${lv * 10}%` },
   { id: 'armor', name: '外骨骼甲', icon: '🦺', statLabel: (lv) => `防线 +${lv * 90}` },
   { id: 'gloves', name: '瞄准护臂', icon: '🧤', statLabel: (lv) => `暴击 +${lv * 2}%` },
   { id: 'boots', name: '推进战靴', icon: '🥾', statLabel: (lv) => `冷却 -${Math.min(25, lv * 1.5).toFixed(1)}%` },
@@ -177,10 +181,10 @@ export function getGearSetTier(gear: Record<GearSlotId, number>): number {
 }
 
 export const LOGIN_REWARDS_7D: LoginRewardDef[] = [
-  { day: 1, icon: '🪙', label: '800金币', gold: 800 },
+  { day: 1, icon: '💰', label: '800金币', gold: 800 },
   { day: 2, icon: '💎', label: '150钻石', diamonds: 150 },
   { day: 3, icon: '💜', label: '史诗宝石', gemRarity: 'epic' },
-  { day: 4, icon: '🪙', label: '1800金币', gold: 1800 },
+  { day: 4, icon: '💰', label: '1800金币', gold: 1800 },
   { day: 5, icon: '💎', label: '300钻石', diamonds: 300 },
   { day: 6, icon: '🧡', label: '传说宝石', gemRarity: 'legendary' },
   { day: 7, icon: '❤️', label: '神话红宝', gemRarity: 'mythic' }
@@ -247,20 +251,172 @@ export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarit
   };
 }
 
+export const GEAR_ENCHANT_COST = 260;
+
+export function rollGearEnchant(): GearEnchant {
+  const r = Math.random();
+  const rarity: 'rare' | 'epic' | 'legendary' = r > 0.85 ? 'legendary' : r > 0.45 ? 'epic' : 'rare';
+  const mult = rarity === 'legendary' ? 2.1 : rarity === 'epic' ? 1.45 : 1;
+  const pool: { kind: EnchantKind; icon: string; name: string; base: number; fmt: (v: number) => string }[] = [
+    { kind: 'fire', icon: '🔥', name: '炽焰', base: 10, fmt: (v) => `全伤 +${v}%` },
+    { kind: 'frost', icon: '❄️', name: '寒霜', base: 12, fmt: (v) => `控场/冰伤 +${v}%` },
+    { kind: 'thunder', icon: '⚡', name: '雷霆', base: 4, fmt: (v) => `冷却 -${v}%` },
+    { kind: 'vamp', icon: '🩸', name: '嗜血', base: 1, fmt: (v) => `击杀回血 +${v}` },
+    { kind: 'execute', icon: '👑', name: '处决', base: 12, fmt: (v) => `首领伤 +${v}%` },
+    { kind: 'crit', icon: '🎯', name: '致命', base: 4, fmt: (v) => `暴击 +${v}%` }
+  ];
+  const tpl = pool[Math.floor(Math.random() * pool.length)];
+  const val = Math.max(1, Math.round(tpl.base * mult));
+  return {
+    kind: tpl.kind,
+    rarity,
+    icon: tpl.icon,
+    name: tpl.name,
+    value: val,
+    desc: tpl.fmt(val)
+  };
+}
+
+export const HERO_SKINS: HeroSkinDef[] = [
+  {
+    id: 'default',
+    name: '经典防线蓝',
+    icon: '🛡️',
+    cost: 0,
+    bonusDesc: '标准先锋涂装',
+    cssFilter: 'none',
+    haloColor: '#38bdf8',
+    bulletColor: '#38bdf8',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'golden_valkyrie',
+    name: '黄金女武神',
+    icon: '👑',
+    cost: 400,
+    bonusDesc: '全武器与技能伤害 +12% · 黄金弹道',
+    cssFilter: 'sepia(0.85) saturate(2.6) hue-rotate(-8deg) brightness(1.12)',
+    haloColor: '#ffd43b',
+    bulletColor: '#ffd43b',
+    dmgBonus: 0.12,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'crimson_reaper',
+    name: '猩红死神',
+    icon: '🩸',
+    cost: 650,
+    bonusDesc: '暴击率 +8% · 全伤 +8% · 猩红弹道',
+    cssFilter: 'hue-rotate(140deg) saturate(2.2) contrast(1.1)',
+    haloColor: '#ff2e4c',
+    bulletColor: '#ff4757',
+    dmgBonus: 0.08,
+    critBonus: 0.08,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'cyber_phantom',
+    name: '霓虹幻影',
+    icon: '⚡',
+    cost: 900,
+    bonusDesc: '全技能冷却 -10% · 暴击 +5% · 霓虹弹道',
+    cssFilter: 'hue-rotate(75deg) saturate(2.1) brightness(1.1)',
+    haloColor: '#c084fc',
+    bulletColor: '#e879f9',
+    dmgBonus: 0,
+    critBonus: 0.05,
+    cdBonus: 0.1,
+    wallBonus: 0
+  },
+  {
+    id: 'void_emperor',
+    name: '虚空机甲皇',
+    icon: '🌌',
+    cost: 1500,
+    bonusDesc: '全伤 +18% · 防线 +300 · 虚空紫金光环',
+    cssFilter: 'hue-rotate(255deg) saturate(2.4) contrast(1.15) brightness(1.08)',
+    haloColor: '#a855f7',
+    bulletColor: '#c084fc',
+    dmgBonus: 0.18,
+    critBonus: 0.05,
+    cdBonus: 0.06,
+    wallBonus: 300
+  }
+];
+
+export const PETS: PetDef[] = [
+  {
+    id: 'drone_spark',
+    name: '雷霆猎犬',
+    icon: '🐶',
+    cost: 0,
+    color: '#38bdf8',
+    skillDesc: '每 2.4 秒发射高压电弧攻击最近僵尸',
+    bonusDesc: '全伤 +4%',
+    dmgBonus: 0.04,
+    critBonus: 0
+  },
+  {
+    id: 'pet_phoenix',
+    name: '烈焰雏凤',
+    icon: '🐦‍🔥',
+    cost: 500,
+    color: '#ff7b00',
+    skillDesc: '每 2.6 秒发射爆裂火球灼烧成群尸潮',
+    bonusDesc: '全伤 +10%',
+    dmgBonus: 0.1,
+    critBonus: 0
+  },
+  {
+    id: 'pet_frostowl',
+    name: '极寒雪鸮',
+    icon: '🦉',
+    cost: 800,
+    color: '#7dd3fc',
+    skillDesc: '每 2.8 秒发射冰霜羽箭冰冻前排僵尸 1.8 秒',
+    bonusDesc: '暴击率 +6%',
+    dmgBonus: 0.05,
+    critBonus: 0.06
+  },
+  {
+    id: 'pet_mechadragon',
+    name: '虚空机甲龙',
+    icon: '🐉',
+    cost: 1400,
+    color: '#c084fc',
+    skillDesc: '每 2.1 秒喷射双发虚空雷电穿透清场',
+    bonusDesc: '全伤 +16% · 暴击 +4%',
+    dmgBonus: 0.16,
+    critBonus: 0.04
+  }
+];
+
+export const PET_MAX_LEVEL = 10;
+
+export function getPetUpgradeCost(lv: number): number {
+  return 260 + lv * 240;
+}
+
 export const GEM_DRAW_COST = 50;
 export const GEM_DRAW10_COST = 450;
 export const GACHA_PITY_MAX = 30;
 
 export const BATTLE_PASS_TIERS: BattlePassTier[] = [
-  { tier: 1, xpRequired: 100, label: '🪙 600 金币', gold: 600 },
+  { tier: 1, xpRequired: 100, label: '💰 600 金币', gold: 600 },
   { tier: 2, xpRequired: 250, label: '💎 80 钻石', diamonds: 80 },
-  { tier: 3, xpRequired: 450, label: '🪙 1,200 金币', gold: 1200 },
+  { tier: 3, xpRequired: 450, label: '💰 1,200 金币', gold: 1200 },
   { tier: 4, xpRequired: 700, label: '💎 随机史诗宝石', gemRarity: 'epic' },
   { tier: 5, xpRequired: 1000, label: '💎 150 钻石', diamonds: 150 },
-  { tier: 6, xpRequired: 1400, label: '🪙 2,200 金币', gold: 2200 },
+  { tier: 6, xpRequired: 1400, label: '💰 2,200 金币', gold: 2200 },
   { tier: 7, xpRequired: 1900, label: '💎 220 钻石', diamonds: 220 },
   { tier: 8, xpRequired: 2500, label: '🧡 随机传说宝石', gemRarity: 'legendary' },
-  { tier: 9, xpRequired: 3200, label: '🪙 4,000 金币 + 💎 250', gold: 4000, diamonds: 250 },
+  { tier: 9, xpRequired: 3200, label: '💰 4,000 金币 + 💎 250', gold: 4000, diamonds: 250 },
   { tier: 10, xpRequired: 4000, label: '❤️ 保底神话红宝石', gemRarity: 'mythic' }
 ];
 

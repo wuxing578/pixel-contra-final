@@ -81,6 +81,7 @@ export interface GemItem {
   stat: GemStatType;
   value: number;
   desc: string;
+  stars?: number;
 }
 
 export interface UpgradeDef {
@@ -148,6 +149,44 @@ export interface LoginRewardDef {
   gemRarity?: UpgradeRarity;
 }
 
+export type EnchantKind = 'fire' | 'frost' | 'thunder' | 'vamp' | 'execute' | 'crit';
+
+export interface GearEnchant {
+  kind: EnchantKind;
+  rarity: 'rare' | 'epic' | 'legendary';
+  name: string;
+  icon: string;
+  value: number;
+  desc: string;
+}
+
+export interface HeroSkinDef {
+  id: string;
+  name: string;
+  icon: string;
+  cost: number;
+  bonusDesc: string;
+  cssFilter: string;
+  haloColor: string;
+  bulletColor: string;
+  dmgBonus: number;
+  critBonus: number;
+  cdBonus: number;
+  wallBonus: number;
+}
+
+export interface PetDef {
+  id: string;
+  name: string;
+  icon: string;
+  cost: number;
+  color: string;
+  skillDesc: string;
+  bonusDesc: string;
+  dmgBonus: number;
+  critBonus: number;
+}
+
 export interface SaveData {
   gold: number;
   credits: number;
@@ -158,7 +197,13 @@ export interface SaveData {
   claimedPassTiers: number[];
   loginDaysClaimed: number;
   gear: Record<GearSlotId, number>;
+  gearEnchants: Partial<Record<GearSlotId, GearEnchant>>;
   skillMastery: Record<string, number>;
+  unlockedSkins: string[];
+  equippedSkin: string;
+  unlockedPets: string[];
+  equippedPet: string;
+  petLevels: Record<string, number>;
   bestScore: number;
   bestWave: number;
   totalKills: number;
