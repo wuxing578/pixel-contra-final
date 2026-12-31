@@ -38,7 +38,7 @@ const ROAD_LEFT = 46;
 const ROAD_RIGHT = STAGE_W - 46;
 const WALL_Y = 780;
 const HERO_X = STAGE_W / 2;
-const HERO_Y = 834;
+const HERO_Y = 826;
 
 interface Bullet {
   x: number;
@@ -4285,12 +4285,15 @@ export class CanvasEngine {
     ctx.save();
     ctx.translate(HERO_X, HERO_Y);
 
-    // Skin / Class aura ring planted firmly under hero boots (never bounces!)
+    // Subtle, sleek foot halo planted firmly under hero boots (never clutters painted back-view art!)
+    ctx.save();
+    ctx.globalAlpha = hasBackSprite ? 0.42 : 0.85;
     ctx.strokeStyle = skin.id !== 'default' ? skin.haloColor : hero.id === 'pyro' ? 'rgba(255,123,0,0.6)' : hero.id === 'frost' ? 'rgba(125,211,252,0.65)' : 'rgba(56,189,248,0.55)';
-    ctx.lineWidth = skin.id !== 'default' ? 3.5 : 3;
+    ctx.lineWidth = hasBackSprite ? 2 : 3;
     ctx.beginPath();
-    ctx.ellipse(0, 32, 42, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 32, hasBackSprite ? 28 : 42, hasBackSprite ? 9 : 16, 0, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
 
     // EMP Jammer visual warning around hero when a Jammer elite is active!
     if (this.zombies.some((z) => z.hp > 0 && z.kind === 'jammer' && z.y > 80)) {
@@ -4310,8 +4313,10 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // LoL-Grade Skin Silhouette Accessories (Wings, Shoulder Cannons, Star Halo, Bio-Packs!)
-    this.drawSkinSilhouette(ctx, skin.id);
+    // Only draw procedural silhouette accessories when NOT using a detailed painted back-view sprite
+    if (!hasBackSprite) {
+      this.drawSkinSilhouette(ctx, skin.id);
+    }
 
     ctx.save();
     ctx.translate(0, recoilY);
