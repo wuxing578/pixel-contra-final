@@ -152,11 +152,13 @@ export interface SaveData {
   gold: number;
   credits: number;
   gachaPity: number;
+  smeltCharge: number;
   lastPatrolTime: number;
   passXp: number;
   claimedPassTiers: number[];
   loginDaysClaimed: number;
   gear: Record<GearSlotId, number>;
+  skillMastery: Record<string, number>;
   bestScore: number;
   bestWave: number;
   totalKills: number;

@@ -2,6 +2,7 @@ import {
   BATTLE_PASS_TIERS,
   BOUNTIES,
   createGemByRarity,
+  createGemByStatAndRarity,
   GACHA_PITY_MAX,
   GEAR_MAX_LEVEL,
   GEAR_SLOTS,
@@ -11,12 +12,15 @@ import {
   getGearSetTier,
   getGearUpgradeCost,
   getMetaUpgradeCost,
+  getSkillMasteryCost,
   getTodayDailyModifier,
   HEROES,
   LOGIN_REWARDS_7D,
   META_UPGRADES,
   RELICS,
   rollRandomGem,
+  SKILL_MASTERY_LIST,
+  SKILL_MASTERY_MAX,
   STAGES
 } from './constants';
 import { SoundEngine } from './audio/SoundEngine';
@@ -35,6 +39,7 @@ const canvas = $<HTMLCanvasElement>('game-canvas');
 const hudEl = $<HTMLDivElement>('hud');
 const menuScreen = $<HTMLDivElement>('menu-screen');
 const levelupModal = $<HTMLDivElement>('levelup-modal');
+const smeltModal = $<HTMLDivElement>('smelt-modal');
 const gachaModal = $<HTMLDivElement>('gacha-modal');
 const settingsModal = $<HTMLDivElement>('settings-modal');
 const rankModal = $<HTMLDivElement>('rank-modal');
@@ -43,10 +48,17 @@ const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
-let activeBaseSubtab: 'gear' | 'tech' = 'gear';
+let activeBaseSubtab: 'gear' | 'mastery' | 'tech' = 'gear';
 let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
+const smeltSelection: Record<'common' | 'rare' | 'epic' | 'legendary', boolean> = {
+  common: true,
+  rare: true,
+  epic: false,
+  legendary: false
+};
+let selectedSmeltStat: GemStatType = 'gunDmg';
 let toastTimer: number | null = null;
 const preBuffs = { fullAir: false, dmgBoost: false, wallBoost: false };
 const PREBUFF_COST = 150;
@@ -332,6 +344,7 @@ function updateTopBarAndDots(): void {
 
   const metaSum = Object.values(save.meta).reduce((a, b) => a + b, 0);
   const gearSum = Object.values(save.gear).reduce((a, b) => a + b, 0);
+  const masterySum = Object.values(save.skillMastery || {}).reduce((a, b) => a + b, 0);
   const setBonusPower = getGearSetTier(save.gear) * 320;
   const gemPower = save.equippedGemIds.reduce((sum, id) => {
     const g = save.gems.find((x) => x.uid === id);
@@ -340,7 +353,7 @@ function updateTopBarAndDots(): void {
       g.rarity === 'mythic' ? 500 : g.rarity === 'legendary' ? 280 : g.rarity === 'epic' ? 150 : g.rarity === 'rare' ? 80 : 40;
     return sum + mult;
   }, 0);
-  const power = 100 + metaSum * 65 + gearSum * 35 + setBonusPower + gemPower + save.bestWave * 25;
+  const power = 100 + metaSum * 65 + gearSum * 35 + masterySum * 45 + setBonusPower + gemPower + save.bestWave * 25;
   const rankTitle =
     power >= 2500 ? '防线元帅' : power >= 1500 ? '五星上将' : power >= 900 ? '钢铁上校' : power >= 450 ? '先锋少尉' : '防线新兵';
   $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · ${power.toLocaleString()}`;
@@ -537,14 +550,57 @@ function renderGear(): void {
   }
 }
 
+function renderMastery(): void {
+  const grid = $('mastery-grid');
+  grid.innerHTML = '';
+  for (const sk of SKILL_MASTERY_LIST) {
+    const lv = save.skillMastery[sk.id] || 0;
+    const maxed = lv >= SKILL_MASTERY_MAX;
+    const cost = getSkillMasteryCost(lv);
+    const card = document.createElement('div');
+    card.className = `tech-card ${lv >= 8 ? 'rarity-legendary' : lv >= 4 ? 'rarity-epic' : lv >= 1 ? 'rarity-rare' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div class="tech-head">
+          <span>${sk.icon} ${sk.name}</span>
+          <span class="gold">Lv.${lv}/${SKILL_MASTERY_MAX}</span>
+        </div>
+        <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / SKILL_MASTERY_MAX) * 100).toFixed(0)}%"></div></div>
+        <div class="tech-desc" style="min-height:18px;color:#e2e8f0;font-weight:800;">永久伤害 +${lv * 10}%</div>
+      </div>
+      <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+        ${maxed ? '已满级 MAX' : `专精 · 🪙 ${cost.toLocaleString()}`}
+      </button>
+    `;
+    card.querySelector('button')!.addEventListener('click', () => {
+      if (maxed || save.gold < cost) return;
+      save.gold -= cost;
+      save.skillMastery[sk.id] = lv + 1;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playLevelUp();
+      renderShop();
+      updateTopBarAndDots();
+    });
+    grid.appendChild(card);
+  }
+}
+
 function renderShop(): void {
   $('subtab-gear').classList.toggle('active', activeBaseSubtab === 'gear');
+  $('subtab-mastery').classList.toggle('active', activeBaseSubtab === 'mastery');
   $('subtab-tech').classList.toggle('active', activeBaseSubtab === 'tech');
   $('panel-gear').classList.toggle('hidden', activeBaseSubtab !== 'gear');
+  $('panel-mastery').classList.toggle('hidden', activeBaseSubtab !== 'mastery');
   $('panel-tech').classList.toggle('hidden', activeBaseSubtab !== 'tech');
 
   if (activeBaseSubtab === 'gear') {
     renderGear();
+    return;
+  }
+  if (activeBaseSubtab === 'mastery') {
+    renderMastery();
     return;
   }
 
@@ -1030,6 +1086,10 @@ $('subtab-gear').addEventListener('click', () => {
   activeBaseSubtab = 'gear';
   renderShop();
 });
+$('subtab-mastery').addEventListener('click', () => {
+  activeBaseSubtab = 'mastery';
+  renderShop();
+});
 $('subtab-tech').addEventListener('click', () => {
   activeBaseSubtab = 'tech';
   renderShop();
@@ -1304,30 +1364,124 @@ $('btn-merge-gems').addEventListener('click', () => {
   }
 });
 
-$('btn-salvage-gems').addEventListener('click', () => {
-  let refund = 0;
-  save.gems = save.gems.filter((g) => {
-    if (save.equippedGemIds.includes(g.uid) || save.lockedGemIds.includes(g.uid)) return true;
-    if (g.rarity === 'common') {
-      refund += 12;
-      return false;
-    }
-    if (g.rarity === 'rare') {
-      refund += 25;
-      return false;
-    }
-    return true;
+const SMELT_RATES: Record<'common' | 'rare' | 'epic' | 'legendary', { dia: number; gold: number; fire: number }> = {
+  common: { dia: 12, gold: 45, fire: 5 },
+  rare: { dia: 25, gold: 90, fire: 12 },
+  epic: { dia: 45, gold: 180, fire: 25 },
+  legendary: { dia: 100, gold: 380, fire: 50 }
+};
+
+function getSmeltCandidates(): GemItem[] {
+  return save.gems.filter((g) => {
+    if (save.equippedGemIds.includes(g.uid) || save.lockedGemIds.includes(g.uid)) return false;
+    if (g.rarity === 'mythic') return false;
+    return !!smeltSelection[g.rarity];
   });
-  if (refund > 0) {
-    save.credits += refund;
-    selectedGemUid = null;
-    persistSave(save);
-    engine.updateSaveRef(save);
-    sound.unlock();
-    sound.playPickup(1.4);
-    renderGems();
-    updateTopBarAndDots();
+}
+
+function renderSmeltModal(): void {
+  const charge = save.smeltCharge || 0;
+  $('smelt-charge-text').textContent = `${charge} / 100`;
+  $('smelt-charge-fill').style.width = `${Math.min(100, charge)}%`;
+
+  const statBox = $('smelt-stat-picks');
+  statBox.innerHTML = '';
+  (['gunDmg', 'cooldown', 'critRate', 'bossDmg', 'startPierce', 'wallArmor', 'wallKillHeal'] as GemStatType[]).forEach(
+    (st) => {
+      const m = GEM_STAT_META[st];
+      const b = document.createElement('button');
+      b.className = `gf-pill ${selectedSmeltStat === st ? 'active' : ''}`;
+      b.textContent = `${m.icon}${m.short}`;
+      b.addEventListener('click', () => {
+        selectedSmeltStat = st;
+        renderSmeltModal();
+      });
+      statBox.appendChild(b);
+    }
+  );
+
+  const mythicBtn = $<HTMLButtonElement>('btn-smelt-mythic');
+  mythicBtn.disabled = charge < 100;
+  mythicBtn.textContent =
+    charge >= 100
+      ? `❤️ 消耗 100 炉火锻造【神话·${GEM_STAT_META[selectedSmeltStat].short}】`
+      : `❤️ 炉火需满 100 才可定向锻造 (${charge}/100)`;
+
+  (['common', 'rare', 'epic', 'legendary'] as const).forEach((r) => {
+    $(`sm-${r}`).classList.toggle('active', smeltSelection[r]);
+  });
+
+  const cands = getSmeltCandidates();
+  let sumDia = 0;
+  let sumGold = 0;
+  let sumFire = 0;
+  for (const g of cands) {
+    const rate = SMELT_RATES[g.rarity as 'common' | 'rare' | 'epic' | 'legendary'];
+    sumDia += rate.dia;
+    sumGold += rate.gold;
+    sumFire += rate.fire;
   }
+  $('smelt-preview').textContent =
+    cands.length > 0
+      ? `将熔炼 ${cands.length} 颗 · 返还 +💎${sumDia} +🪙${sumGold} · 🔥炉火 +${sumFire}`
+      : '当前勾选品质无可熔炼宝石（已跳过已装与🔒锁定）';
+  $<HTMLButtonElement>('btn-do-smelt').disabled = cands.length === 0;
+}
+
+$('btn-open-smelt').addEventListener('click', () => {
+  renderSmeltModal();
+  smeltModal.classList.remove('hidden');
+});
+$('btn-smelt-close').addEventListener('click', () => smeltModal.classList.add('hidden'));
+
+(['common', 'rare', 'epic', 'legendary'] as const).forEach((r) => {
+  $(`sm-${r}`).addEventListener('click', () => {
+    smeltSelection[r] = !smeltSelection[r];
+    renderSmeltModal();
+  });
+});
+
+$('btn-do-smelt').addEventListener('click', () => {
+  const cands = getSmeltCandidates();
+  if (cands.length === 0) return;
+  const ids = new Set(cands.map((g) => g.uid));
+  let sumDia = 0;
+  let sumGold = 0;
+  let sumFire = 0;
+  for (const g of cands) {
+    const rate = SMELT_RATES[g.rarity as 'common' | 'rare' | 'epic' | 'legendary'];
+    sumDia += rate.dia;
+    sumGold += rate.gold;
+    sumFire += rate.fire;
+  }
+  save.gems = save.gems.filter((g) => !ids.has(g.uid));
+  save.credits += sumDia;
+  save.gold += sumGold;
+  save.smeltCharge = (save.smeltCharge || 0) + sumFire;
+  selectedGemUid = null;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  renderSmeltModal();
+  renderGems();
+  updateTopBarAndDots();
+  showToast(`🔥 熔炼 ${cands.length} 颗！获得 💎+${sumDia} 🪙+${sumGold} 🔥+${sumFire}`);
+});
+
+$('btn-smelt-mythic').addEventListener('click', () => {
+  if ((save.smeltCharge || 0) < 100) return;
+  save.smeltCharge -= 100;
+  const gem = createGemByStatAndRarity(selectedSmeltStat, 'mythic');
+  save.gems.unshift(gem);
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  smeltModal.classList.add('hidden');
+  showGachaModal([gem]);
+  renderGems();
+  updateTopBarAndDots();
 });
 
 // Daily 7-Day Commander Login Check-In
@@ -1514,7 +1668,8 @@ $('btn-go-menu').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
+    if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
+    else if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
     else if (!rankModal.classList.contains('hidden')) rankModal.classList.add('hidden');
     else if (!settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');
   }

@@ -1927,7 +1927,31 @@ export class CanvasEngine {
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
       ((z.isBoss || z.isElite) && this.hasRelic('kingslayer_crown') ? 1.25 : 1);
     const freezeMult = z.freezeTimer > 0 && this.hasRelic('permafrost_core') ? 1.25 : 1;
-    const finalDmg = Math.max(1, Math.round(rawDmg * bossMult * freezeMult * (isCrit ? critMult : 1)));
+    const masteryMap: [string, string][] = [
+      ['温压', 'skill_thermobaric'],
+      ['干冰', 'skill_cryo'],
+      ['电磁', 'skill_lightning'],
+      ['雷暴', 'skill_lightning'],
+      ['装甲车', 'skill_truck'],
+      ['旋风', 'skill_tornado'],
+      ['烈焰风暴', 'skill_tornado'],
+      ['射线', 'skill_beam'],
+      ['离子炮', 'skill_orbital'],
+      ['地雷', 'skill_mines']
+    ];
+    let masteryMult = 1;
+    if (this.save.skillMastery) {
+      for (const [kw, sid] of masteryMap) {
+        if (sourceLabel.includes(kw)) {
+          masteryMult = 1 + (this.save.skillMastery[sid] || 0) * 0.1;
+          break;
+        }
+      }
+    }
+    const finalDmg = Math.max(
+      1,
+      Math.round(rawDmg * bossMult * freezeMult * masteryMult * (isCrit ? critMult : 1))
+    );
 
     this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp, finalDmg);
     z.hp -= finalDmg;

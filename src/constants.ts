@@ -186,6 +186,67 @@ export const LOGIN_REWARDS_7D: LoginRewardDef[] = [
   { day: 7, icon: '❤️', label: '神话红宝', gemRarity: 'mythic' }
 ];
 
+export const SKILL_MASTERY_LIST = [
+  { id: 'skill_thermobaric', name: '温压燃烧弹', icon: '🔥', label: '🔥 温压燃烧弹' },
+  { id: 'skill_cryo', name: '干冰急冻弹', icon: '❄️', label: '❄️ 干冰急冻弹' },
+  { id: 'skill_lightning', name: '电磁雷击', icon: '🌩️', label: '🌩️ 电磁雷击' },
+  { id: 'skill_truck', name: '装甲车碾压', icon: '🚛', label: '🚛 装甲车碾压' },
+  { id: 'skill_tornado', name: '旋风加农', icon: '🌪️', label: '🌪️ 旋风加农' },
+  { id: 'skill_beam', name: '高能射线', icon: '☄️', label: '☄️ 高能射线' },
+  { id: 'skill_orbital', name: '卫星离子炮', icon: '🛰️', label: '🛰️ 卫星离子炮' },
+  { id: 'skill_mines', name: '集束地雷阵', icon: '💣', label: '💣 集束地雷阵' }
+] as const;
+
+export const SKILL_MASTERY_MAX = 10;
+
+export function getSkillMasteryCost(lv: number): number {
+  return 240 + lv * 220;
+}
+
+export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarity): GemItem {
+  const multMap: Record<UpgradeRarity, number> = {
+    common: 1,
+    rare: 1.35,
+    epic: 1.85,
+    legendary: 2.6,
+    mythic: 3.8
+  };
+  const mult = multMap[rarity];
+  const templates: { stat: GemStatType; name: string; base: number; fmt: (v: number) => string }[] = [
+    { stat: 'gunDmg', name: '狂怒红宝石', base: 10, fmt: (v) => `全武器与技能伤害 +${v}%` },
+    { stat: 'critRate', name: '鹰眼黄宝石', base: 5, fmt: (v) => `暴击率 +${v}%` },
+    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `所有大招冷却缩短 -${v}%` },
+    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王 BOSS 伤害 +${v}%` },
+    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `每击杀僵尸回复防线血量 +${v}` },
+    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受到的僵尸伤害 -${v}%` },
+    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` }
+  ];
+  const tpl = templates.find((t) => t.stat === stat) || templates[0];
+  const val =
+    tpl.stat === 'startPierce'
+      ? rarity === 'mythic'
+        ? 3
+        : rarity === 'legendary'
+          ? 2
+          : 1
+      : Math.max(1, Math.round(tpl.base * mult));
+  const prefix: Record<UpgradeRarity, string> = {
+    common: '普通',
+    rare: '稀有',
+    epic: '史诗',
+    legendary: '传说',
+    mythic: '神话'
+  };
+  return {
+    uid: `gem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: `${prefix[rarity]}·${tpl.name}`,
+    rarity,
+    stat: tpl.stat,
+    value: val,
+    desc: tpl.fmt(val)
+  };
+}
+
 export const GEM_DRAW_COST = 50;
 export const GEM_DRAW10_COST = 450;
 export const GACHA_PITY_MAX = 30;

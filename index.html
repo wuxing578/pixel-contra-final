@@ -183,7 +183,7 @@
               <div class="gacha-tools gacha-tools-3">
                 <button id="btn-auto-equip-gems" class="btn-tool gold-tool">⚡ 一键最强</button>
                 <button id="btn-merge-gems" class="btn-tool sky-tool">🔄 三合一</button>
-                <button id="btn-salvage-gems" class="btn-tool ghost-tool">♻️ 分解低阶</button>
+                <button id="btn-open-smelt" class="btn-tool crimson-btn">🔥 熔炼炉</button>
               </div>
             </div>
 
@@ -202,10 +202,11 @@
             <div id="gems-grid" class="gem-grid-4"></div>
           </section>
 
-          <!-- TAB 3: BASE (6-SLOT GEAR FORGING + BASE TECH) -->
+          <!-- TAB 3: BASE (6-SLOT GEAR + SKILL MASTERY + BASE TECH) -->
           <section id="view-base" class="app-view hidden">
-            <div class="mode-strip" style="grid-template-columns:1fr 1fr;">
-              <button id="subtab-gear" class="mode-pill active">⚙️ 战术装备 (6部位)</button>
+            <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);">
+              <button id="subtab-gear" class="mode-pill active">⚙️ 战术装备</button>
+              <button id="subtab-mastery" class="mode-pill">🌟 技能专精</button>
               <button id="subtab-tech" class="mode-pill">🔬 基地科技</button>
             </div>
 
@@ -218,6 +219,16 @@
                 <button id="btn-forge-best" class="btn-mini gold-btn">⚡ 一键平衡锻造</button>
               </div>
               <div id="gear-grid" class="tech-grid-2"></div>
+            </div>
+
+            <div id="panel-mastery" class="hidden">
+              <div class="section-card base-banner" style="margin-bottom:8px;">
+                <div>
+                  <div class="brand-kicker">SKILL MASTERY // 每级永久 +10% 技能伤害</div>
+                  <strong style="font-size:14px;">8 大核心技能专精</strong>
+                </div>
+              </div>
+              <div id="mastery-grid" class="tech-grid-2"></div>
             </div>
 
             <div id="panel-tech" class="hidden">
@@ -297,6 +308,46 @@
             <span id="dot-rewards" class="nav-dot hidden"></span>
           </button>
         </nav>
+      </div>
+
+      <!-- SMELTING FURNACE MODAL (Batch Sell + Targeted Mythic Forging) -->
+      <div id="smelt-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card compact" style="text-align:left;">
+          <div class="modal-tag">FURNACE // 核心宝石熔炼炉</div>
+          <h2 class="modal-title" style="margin-bottom:10px;">🔥 熔炼回收 & 定向神话</h2>
+
+          <div class="section-card" style="margin-bottom:10px;">
+            <div class="section-head" style="margin-bottom:4px;">
+              <span>🔥 炉火充能</span>
+              <span id="smelt-charge-text" class="gold">0 / 100</span>
+            </div>
+            <div class="pity-track"><div id="smelt-charge-fill" class="pity-fill"></div></div>
+            <div class="muted-xs" style="margin:6px 0 5px;">选择你想要的定向神话词条（满 100 炉火免费锻造）：</div>
+            <div id="smelt-stat-picks" class="gem-filter-bar" style="grid-template-columns:repeat(4,1fr);"></div>
+            <button id="btn-smelt-mythic" class="btn-primary" style="padding:8px 10px;font-size:12px;margin-top:4px;" disabled>
+              ❤️ 消耗 100 炉火定向锻造神话
+            </button>
+          </div>
+
+          <div class="section-card" style="margin-bottom:10px;">
+            <div class="section-head" style="margin-bottom:6px;">
+              <span>勾选批量熔炼品质</span>
+              <span class="muted-xs">自动跳过已装 / 🔒锁定</span>
+            </div>
+            <div class="gem-filter-bar" style="margin-bottom:8px;">
+              <button id="sm-common" class="gf-pill active">普通</button>
+              <button id="sm-rare" class="gf-pill active">稀有</button>
+              <button id="sm-epic" class="gf-pill">💜史诗</button>
+              <button id="sm-legendary" class="gf-pill">🧡传说</button>
+            </div>
+            <div id="smelt-preview" class="passive-hint" style="margin:0 0 8px;text-align:center;">将熔炼 0 颗</div>
+            <button id="btn-do-smelt" class="btn-secondary" style="width:100%;padding:9px;font-size:13px;background:linear-gradient(180deg,#f97316,#c2410c);">
+              🔥 立即熔炼选中宝石
+            </button>
+          </div>
+
+          <button id="btn-smelt-close" class="btn-ghost" style="width:100%;">关闭熔炼炉</button>
+        </div>
       </div>
 
       <!-- GACHA PULL RESULT CELEBRATION MODAL -->
