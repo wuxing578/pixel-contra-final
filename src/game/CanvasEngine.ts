@@ -1175,15 +1175,16 @@ export class CanvasEngine {
 
   private castMeteor(lv: number): void {
     const count = 2 + lv;
-    const dmg = (105 + lv * 42) * this.getDamageMultiplier();
+    const hasBlackhole = (this.upgrades.skill_blackhole || 0) > 0;
+    const dmg = (105 + lv * 42) * this.getDamageMultiplier() * (hasBlackhole ? 1.35 : 1);
     const radius = 84 + lv * 10;
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     for (let i = 0; i < count; i++) {
       const target = sorted[i % sorted.length];
       const tx = target ? target.x + (Math.random() - 0.5) * 40 : ROAD_LEFT + 60 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 120);
       const ty = target ? target.y + (Math.random() - 0.5) * 30 : 220 + Math.random() * 380;
-      this.spawnExplosionVfx(tx, ty, radius, '#ff5500');
-      this.spawnLightningBolt(tx + 90, 0, tx, ty, '#ff9f1c');
+      this.spawnExplosionVfx(tx, ty, radius, hasBlackhole ? '#a855f7' : '#ff5500');
+      this.spawnLightningBolt(tx + 90, 0, tx, ty, hasBlackhole ? '#e879f9' : '#ff9f1c');
       this.fireZones.push({
         x: tx,
         y: ty,
@@ -1196,9 +1197,13 @@ export class CanvasEngine {
       for (let j = this.zombies.length - 1; j >= 0; j--) {
         const z = this.zombies[j];
         if (Math.hypot(z.x - tx, z.y - ty) <= radius + z.radius) {
+          if (hasBlackhole && !z.isBoss) {
+            z.x += (tx - z.x) * 0.35;
+            z.y += (ty - z.y) * 0.35;
+          }
           z.burnTimer = Math.max(z.burnTimer, 2.5);
           z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
-          this.damageZombie(z, dmg, i === 0, '#ff7b00', '☄️ 天火陨石雨');
+          this.damageZombie(z, dmg, i === 0, hasBlackhole ? '#e879f9' : '#ff7b00', hasBlackhole ? '☄️🌌 灭世陨星' : '☄️ 天火陨石雨');
         }
       }
     }
@@ -1208,7 +1213,8 @@ export class CanvasEngine {
 
   private castChainBlade(lv: number): void {
     const bounces = 3 + lv;
-    const dmg = (68 + lv * 28) * this.getDamageMultiplier();
+    const hasCryo = (this.upgrades.skill_cryo || 0) > 0;
+    const dmg = (68 + lv * 28) * this.getDamageMultiplier() * (hasCryo ? 1.4 : 1);
     const hitSet = new Set<number>();
     let curX = this.muzzleX;
     let curY = this.muzzleY;
@@ -1225,10 +1231,11 @@ export class CanvasEngine {
       }
       if (!best) break;
       hitSet.add(best.id);
-      this.spawnLightningBolt(curX, curY, best.x, best.y, '#e879f9');
-      this.spawnRing(best.x, best.y, '#c084fc', 38, 0.22);
+      this.spawnLightningBolt(curX, curY, best.x, best.y, hasCryo ? '#7dd3fc' : '#e879f9');
+      this.spawnRing(best.x, best.y, hasCryo ? '#bae6fd' : '#c084fc', 38, 0.22);
       best.stunTimer = Math.max(best.stunTimer, 0.4);
-      this.damageZombie(best, dmg, step === 0, '#e879f9', '⚡ 链式光刃');
+      if (hasCryo) best.freezeTimer = Math.max(best.freezeTimer, best.isBoss ? 0.35 : 1.2);
+      this.damageZombie(best, dmg, step === 0, hasCryo ? '#bae6fd' : '#e879f9', hasCryo ? '⚡❄️ 极光瞬刃' : '⚡ 链式光刃');
       curX = best.x;
       curY = best.y;
     }
@@ -4334,6 +4341,12 @@ export class CanvasEngine {
     }
     if ((this.upgrades.skill_blackhole || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
       activeSynergies.push({ icon: '🌌⚡', name: '虚空雷暴' });
+    }
+    if ((this.upgrades.skill_meteor || 0) > 0 && (this.upgrades.skill_blackhole || 0) > 0) {
+      activeSynergies.push({ icon: '☄️🌌', name: '灭世陨星' });
+    }
+    if ((this.upgrades.skill_chainblade || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
+      activeSynergies.push({ icon: '⚡❄️', name: '极光瞬刃' });
     }
 
     this.callbacks.onHudUpdate({

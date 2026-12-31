@@ -190,11 +190,12 @@
             <button id="btn-play" class="btn-primary launch-cta">🔫 开始守卫防线</button>
           </section>
 
-          <!-- TAB 2: CORE GEMS & DAILY BLACK MARKET -->
+          <!-- TAB 2: CORE GEMS, DAILY BLACK MARKET & COMMANDER PACKS -->
           <section id="view-gems" class="app-view hidden">
-            <div class="mode-strip" style="grid-template-columns:1fr 1fr;">
-              <button id="subtab-gem-bag" class="mode-pill active">💎 核心宝石</button>
-              <button id="subtab-market" class="mode-pill">🛒 每日黑市 (5折起)</button>
+            <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);">
+              <button id="subtab-gem-bag" class="mode-pill active" style="font-size:11px;">💎 核心宝石</button>
+              <button id="subtab-market" class="mode-pill" style="font-size:11px;">🛒 每日黑市</button>
+              <button id="subtab-packs" class="mode-pill" style="font-size:11px;">🎁 军备礼包</button>
             </div>
 
             <div id="panel-gem-bag" style="display:flex;flex-direction:column;gap:9px;">
@@ -251,6 +252,17 @@
               </div>
               <div id="market-grid" class="tech-grid-2"></div>
             </div>
+
+            <div id="panel-packs" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="section-card base-banner">
+                <div>
+                  <div class="brand-kicker" style="color:#ffd43b;">COMMANDER SUPPLY // 商业特惠与成长基金</div>
+                  <strong style="font-size:14px;">🎁 指挥官军备礼包</strong>
+                </div>
+                <span class="muted-xs" style="color:#7dd3fc;">充值接口已预留</span>
+              </div>
+              <div id="packs-grid" class="compact-list" style="margin-top:0;"></div>
+            </div>
           </section>
 
           <!-- TAB 3: BASE (6-SLOT GEAR + SKILL MASTERY + TALENTS + BASE TECH) -->
@@ -286,6 +298,7 @@
                   <div class="brand-kicker">SKILL MASTERY // 每级永久 +10% 技能伤害</div>
                   <strong style="font-size:14px;">12 大核心技能专精</strong>
                 </div>
+                <button id="btn-mastery-best" class="btn-mini gold-btn">⚡ 一键平衡专精</button>
               </div>
               <div id="mastery-grid" class="tech-grid-2"></div>
             </div>

@@ -71,7 +71,7 @@ let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
 let activeChapter = 1;
 let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
-let activeGemSubtab: 'bag' | 'market' = 'bag';
+let activeGemSubtab: 'bag' | 'market' | 'packs' = 'bag';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
@@ -947,6 +947,25 @@ function drawGemWithPity(): GemItem {
   return gem;
 }
 
+function renderGemCrystalSvg(stat: GemStatType): string {
+  const palette: Record<GemStatType, [string, string, string]> = {
+    gunDmg: ['#ff4d6d', '#c9184a', '#ffccd5'],
+    critRate: ['#ffd43b', '#f59e0b', '#fef9c3'],
+    cooldown: ['#38bdf8', '#0284c7', '#e0f2fe'],
+    bossDmg: ['#c084fc', '#7e22ce', '#f3e8ff'],
+    wallKillHeal: ['#4ade80', '#16a34a', '#dcfce7'],
+    wallArmor: ['#22d3ee', '#0e7490', '#cffafe'],
+    startPierce: ['#f472b6', '#be185d', '#fce7f3']
+  };
+  const [c1, c2, hi] = palette[stat] || palette.gunDmg;
+  return `<svg class="gem-crystal-svg" viewBox="0 0 32 32" aria-hidden="true">
+    <polygon points="16,2 28,11 23,29 9,29 4,11" fill="${c2}" stroke="${hi}" stroke-width="1.4" stroke-linejoin="round"/>
+    <polygon points="16,2 28,11 16,15 4,11" fill="${c1}"/>
+    <polygon points="16,2 21,11 16,15 11,11" fill="${hi}" opacity="0.85"/>
+    <polygon points="16,15 28,11 23,29" fill="${c1}" opacity="0.65"/>
+  </svg>`;
+}
+
 function showGachaModal(pulled: GemItem[]): void {
   const hasMythic = pulled.some((g) => g.rarity === 'mythic');
   const hasLeg = pulled.some((g) => g.rarity === 'legendary');
@@ -961,8 +980,8 @@ function showGachaModal(pulled: GemItem[]): void {
     .map((g) => {
       const m = GEM_STAT_META[g.stat];
       return `
-      <div class="gem-tile rarity-${g.rarity}" style="min-height:66px;">
-        <span class="gem-tile-icon">${m.icon}</span>
+      <div class="gem-tile rarity-${g.rarity}" style="min-height:68px;">
+        <span class="gem-tile-icon">${renderGemCrystalSvg(g.stat)}</span>
         <span class="gem-tile-val">${m.fmt(g.value)}</span>
         <span class="gem-tile-name">${m.short}</span>
       </div>`;
@@ -1023,13 +1042,124 @@ function renderMarket(): void {
   }
 }
 
+const COMMANDER_PACKS = [
+  {
+    id: 'pk_starter_free',
+    icon: '🎁',
+    name: '指挥官启航免费礼',
+    desc: '免费领取：💰 2,500 金币 + 💎 300 钻石 + 史诗宝石×1',
+    badge: '免费限1次',
+    costDia: 0,
+    grant: () => {
+      save.gold += 2500;
+      save.credits += 300;
+      const g = createGemByRarity('epic');
+      save.gems.unshift(g);
+      showGachaModal([g]);
+    }
+  },
+  {
+    id: 'pk_gold_surge',
+    icon: '💰',
+    name: '战备金币暴击箱',
+    desc: '一次性获 💰 12,000 金币 + 🔥 80 熔炼炉火（快速锻造/专精）',
+    badge: '超值特惠',
+    costDia: 260,
+    grant: () => {
+      save.gold += 12000;
+      save.smeltCharge = (save.smeltCharge || 0) + 80;
+    }
+  },
+  {
+    id: 'pk_mythic_vip',
+    icon: '👑',
+    name: '神话核心尊享礼盒',
+    desc: '必得 ❤️ 神话红宝石×2 + 💰 8,000 金币 + 🎖️ 1,000 战令XP',
+    badge: '限购1次',
+    costDia: 980,
+    grant: () => {
+      save.gold += 8000;
+      save.passXp += 1000;
+      const g1 = createGemByRarity('mythic');
+      const g2 = createGemByRarity('mythic');
+      save.gems.unshift(g1, g2);
+      showGachaModal([g1, g2]);
+    }
+  },
+  {
+    id: 'pk_growth_fund',
+    icon: '🌟',
+    name: '防线星级成长基金',
+    desc: '累计总星 ≥ 15★ 即可领取：💎 1,500 钻石 + 💰 15,000 金币',
+    badge: '成长返利',
+    costDia: 0,
+    reqStars: 15,
+    grant: () => {
+      save.credits += 1500;
+      save.gold += 15000;
+    }
+  }
+];
+
+function renderPacks(): void {
+  const list = $('packs-grid');
+  list.innerHTML = '';
+  const stars = getTotalStars();
+  for (const pk of COMMANDER_PACKS) {
+    const claimed = save.claimedPacks.includes(pk.id);
+    const reqStars = pk.reqStars || 0;
+    const starOk = stars >= reqStars;
+    const canAfford = save.credits >= pk.costDia;
+    const disabled = claimed || !starOk || !canAfford;
+    const btnText = claimed
+      ? '✅ 已领取'
+      : !starOk
+        ? `需总星 ${stars}/${reqStars}★`
+        : pk.costDia === 0
+          ? '免费领取'
+          : `兑换 💎${pk.costDia}`;
+    const row = document.createElement('div');
+    row.className = `pass-row ${!disabled ? 'ready' : ''}`;
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+        <div class="pass-tier-badge" style="border-color:#ffd43b;font-size:20px;flex-shrink:0;">${pk.icon}</div>
+        <div style="min-width:0;">
+          <div style="font-size:12px;font-weight:900;">${pk.name} <span class="gold" style="font-size:10px;">[${pk.badge}]</span></div>
+          <div class="muted-xs">${pk.desc}</div>
+        </div>
+      </div>
+      <button class="btn-mini ${!disabled ? 'gold-btn' : 'ghost-tool'}" ${disabled ? 'disabled' : ''}>${btnText}</button>
+    `;
+    row.querySelector('button')!.addEventListener('click', () => {
+      if (disabled) return;
+      if (pk.costDia > 0) save.credits -= pk.costDia;
+      save.claimedPacks.push(pk.id);
+      pk.grant();
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderPacks();
+      updateTopBarAndDots();
+      showToast(`🎁 成功领取【${pk.name}】！`);
+    });
+    list.appendChild(row);
+  }
+}
+
 function renderGems(): void {
   $('subtab-gem-bag').classList.toggle('active', activeGemSubtab === 'bag');
   $('subtab-market').classList.toggle('active', activeGemSubtab === 'market');
+  $('subtab-packs').classList.toggle('active', activeGemSubtab === 'packs');
   $('panel-gem-bag').classList.toggle('hidden', activeGemSubtab !== 'bag');
   $('panel-market').classList.toggle('hidden', activeGemSubtab !== 'market');
+  $('panel-packs').classList.toggle('hidden', activeGemSubtab !== 'packs');
   if (activeGemSubtab === 'market') {
     renderMarket();
+    return;
+  }
+  if (activeGemSubtab === 'packs') {
+    renderPacks();
     return;
   }
 
@@ -1050,7 +1180,7 @@ function renderGems(): void {
       const m = GEM_STAT_META[g.stat];
       bonusParts.push(`${m.icon}${m.short}${m.fmt(g.value)}`);
       slot.className = `gem-slot-box filled rarity-${g.rarity}`;
-      slot.innerHTML = `<span style="font-size:17px">${m.icon}</span><strong class="gold">${m.fmt(g.value)}</strong><span style="font-size:9px;opacity:0.9">${m.short}</span>`;
+      slot.innerHTML = `${renderGemCrystalSvg(g.stat)}<strong class="gold">${m.fmt(g.value)}</strong><span style="font-size:10px;opacity:0.95;font-weight:800;">${m.short}${g.stars ? ` ★${g.stars}` : ''}</span>`;
       slot.addEventListener('click', () => {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
         persistSave(save);
@@ -1231,11 +1361,11 @@ function renderGems(): void {
     const tile = document.createElement('button');
     tile.className = `gem-tile rarity-${g.rarity} ${equipped ? 'equipped' : ''} ${g.uid === selectedGemUid ? 'selected' : ''}`;
     tile.innerHTML = `
-      ${locked ? '<span class="gem-tile-lock">🔒</span>' : ''}
+      ${g.stars ? `<span class="gem-star-pill">★${g.stars}</span>` : locked ? '<span class="gem-tile-lock">🔒</span>' : ''}
       ${equipped ? '<span class="gem-tile-badge">已装</span>' : ''}
-      <span class="gem-tile-icon">${m.icon}</span>
+      <span class="gem-tile-icon">${renderGemCrystalSvg(g.stat)}</span>
       <span class="gem-tile-val">${m.fmt(g.value)}</span>
-      <span class="gem-tile-name">${g.stars ? '★'.repeat(g.stars) : m.short}</span>
+      <span class="gem-tile-name">${m.short}</span>
     `;
     tile.addEventListener('click', () => {
       selectedGemUid = selectedGemUid === g.uid ? null : g.uid;
@@ -1437,7 +1567,9 @@ function renderGuide(): void {
     { icon: '🌪️🔥', name: '烈焰风暴', req: '旋风加农 + 温压燃烧弹', fx: '龙卷风进化为炽热火龙卷，绞杀伤害 +45% 并群体灼烧' },
     { icon: '☄️❄️', name: '极寒射线', req: '高能射线 + 干冰急冻弹', fx: '高能激光升级为冰霜射线，瞬间冰冻沿途全部僵尸 1.4 秒' },
     { icon: '🪃🔥', name: '烈焰电锯', req: '回旋锯刃 + 温压燃烧弹', fx: '合金锯刃进化为火焰锯轮，点燃沿途全员且伤害 +45%' },
-    { icon: '🌌⚡', name: '虚空雷暴', req: '黑洞奇点 + 电磁雷击', fx: '黑洞坍缩瞬间向周围 5 名僵尸轰出连锁暗紫天雷' }
+    { icon: '🌌⚡', name: '虚空雷暴', req: '黑洞奇点 + 电磁雷击', fx: '黑洞坍缩瞬间向周围 5 名僵尸轰出连锁暗紫天雷' },
+    { icon: '☄️🌌', name: '灭世陨星', req: '天火陨石雨 + 黑洞奇点', fx: '陨石砸落产生引力坍缩聚怪，并额外造成 +35% 范围爆发' },
+    { icon: '⚡❄️', name: '极光瞬刃', req: '链式光刃 + 干冰急冻弹', fx: '弹射光刃每次斩击冰冻目标 1.2 秒并触发 +40% 碎冰增伤' }
   ];
   const zombies = [
     { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
@@ -1473,7 +1605,7 @@ function renderGuide(): void {
         <div class="muted-xs">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
       </div>`;
     }).join('') +
-    `<div class="modal-tag" style="margin-top:6px;">⚡ 9 大核心羁绊配方</div>` +
+    `<div class="modal-tag" style="margin-top:6px;">⚡ 11 大核心羁绊配方</div>` +
     synergies
       .map(
         (s) => `
@@ -1612,6 +1744,42 @@ $('btn-forge-best').addEventListener('click', () => {
     renderShop();
     updateTopBarAndDots();
   }
+});
+
+$('btn-mastery-best').addEventListener('click', () => {
+  let upgraded = 0;
+  for (let guard = 0; guard < 80; guard++) {
+    let pickId: string | null = null;
+    let lowestLv = Infinity;
+    for (const sk of SKILL_MASTERY_LIST) {
+      const lv = save.skillMastery[sk.id] || 0;
+      if (lv >= SKILL_MASTERY_MAX) continue;
+      if (lv < lowestLv && save.gold >= getSkillMasteryCost(lv)) {
+        lowestLv = lv;
+        pickId = sk.id;
+      }
+    }
+    if (!pickId) break;
+    const cur = save.skillMastery[pickId] || 0;
+    save.gold -= getSkillMasteryCost(cur);
+    save.skillMastery[pickId] = cur + 1;
+    upgraded++;
+  }
+  if (upgraded > 0) {
+    save.dailyQuests.upgrades = (save.dailyQuests.upgrades || 0) + upgraded;
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playOverdrive();
+    renderShop();
+    updateTopBarAndDots();
+    showToast(`🌟 已一键平衡专精升级 ${upgraded} 级！`);
+  }
+});
+
+$('subtab-packs').addEventListener('click', () => {
+  activeGemSubtab = 'packs';
+  renderGems();
 });
 
 $('btn-auto-equip-gems').addEventListener('click', () => {

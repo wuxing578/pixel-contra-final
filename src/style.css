@@ -1875,7 +1875,10 @@ body {
 }
 
 .btn-mini:disabled {
-  opacity: 0.45;
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+  opacity: 0.72;
   cursor: not-allowed;
 }
 
@@ -1927,6 +1930,27 @@ body {
 
 .sky-tool {
   background: linear-gradient(180deg, #0ea5e9, #0369a1);
+  color: #ffffff;
+}
+
+.gem-star-pill {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid #ffd43b;
+  color: #ffd43b;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 0 4px;
+  border-radius: 6px;
+  line-height: 14px;
+}
+
+.gem-crystal-svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
 }
 
 .ghost-tool {
