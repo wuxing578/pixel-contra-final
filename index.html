@@ -125,17 +125,23 @@
               </div>
             </div>
 
-            <div class="mode-strip">
-              <button id="mode-campaign" class="mode-pill active">🎯 闯关模式</button>
-              <button id="mode-endless" class="mode-pill">♾️ 无尽模式</button>
-              <button id="mode-daily" class="mode-pill">🔥 每日挑战</button>
+            <div class="mode-strip" style="grid-template-columns:repeat(4,1fr);">
+              <button id="mode-campaign" class="mode-pill active" style="font-size:11px;">🎯 闯关</button>
+              <button id="mode-endless" class="mode-pill" style="font-size:11px;">♾️ 无尽</button>
+              <button id="mode-daily" class="mode-pill" style="font-size:11px;">🔥 每日</button>
+              <button id="mode-bossrush" class="mode-pill" style="font-size:11px;">👹 讨伐</button>
             </div>
             <div id="daily-mod-banner" class="daily-mod-card hidden"></div>
 
             <div class="section-card">
-              <div class="section-head">
+              <div class="section-head" style="margin-bottom:5px;">
                 <span>选择防守关卡</span>
                 <span id="stage-unlock-hint" class="gold"></span>
+              </div>
+              <div id="diff-strip" class="gem-filter-bar" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px;">
+                <button id="diff-normal" class="gf-pill active">🟢 普通 1x</button>
+                <button id="diff-hard" class="gf-pill">🟠 困难 2.3x</button>
+                <button id="diff-nightmare" class="gf-pill">🔴 噩梦 4.8x</button>
               </div>
               <div id="stage-selector" class="selector-row stage-5-grid"></div>
             </div>
@@ -205,12 +211,13 @@
             <div id="gems-grid" class="gem-grid-4"></div>
           </section>
 
-          <!-- TAB 3: BASE (6-SLOT GEAR + SKILL MASTERY + BASE TECH) -->
+          <!-- TAB 3: BASE (6-SLOT GEAR + SKILL MASTERY + TALENTS + BASE TECH) -->
           <section id="view-base" class="app-view hidden">
-            <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);">
-              <button id="subtab-gear" class="mode-pill active">⚙️ 战术装备</button>
-              <button id="subtab-mastery" class="mode-pill">🌟 技能专精</button>
-              <button id="subtab-tech" class="mode-pill">🔬 基地科技</button>
+            <div class="mode-strip" style="grid-template-columns:repeat(4,1fr);">
+              <button id="subtab-gear" class="mode-pill active" style="font-size:11px;">⚙️ 装备</button>
+              <button id="subtab-mastery" class="mode-pill" style="font-size:11px;">🌟 专精</button>
+              <button id="subtab-talents" class="mode-pill" style="font-size:11px;">🧬 天赋</button>
+              <button id="subtab-tech" class="mode-pill" style="font-size:11px;">🔬 科技</button>
             </div>
 
             <div id="panel-gear">
@@ -232,6 +239,17 @@
                 </div>
               </div>
               <div id="mastery-grid" class="tech-grid-2"></div>
+            </div>
+
+            <div id="panel-talents" class="hidden">
+              <div class="section-card base-banner" style="margin-bottom:8px;">
+                <div>
+                  <div class="brand-kicker">TALENT TREE // 闯关拿星得天赋点 (1★ = 1点)</div>
+                  <strong style="font-size:14px;">剩余天赋点：<span id="talent-pts-left" class="gold">0</span></strong>
+                </div>
+                <button id="btn-reset-talents" class="btn-mini ghost-tool">🔄 免费洗点</button>
+              </div>
+              <div id="talents-grid" class="tech-grid-2"></div>
             </div>
 
             <div id="panel-tech" class="hidden">
@@ -260,13 +278,18 @@
               ✨ 一键领取全部可领战令 & 悬赏
             </button>
 
-            <div class="mode-strip">
-              <button id="subtab-pass" class="mode-pill active">🎖️ 赛季战令</button>
-              <button id="subtab-bounty" class="mode-pill">📋 悬赏成就</button>
-              <button id="subtab-guide" class="mode-pill">🏺 遗物图鉴</button>
+            <div class="mode-strip" style="grid-template-columns:repeat(4,1fr);">
+              <button id="subtab-dailyq" class="mode-pill active" style="font-size:11px;">📆 日常</button>
+              <button id="subtab-pass" class="mode-pill" style="font-size:11px;">🎖️ 战令</button>
+              <button id="subtab-bounty" class="mode-pill" style="font-size:11px;">📋 成就</button>
+              <button id="subtab-guide" class="mode-pill" style="font-size:11px;">🏺 图鉴</button>
             </div>
 
-            <div id="panel-pass">
+            <div id="panel-dailyq">
+              <div id="dailyq-list" class="compact-list"></div>
+            </div>
+
+            <div id="panel-pass" class="hidden">
               <div class="section-card">
                 <div class="section-head">
                   <span>🎖️ S1 防线先锋战令</span>
@@ -319,8 +342,8 @@
           <div class="modal-tag">WARDROBE // 英雄涂装 & 协同宠物</div>
           <h2 class="modal-title" style="margin-bottom:10px;">🎭 皮肤与战斗宠物</h2>
           <div class="mode-strip" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
-            <button id="wd-tab-skins" class="mode-pill active">🎭 英雄皮肤 (5)</button>
-            <button id="wd-tab-pets" class="mode-pill">🐾 战斗宠物 (4)</button>
+            <button id="wd-tab-skins" class="mode-pill active">🎭 英雄皮肤 (7)</button>
+            <button id="wd-tab-pets" class="mode-pill">🐾 战斗宠物 (6)</button>
           </div>
           <div id="wardrobe-list" class="compact-list" style="margin-top:0;margin-bottom:12px;"></div>
           <button id="btn-wardrobe-close" class="btn-ghost" style="width:100%;">返回大厅</button>

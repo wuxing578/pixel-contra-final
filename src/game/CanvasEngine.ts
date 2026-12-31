@@ -1,5 +1,7 @@
 import {
+  DIFFICULTIES,
   getGearSetTier,
+  getStageClearKey,
   getTodayDailyModifier,
   HEROES,
   HERO_SKINS,
@@ -56,6 +58,8 @@ interface Zombie {
   y: number;
   hp: number;
   maxHp: number;
+  shieldHp?: number;
+  shieldMaxHp?: number;
   speed: number;
   radius: number;
   size: number;
@@ -184,6 +188,7 @@ export interface EngineCallbacks {
     victory: boolean;
     stars: number;
     firstClearBonus: number;
+    bossRushDamage?: number;
   }) => void;
 }
 
@@ -274,6 +279,8 @@ export class CanvasEngine {
   private endlessBonusMult = 1;
   private runBuffDmgMult = 1;
   private frenzyTimer = 0;
+  private regenAccum = 0;
+  private bossRushTotalDmg = 0;
   private weatherEvent: 'none' | 'storm' | 'goldrush' | 'blizzard' | 'bloodfrenzy' = 'none';
   private weatherTimer = 0;
   private weatherTick = 0;
@@ -439,8 +446,10 @@ export class CanvasEngine {
 
   public tryEmpShield(): void {
     if (this.state !== 'playing' || this.empShieldCd > 0) return;
+    const empLv = this.save.talents?.t_emp_fast || 0;
+    this.empShieldMaxCd = Math.max(10, 22 - empLv * 2);
     this.empShieldCd = this.empShieldMaxCd * this.getCooldownFactor();
-    this.wallInvulnTimer = 2.6;
+    this.wallInvulnTimer = 2.6 + empLv * 0.25;
     this.sound.playOverdrive();
     this.shake = Math.max(this.shake, 10);
     this.spawnRing(HERO_X, WALL_Y, '#38bdf8', 290, 0.5);
@@ -508,14 +517,21 @@ export class CanvasEngine {
 
     this.upgrades = { [hero.startSkill]: 1 };
 
-    // Daily Challenge start bonus skills!
-    if (this.save.selectedMode === 'daily') {
-      const dm = getTodayDailyModifier();
+    // Daily Challenge & Boss Rush start bonus skills!
+    if (this.save.selectedMode === 'daily' || this.save.selectedMode === 'bossrush') {
+      const count =
+        this.save.selectedMode === 'bossrush' ? 3 : getTodayDailyModifier().startBonusSkills;
       const skillPool = UPGRADE_POOL.filter((u) => u.category === 'skill' && u.id !== hero.startSkill);
-      for (let i = 0; i < dm.startBonusSkills && skillPool.length > 0; i++) {
+      for (let i = 0; i < count && skillPool.length > 0; i++) {
         const picked = skillPool.splice(Math.floor(Math.random() * skillPool.length), 1)[0];
         this.upgrades[picked.id] = 1;
       }
+    }
+    this.bossRushTotalDmg = 0;
+    this.regenAccum = 0;
+    if (this.save.selectedMode === 'bossrush') {
+      this.waveTimer = 60;
+      this.spawnWorldTitan();
     }
 
     this.fireTimer = 0;
@@ -542,11 +558,13 @@ export class CanvasEngine {
 
     this.state = 'playing';
     const modeLabel =
-      this.save.selectedMode === 'daily'
-        ? `每日挑战：${getTodayDailyModifier().name}`
-        : this.save.selectedMode === 'campaign'
-          ? '闯关(10波)'
-          : '无尽挑战';
+      this.save.selectedMode === 'bossrush'
+        ? '👹 尸王讨伐(60s极限冲伤)'
+        : this.save.selectedMode === 'daily'
+          ? `每日挑战：${getTodayDailyModifier().name}`
+          : this.save.selectedMode === 'campaign'
+            ? `闯关·${DIFFICULTIES[this.save.selectedDifficulty].name}(10波)`
+            : '无尽挑战';
     this.showBanner(`${stage.icon} ${stage.name} · ${modeLabel}`, 2.6);
     this.emitHud();
   }
@@ -670,6 +688,7 @@ export class CanvasEngine {
 
   private getDamageMultiplier(): number {
     const metaDmg = 1 + this.save.meta.gunDmg * 0.12;
+    const talentDmg = 1 + (this.save.talents?.t_overkill || 0) * 0.08;
     const gearDmg = 1 + (this.save.gear?.weapon || 0) * 0.06;
     const enchantDmg = 1 + (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
     const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
@@ -680,6 +699,7 @@ export class CanvasEngine {
     const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
     return (
       metaDmg *
+      talentDmg *
       gearDmg *
       enchantDmg *
       skinDmg *
@@ -696,9 +716,14 @@ export class CanvasEngine {
     const gemCd = this.getGemStatSum('cooldown') / 100;
     const bootsCd = Math.min(0.25, (this.save.gear?.boots || 0) * 0.015);
     const enchantCd = Math.min(0.25, this.getEnchantSum('thunder') / 100);
+    const talentCd = (this.save.talents?.t_overload || 0) * 0.03;
     const skinCd = this.getCurrentSkin().cdBonus;
+    const heroCd = this.save.selectedHero === 'void' ? 0.12 : 0;
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
-    return Math.max(0.3, (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd - enchantCd - skinCd) * dailyCd);
+    return Math.max(
+      0.26,
+      (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd - enchantCd - talentCd - skinCd - heroCd) * dailyCd
+    );
   }
 
   private showBanner(text: string, duration = 2.0): void {
@@ -740,6 +765,26 @@ export class CanvasEngine {
     if (this.heroRecoil > 0) this.heroRecoil = Math.max(0, this.heroRecoil - dt * 8);
     if (this.muzzleFlashTimer > 0) this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
     if (this.frenzyTimer > 0) this.frenzyTimer = Math.max(0, this.frenzyTimer - dt);
+
+    // Talent: Nano Wall Regen (+4 HP/s per level)
+    const regenLv = this.save.talents?.t_regen || 0;
+    if (regenLv > 0 && this.wallHp > 0 && this.wallHp < this.wallMaxHp) {
+      this.regenAccum += regenLv * 4 * dt;
+      if (this.regenAccum >= 1) {
+        const heal = Math.floor(this.regenAccum);
+        this.regenAccum -= heal;
+        this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
+      }
+    }
+
+    // Boss Rush 60s DPS Trial Countdown!
+    if (this.save.selectedMode === 'bossrush') {
+      this.waveTimer -= dt;
+      if (this.waveTimer <= 0) {
+        this.triggerBossRushFinish();
+        return;
+      }
+    }
 
     // Dynamic Battlefield Weather Events
     if (this.weatherTimer > 0) {
@@ -1398,9 +1443,18 @@ export class CanvasEngine {
     // Balanced exponential scaling past wave 10 so high waves are genuinely challenging!
     const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
     const dailyHp = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieHpMult : 1;
+    const diffHp =
+      this.save.selectedMode === 'campaign'
+        ? DIFFICULTIES[this.save.selectedDifficulty].hpMult
+        : 1;
     const dailySpd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieSpdMult : 1;
     const scale =
-      (1 + (this.wave - 1) * 0.34) * expScale * this.getCurrentStage().hpMult * dailyHp * (isElite ? 2.4 : 1);
+      (1 + (this.wave - 1) * 0.34) *
+      expScale *
+      this.getCurrentStage().hpMult *
+      diffHp *
+      dailyHp *
+      (isElite ? 2.4 : 1);
     const cfg: Record<
       Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>,
       { hp: number; spd: number; rad: number; size: number; dmg: number; xp: number; score: number; cred: number }
@@ -1413,13 +1467,17 @@ export class CanvasEngine {
     };
     const st = cfg[kind as Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>];
 
+    const baseHp = Math.round(st.hp * scale);
+    const shieldMax = isElite ? Math.round(baseHp * 0.38) : 0;
     this.zombies.push({
       id: this.nextId++,
       kind,
       x: ROAD_LEFT + 36 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 72),
       y: -30 - Math.random() * 40,
-      hp: Math.round(st.hp * scale),
-      maxHp: Math.round(st.hp * scale),
+      hp: baseHp,
+      maxHp: baseHp,
+      shieldHp: shieldMax,
+      shieldMaxHp: shieldMax,
       speed: st.spd * dailySpd * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
       radius: st.rad * (isElite ? 1.2 : 1),
       size: st.size * (isElite ? 1.25 : 1),
@@ -1438,6 +1496,62 @@ export class CanvasEngine {
     });
   }
 
+  private spawnWorldTitan(): void {
+    const titanHp = 99999999;
+    this.zombies.push({
+      id: this.nextId++,
+      kind: 'boss_tyrant',
+      x: HERO_X,
+      y: 190,
+      hp: titanHp,
+      maxHp: titanHp,
+      shieldHp: 25000,
+      shieldMaxHp: 25000,
+      speed: 5,
+      radius: 62,
+      size: 185,
+      wallDamage: 25,
+      xpValue: 0,
+      scoreValue: 50000,
+      creditValue: 0,
+      attackTimer: 2.2,
+      flashTimer: 0,
+      freezeTimer: 0,
+      burnTimer: 0,
+      burnDps: 0,
+      stunTimer: 0,
+      isBoss: true,
+      bossName: 'WORLD TITAN // 末日世界巨兽'
+    });
+    this.bossSummonTimer = 5.5;
+    this.sound.setIntensity(1);
+    this.sound.playBossWarning();
+  }
+
+  private triggerBossRushFinish(): void {
+    this.state = 'gameover';
+    this.sound.setIntensity(0);
+    this.sound.playOverdrive();
+    const dmg = Math.round(this.bossRushTotalDmg);
+    const stars = dmg >= 400000 ? 3 : dmg >= 150000 ? 2 : 1;
+    const rewardDia = Math.min(1200, 80 + Math.round(dmg / 900));
+    this.creditsEarned += rewardDia;
+    const isNewBest = dmg > (this.save.bestBossDamage || 0);
+    this.emitHud();
+    this.callbacks.onGameOver({
+      score: Math.max(this.score, dmg),
+      wave: this.wave,
+      kills: this.kills,
+      level: this.level,
+      creditsEarned: this.creditsEarned,
+      isNewBest,
+      victory: true,
+      stars,
+      firstClearBonus: 0,
+      bossRushDamage: dmg
+    });
+  }
+
   private spawnBoss(): void {
     const isCampaign = this.save.selectedMode === 'campaign';
     const isFinalBoss = isCampaign && this.wave === 10;
@@ -1451,9 +1565,15 @@ export class CanvasEngine {
           ? 'BUTCHER // 狂暴屠夫'
           : 'TYRANT // 暴君尸王';
     const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
+    const diffHp =
+      this.save.selectedMode === 'campaign'
+        ? DIFFICULTIES[this.save.selectedDifficulty].hpMult
+        : 1;
     const hp = Math.round(
-      2100 * Math.pow(1.75, tier - 1) * expScale * this.getCurrentStage().hpMult * (isFinalBoss ? 1.45 : 1)
+      2100 * Math.pow(1.75, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.45 : 1)
     );
+    const bossShield =
+      this.save.selectedDifficulty !== 'normal' || tier >= 2 ? Math.round(hp * 0.25) : 0;
 
     this.zombies.push({
       id: this.nextId++,
@@ -1462,6 +1582,8 @@ export class CanvasEngine {
       y: -60,
       hp,
       maxHp: hp,
+      shieldHp: bossShield,
+      shieldMaxHp: bossShield,
       speed: 38 + Math.min(28, tier * 4),
       radius: 58,
       size: isFinalBoss ? 190 : 175,
@@ -1966,12 +2088,17 @@ export class CanvasEngine {
       weatherCrit +
       dailyCrit;
     const isCrit = forceCrit || Math.random() < critChance;
-    const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1;
+    const heroCritDmg = this.save.selectedHero === 'void' ? 0.35 : 0;
+    const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1 + heroCritDmg;
     const coreBossBonus = (this.save.gear?.core || 0) * 0.08 + this.getEnchantSum('execute') / 100;
     const bossMult =
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
       ((z.isBoss || z.isElite) && this.hasRelic('kingslayer_crown') ? 1.25 : 1);
-    const freezeMult = z.freezeTimer > 0 && this.hasRelic('permafrost_core') ? 1.25 : 1;
+    const shatterBonus = (this.save.talents?.t_shatter || 0) * 0.12;
+    const freezeMult =
+      z.freezeTimer > 0
+        ? (this.hasRelic('permafrost_core') ? 1.25 : 1) + shatterBonus
+        : 1;
     const masteryMap: [string, string][] = [
       ['温压', 'skill_thermobaric'],
       ['干冰', 'skill_cryo'],
@@ -1993,13 +2120,62 @@ export class CanvasEngine {
         }
       }
     }
+    // Per-Boss unique elemental traits (resistance, never frustrating 100% immunity!)
+    let bossTraitMult = 1;
+    if (z.isBoss && z.bossName) {
+      const isFire = sourceLabel.includes('温压') || sourceLabel.includes('烈焰');
+      const isElec = sourceLabel.includes('电磁') || sourceLabel.includes('射线') || sourceLabel.includes('离子');
+      if (z.bossName.includes('TYRANT') && isFire) bossTraitMult = 0.65;
+      else if (z.bossName.includes('BUTCHER') && isElec) bossTraitMult = 1.25;
+    }
     const finalDmg = Math.max(
       1,
-      Math.round(rawDmg * bossMult * freezeMult * masteryMult * (isCrit ? critMult : 1))
+      Math.round(rawDmg * bossMult * bossTraitMult * freezeMult * masteryMult * (isCrit ? critMult : 1))
     );
 
-    this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp, finalDmg);
-    z.hp -= finalDmg;
+    this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp + (z.shieldHp || 0), finalDmg);
+    if (this.save.selectedMode === 'bossrush' && z.isBoss) {
+      this.bossRushTotalDmg += finalDmg;
+      this.score += Math.round(finalDmg * 0.5);
+    }
+
+    // Hero signature primary ammo effects!
+    if (sourceLabel === '🔫 主枪射击') {
+      const heroId = this.save.selectedHero;
+      if (heroId === 'frost') {
+        z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.12 : 0.35);
+      } else if (heroId === 'pyro') {
+        z.burnTimer = Math.max(z.burnTimer, 1.8);
+        z.burnDps = Math.max(z.burnDps, 14 * this.getDamageMultiplier());
+      }
+    }
+
+    // Energy Shield absorption (Lightning / Laser / Cryo deal 1.75x shield-break damage!)
+    if (z.shieldHp && z.shieldHp > 0) {
+      const isBreaker =
+        sourceLabel.includes('电磁') ||
+        sourceLabel.includes('射线') ||
+        sourceLabel.includes('干冰') ||
+        sourceLabel.includes('离子');
+      const shieldDmg = Math.round(finalDmg * (isBreaker ? 1.75 : 1));
+      z.shieldHp -= shieldDmg;
+      if (z.shieldHp <= 0) {
+        z.shieldHp = 0;
+        z.stunTimer = Math.max(z.stunTimer, z.isBoss ? 0.8 : 1.5);
+        this.spawnRing(z.x, z.y, '#38bdf8', 75, 0.35);
+        this.spawnDamageText(z.x, z.y - z.size * 0.45, '💥 破盾!', '#38bdf8', true);
+        this.sound.playLightning();
+      }
+    } else {
+      z.hp -= finalDmg;
+    }
+
+    // Talent: Lethal Execution on low-HP non-boss zombies!
+    const execLv = this.save.talents?.t_execute || 0;
+    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= (6 + execLv * 3) / 100) {
+      z.hp = 0;
+      this.spawnDamageText(z.x, z.y - z.size * 0.4, '💀 斩杀!', '#ff2e4c', true);
+    }
     z.flashTimer = 0.08;
     this.sound.playHit(isCrit);
 
@@ -2160,8 +2336,10 @@ export class CanvasEngine {
     const hpRatio = this.wallHp / this.wallMaxHp;
     const stars = hpRatio >= 0.95 ? 3 : hpRatio >= 0.55 ? 2 : 1;
     const stage = this.getCurrentStage();
-    const isFirstClear = !this.save.clearedStages[stage.id];
-    const firstClearBonus = isFirstClear ? stage.firstClearReward : 0;
+    const clearKey = getStageClearKey(stage.id, this.save.selectedDifficulty);
+    const isFirstClear = !this.save.clearedStages[clearKey];
+    const diffReward = DIFFICULTIES[this.save.selectedDifficulty].rewardMult;
+    const firstClearBonus = isFirstClear ? Math.round(stage.firstClearReward * diffReward) : 0;
     const totalCredits = this.creditsEarned + firstClearBonus;
     const isNewBest = this.score > this.save.bestScore;
 
@@ -2446,6 +2624,27 @@ export class CanvasEngine {
       g.addColorStop(1, 'rgba(22, 6, 12, 0.52)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+    } else if (stage.id === 'frostland') {
+      const g = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+      g.addColorStop(0, 'rgba(14, 116, 185, 0.4)');
+      g.addColorStop(0.5, 'rgba(125, 211, 252, 0.18)');
+      g.addColorStop(1, 'rgba(12, 42, 74, 0.42)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+    } else if (stage.id === 'cybercity') {
+      const g = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+      g.addColorStop(0, 'rgba(139, 92, 246, 0.42)');
+      g.addColorStop(0.5, 'rgba(236, 72, 153, 0.22)');
+      g.addColorStop(1, 'rgba(15, 10, 42, 0.5)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+    } else if (stage.id === 'voidrift') {
+      const g = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+      g.addColorStop(0, 'rgba(46, 16, 101, 0.58)');
+      g.addColorStop(0.5, 'rgba(88, 28, 135, 0.36)');
+      g.addColorStop(1, 'rgba(9, 5, 22, 0.62)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
     }
 
     // Procedural Stage-Specific Ambient Atmosphere Motes (Zero-GC deterministic particles)
@@ -2469,6 +2668,36 @@ export class CanvasEngine {
         ctx.beginPath();
         ctx.arc(mx, my, r, 0, Math.PI * 2);
         ctx.fill();
+      }
+      // Stage-specific Battlefield Landmarks!
+      if (stage.id === 'bloodmoon') {
+        const mg = ctx.createRadialGradient(STAGE_W * 0.78, 120, 8, STAGE_W * 0.78, 120, 68);
+        mg.addColorStop(0, 'rgba(255, 70, 95, 0.55)');
+        mg.addColorStop(0.5, 'rgba(190, 18, 60, 0.25)');
+        mg.addColorStop(1, 'rgba(190, 18, 60, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(STAGE_W * 0.78, 120, 68, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (stage.id === 'toxic') {
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.22)';
+        for (const [px, py, rx] of [[42, 280, 26], [STAGE_W - 40, 480, 30], [45, 630, 22]]) {
+          ctx.beginPath();
+          ctx.ellipse(px, py, rx, rx * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (stage.id === 'apocalypse') {
+        const glow = 0.22 + 0.14 * Math.sin(this.elapsed * 3.5);
+        ctx.strokeStyle = `rgba(255, 90, 20, ${glow})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(90, 240);
+        ctx.lineTo(175, 295);
+        ctx.lineTo(150, 370);
+        ctx.moveTo(430, 420);
+        ctx.lineTo(355, 485);
+        ctx.lineTo(395, 560);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -2811,6 +3040,10 @@ export class CanvasEngine {
       ctx.fillRect(-bw / 2 - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = z.isBoss ? '#ffd43b' : '#ff3b5c';
       ctx.fillRect(-bw / 2, by, bw * Math.max(0, z.hp / z.maxHp), bh);
+      if (z.shieldHp && z.shieldMaxHp && z.shieldHp > 0) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-bw / 2, by - 4, bw * Math.max(0, z.shieldHp / z.shieldMaxHp), 3);
+      }
     }
 
     // Orbital Ion Pillars from Sky!
@@ -2967,6 +3200,20 @@ export class CanvasEngine {
       this.spawnFrostBurst(target.x, target.y, 68);
       target.freezeTimer = Math.max(target.freezeTimer, target.isBoss ? 0.7 : 1.8);
       this.damageZombie(target, dmg * 1.15, true, '#bae6fd', `🐾 ${pet.name}`);
+    } else if (pet.id === 'pet_titanbot') {
+      this.spawnExplosionVfx(target.x, target.y, 88, '#f59e0b');
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        if (Math.hypot(z.x - target.x, z.y - target.y) <= 88 + z.radius) {
+          this.damageZombie(z, dmg * 1.2, false, '#ffd43b', `🐾 ${pet.name}`);
+        }
+      }
+    } else if (pet.id === 'pet_celestial') {
+      const targets = sorted.slice(0, 3);
+      for (const t of targets) {
+        this.spawnLightningBolt(petX, petY, t.x, t.y, '#fb7185');
+        this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🐾 ${pet.name}`);
+      }
     } else {
       const targets = sorted.slice(0, 2);
       for (const t of targets) {

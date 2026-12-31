@@ -1,4 +1,15 @@
-import type { GearSlotId, LeaderboardEntry, MetaUpgradeId, SaveData } from './types';
+import type { DailyQuestState, DifficultyId, GearSlotId, LeaderboardEntry, MetaUpgradeId, SaveData } from './types';
+
+function createFreshDailyQuests(): DailyQuestState {
+  return {
+    date: new Date().toISOString().slice(0, 10),
+    kills: 0,
+    runs: 0,
+    upgrades: 0,
+    draws: 0,
+    claimed: []
+  };
+}
 
 const STORAGE_KEY = 'bangbang_zombie_3d_save_v2';
 
@@ -42,10 +53,14 @@ export function createDefaultSave(): SaveData {
     bestWave: 1,
     totalKills: 0,
     selectedMode: 'campaign',
+    selectedDifficulty: 'normal',
     selectedHero: 'vanguard',
     selectedStage: 'highway',
     unlockedHeroes: ['vanguard'],
     clearedStages: {},
+    talents: {},
+    dailyQuests: createFreshDailyQuests(),
+    bestBossDamage: 0,
     gems: [
       {
         uid: 'gem_starter_1',
@@ -126,13 +141,36 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
     totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
     selectedMode:
-      parsed.selectedMode === 'endless' || parsed.selectedMode === 'daily'
+      parsed.selectedMode === 'endless' ||
+      parsed.selectedMode === 'daily' ||
+      parsed.selectedMode === 'bossrush'
         ? parsed.selectedMode
         : 'campaign',
+    selectedDifficulty:
+      parsed.selectedDifficulty === 'hard' || parsed.selectedDifficulty === 'nightmare'
+        ? (parsed.selectedDifficulty as DifficultyId)
+        : 'normal',
     selectedHero: parsed.selectedHero || 'vanguard',
     selectedStage: parsed.selectedStage || 'highway',
     unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length > 0 ? parsed.unlockedHeroes : ['vanguard'],
     clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
+    talents: parsed.talents && typeof parsed.talents === 'object' ? { ...parsed.talents } : {},
+    dailyQuests: (() => {
+      const today = new Date().toISOString().slice(0, 10);
+      const dq = parsed.dailyQuests;
+      if (dq && dq.date === today) {
+        return {
+          date: today,
+          kills: Number(dq.kills) || 0,
+          runs: Number(dq.runs) || 0,
+          upgrades: Number(dq.upgrades) || 0,
+          draws: Number(dq.draws) || 0,
+          claimed: Array.isArray(dq.claimed) ? dq.claimed : []
+        };
+      }
+      return createFreshDailyQuests();
+    })(),
+    bestBossDamage: typeof parsed.bestBossDamage === 'number' ? parsed.bestBossDamage : 0,
     gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
     equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
     lockedGemIds: Array.isArray(parsed.lockedGemIds) ? parsed.lockedGemIds : [],
@@ -180,6 +218,12 @@ export function recordRunResult(
   data.credits += creditsEarned;
   data.totalKills += kills;
   data.passXp += Math.round(wave * 28 + kills * 0.15);
+  const today = new Date().toISOString().slice(0, 10);
+  if (!data.dailyQuests || data.dailyQuests.date !== today) {
+    data.dailyQuests = createFreshDailyQuests();
+  }
+  data.dailyQuests.kills += kills;
+  data.dailyQuests.runs += 1;
   if (score > data.bestScore) data.bestScore = score;
   if (wave > data.bestWave) data.bestWave = wave;
 

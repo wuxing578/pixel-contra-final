@@ -2,6 +2,7 @@ import type {
   BattlePassTier,
   BountyDef,
   DailyModifier,
+  DifficultyId,
   EnchantKind,
   GearDef,
   GearEnchant,
@@ -15,6 +16,7 @@ import type {
   PetDef,
   RelicDef,
   StageDef,
+  TalentDef,
   UpgradeDef,
   UpgradeRarity
 } from './types';
@@ -61,6 +63,18 @@ export const HEROES: HeroDef[] = [
     ringColor: 0x7dd3fc,
     unlockCost: 1200,
     unlockStageIndex: 2
+  },
+  {
+    id: 'void',
+    name: '虚空游侠',
+    title: '激光统帅',
+    icon: '🌌',
+    startSkill: 'skill_beam',
+    passiveDesc: '开局自带【高能射线 Lv.1】，全技能冷却 -12%，暴击伤害 +35%',
+    tintHex: 0xe9d5ff,
+    ringColor: 0xc084fc,
+    unlockCost: 2000,
+    unlockStageIndex: 4
   }
 ];
 
@@ -139,6 +153,51 @@ export const STAGES: StageDef[] = [
     spawnRateMult: 1.6,
     creditMult: 3.2,
     firstClearReward: 1800
+  },
+  {
+    id: 'frostland',
+    index: 6,
+    name: '6·极地冰原',
+    subtitle: '难度 15x',
+    icon: '🏔️',
+    skyColor: 0x0c243c,
+    fogColor: 0x1d4e78,
+    groundColor: 0x0f2a42,
+    roadTint: 0xe0f2fe,
+    hpMult: 15,
+    spawnRateMult: 1.7,
+    creditMult: 4.0,
+    firstClearReward: 2600
+  },
+  {
+    id: 'cybercity',
+    index: 7,
+    name: '7·霓虹废都',
+    subtitle: '难度 24x',
+    icon: '🌃',
+    skyColor: 0x1f0c3a,
+    fogColor: 0x3b126b,
+    groundColor: 0x15082b,
+    roadTint: 0xf5d0fe,
+    hpMult: 24,
+    spawnRateMult: 1.8,
+    creditMult: 5.0,
+    firstClearReward: 3600
+  },
+  {
+    id: 'voidrift',
+    index: 8,
+    name: '8·虚空裂隙',
+    subtitle: '难度 38x',
+    icon: '🌌',
+    skyColor: 0x090514,
+    fogColor: 0x1e0b36,
+    groundColor: 0x06030d,
+    roadTint: 0xddd6fe,
+    hpMult: 38,
+    spawnRateMult: 1.9,
+    creditMult: 6.5,
+    firstClearReward: 5000
   }
 ];
 
@@ -347,6 +406,34 @@ export const HERO_SKINS: HeroSkinDef[] = [
     critBonus: 0.05,
     cdBonus: 0.06,
     wallBonus: 300
+  },
+  {
+    id: 'frost_queen',
+    name: '极地冰皇',
+    icon: '❄️',
+    cost: 800,
+    bonusDesc: '暴击率 +10% · 冷却 -8% · 极寒晶蓝光环',
+    cssFilter: 'hue-rotate(185deg) saturate(1.8) brightness(1.18)',
+    haloColor: '#7dd3fc',
+    bulletColor: '#bae6fd',
+    dmgBonus: 0.06,
+    critBonus: 0.1,
+    cdBonus: 0.08,
+    wallBonus: 120
+  },
+  {
+    id: 'emerald_viper',
+    name: '剧毒幽灵',
+    icon: '☣️',
+    cost: 750,
+    bonusDesc: '全伤 +14% · 防线 +180 · 荧光翡翠光环',
+    cssFilter: 'hue-rotate(285deg) saturate(2.3) brightness(1.1)',
+    haloColor: '#4ade80',
+    bulletColor: '#86efac',
+    dmgBonus: 0.14,
+    critBonus: 0.04,
+    cdBonus: 0.04,
+    wallBonus: 180
   }
 ];
 
@@ -394,6 +481,28 @@ export const PETS: PetDef[] = [
     bonusDesc: '全伤 +16% · 暴击 +4%',
     dmgBonus: 0.16,
     critBonus: 0.04
+  },
+  {
+    id: 'pet_titanbot',
+    name: '泰坦炮塔机',
+    icon: '🤖',
+    cost: 1100,
+    color: '#f59e0b',
+    skillDesc: '每 2.3 秒轰射高爆炮弹范围重击尸潮',
+    bonusDesc: '全伤 +12% · 防线更坚固',
+    dmgBonus: 0.12,
+    critBonus: 0.03
+  },
+  {
+    id: 'pet_celestial',
+    name: '九尾星狐',
+    icon: '🦊',
+    cost: 1800,
+    color: '#fb7185',
+    skillDesc: '每 1.9 秒释放 3 道星辰雷电精准锁敌',
+    bonusDesc: '全伤 +22% · 暴击 +8%',
+    dmgBonus: 0.22,
+    critBonus: 0.08
   }
 ];
 
@@ -402,6 +511,113 @@ export const PET_MAX_LEVEL = 10;
 export function getPetUpgradeCost(lv: number): number {
   return 260 + lv * 240;
 }
+
+export const DIFFICULTIES: Record<
+  DifficultyId,
+  { id: DifficultyId; name: string; hpMult: number; rewardMult: number; badge: string }
+> = {
+  normal: { id: 'normal', name: '普通', hpMult: 1.0, rewardMult: 1.0, badge: '1.0x' },
+  hard: { id: 'hard', name: '困难', hpMult: 2.3, rewardMult: 1.8, badge: '2.3x' },
+  nightmare: { id: 'nightmare', name: '噩梦', hpMult: 4.8, rewardMult: 3.0, badge: '4.8x' }
+};
+
+export function getStageClearKey(stageId: string, diff: DifficultyId): string {
+  return diff === 'normal' ? stageId : `${stageId}_${diff}`;
+}
+
+export const TALENTS: TalentDef[] = [
+  {
+    id: 't_execute',
+    branch: 'offense',
+    name: '致命斩杀',
+    icon: '💀',
+    maxLevel: 5,
+    desc: (lv) => `普通/精英僵尸血量低于 ${6 + lv * 3}% 时直接一击斩杀`
+  },
+  {
+    id: 't_overkill',
+    branch: 'offense',
+    name: '毁灭增幅',
+    icon: '⚔️',
+    maxLevel: 5,
+    desc: (lv) => `全武器与技能基础伤害永久 +${lv * 8}%`
+  },
+  {
+    id: 't_shatter',
+    branch: 'control',
+    name: '碎冰裂解',
+    icon: '❄️',
+    maxLevel: 5,
+    desc: (lv) => `对被冰冻僵尸造成的伤害额外 +${lv * 12}%`
+  },
+  {
+    id: 't_overload',
+    branch: 'control',
+    name: '元素超载',
+    icon: '⚡',
+    maxLevel: 5,
+    desc: (lv) => `全技能冷却时间额外缩短 -${lv * 3}%`
+  },
+  {
+    id: 't_regen',
+    branch: 'fortress',
+    name: '纳米自愈',
+    icon: '💚',
+    maxLevel: 5,
+    desc: (lv) => `防线每秒自动回复 +${lv * 4} 点血量`
+  },
+  {
+    id: 't_emp_fast',
+    branch: 'fortress',
+    name: '护盾超频',
+    icon: '🛡️',
+    maxLevel: 5,
+    desc: (lv) => `EMP 城墙护盾冷却缩短 -${lv * 2} 秒，无敌延长 +${(lv * 0.25).toFixed(2)} 秒`
+  }
+];
+
+export const DAILY_QUEST_DEFS = [
+  {
+    id: 'dq_kills',
+    title: '每日清剿',
+    desc: '今日累计击杀 300 只僵尸',
+    target: 300,
+    field: 'kills' as const,
+    diamonds: 80,
+    gold: 300,
+    passXp: 120
+  },
+  {
+    id: 'dq_runs',
+    title: '防线出击',
+    desc: '今日完成 2 局战斗',
+    target: 2,
+    field: 'runs' as const,
+    diamonds: 60,
+    gold: 600,
+    passXp: 120
+  },
+  {
+    id: 'dq_upgrades',
+    title: '军备强化',
+    desc: '今日锻造 / 附魔 / 升级 2 次',
+    target: 2,
+    field: 'upgrades' as const,
+    diamonds: 60,
+    gold: 400,
+    passXp: 100
+  },
+  {
+    id: 'dq_draws',
+    title: '补给探索',
+    desc: '今日抽宝石或熔炼 1 次',
+    target: 1,
+    field: 'draws' as const,
+    diamonds: 70,
+    gold: 500,
+    passXp: 100
+  }
+];
 
 export const GEM_DRAW_COST = 50;
 export const GEM_DRAW10_COST = 450;

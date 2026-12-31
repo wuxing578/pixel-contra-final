@@ -3,6 +3,8 @@ import {
   BOUNTIES,
   createGemByRarity,
   createGemByStatAndRarity,
+  DAILY_QUEST_DEFS,
+  DIFFICULTIES,
   GACHA_PITY_MAX,
   GEAR_ENCHANT_COST,
   GEAR_MAX_LEVEL,
@@ -15,6 +17,7 @@ import {
   getMetaUpgradeCost,
   getPetUpgradeCost,
   getSkillMasteryCost,
+  getStageClearKey,
   getTodayDailyModifier,
   HEROES,
   HERO_SKINS,
@@ -27,12 +30,13 @@ import {
   rollRandomGem,
   SKILL_MASTERY_LIST,
   SKILL_MASTERY_MAX,
-  STAGES
+  STAGES,
+  TALENTS
 } from './constants';
 import { SoundEngine } from './audio/SoundEngine';
 import { CanvasEngine } from './game/CanvasEngine';
 import { loadSave, persistSave, recordRunResult, sanitizeSave } from './storage';
-import type { GemItem, GemStatType, HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
+import type { DifficultyId, GemItem, GemStatType, HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -55,8 +59,8 @@ const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
-let activeBaseSubtab: 'gear' | 'mastery' | 'tech' = 'gear';
-let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
+let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
+let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
 let activeWardrobeTab: 'skins' | 'pets' = 'skins';
@@ -100,13 +104,18 @@ const engine = new CanvasEngine(canvas, sound, save, {
   onLevelUpChoices: (choices) => showLevelUpModal(choices),
   onGameOver: (summary) => {
     const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
-    if (summary.victory) {
-      const prevStars = save.clearedStages[stage.id] || 0;
-      if (summary.stars > prevStars) save.clearedStages[stage.id] = summary.stars;
+    if (summary.bossRushDamage !== undefined) {
+      if (summary.bossRushDamage > (save.bestBossDamage || 0)) {
+        save.bestBossDamage = summary.bossRushDamage;
+      }
+    } else if (summary.victory && save.selectedMode === 'campaign') {
+      const clearKey = getStageClearKey(stage.id, save.selectedDifficulty);
+      const prevStars = save.clearedStages[clearKey] || 0;
+      if (summary.stars > prevStars) save.clearedStages[clearKey] = summary.stars;
 
-      const clearedCount = Object.keys(save.clearedStages).length;
+      const normalClearedCount = STAGES.filter((s) => (save.clearedStages[s.id] || 0) > 0).length;
       for (const h of HEROES) {
-        if (h.unlockStageIndex <= clearedCount && !save.unlockedHeroes.includes(h.id)) {
+        if (h.unlockStageIndex <= normalClearedCount && !save.unlockedHeroes.includes(h.id)) {
           save.unlockedHeroes.push(h.id);
         }
       }
@@ -136,7 +145,18 @@ const engine = new CanvasEngine(canvas, sound, save, {
     const starsEl = $('go-stars');
     const fcEl = $('go-firstclear');
 
-    if (summary.victory) {
+    if (summary.bossRushDamage !== undefined) {
+      const dmg = summary.bossRushDamage;
+      const grade =
+        dmg >= 500000 ? 'SSS' : dmg >= 250000 ? 'SS' : dmg >= 120000 ? 'S' : dmg >= 60000 ? 'A' : dmg >= 25000 ? 'B' : 'C';
+      tag.textContent = `BOSS RUSH // 60秒尸王讨伐评级：${grade}`;
+      tag.classList.remove('danger');
+      title.textContent = `👹 总伤害 ${dmg.toLocaleString()} (${grade})`;
+      starsEl.textContent = '★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars);
+      starsEl.style.color = '#ffd43b';
+      starsEl.classList.remove('hidden');
+      fcEl.classList.add('hidden');
+    } else if (summary.victory) {
       tag.textContent = 'MISSION COMPLETE // 防线守卫成功';
       tag.classList.remove('danger');
       title.textContent = '🏆 关卡胜利！';
@@ -442,15 +462,28 @@ function updateTopBarAndDots(): void {
 
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = save.lastDailyDate !== today;
+  const dailyQReady = DAILY_QUEST_DEFS.some(
+    (q) => !save.dailyQuests.claimed.includes(q.id) && (save.dailyQuests[q.field] || 0) >= q.target
+  );
   const bountyReady = BOUNTIES.some((b) => !save.claimedBounties.includes(b.id) && b.check(save).cur >= b.check(save).target);
   const passReady = BATTLE_PASS_TIERS.some((t) => save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier));
-  $('dot-rewards').classList.toggle('hidden', !dailyReady && !bountyReady && !passReady);
+  $('dot-rewards').classList.toggle('hidden', !dailyReady && !dailyQReady && !bountyReady && !passReady);
 }
 
-function isStageUnlocked(stageIndex: number): boolean {
+function isStageUnlocked(stageIndex: number, diff: DifficultyId = save.selectedDifficulty): boolean {
+  if (diff === 'hard' && !(save.clearedStages.highway > 0)) return false;
+  if (diff === 'nightmare' && !(save.clearedStages.highway_hard > 0)) return false;
   if (stageIndex <= 1) return true;
   const prev = STAGES.find((s) => s.index === stageIndex - 1);
-  return prev ? (save.clearedStages[prev.id] || 0) > 0 : false;
+  return prev ? (save.clearedStages[getStageClearKey(prev.id, diff)] || 0) > 0 : false;
+}
+
+function getTotalStars(): number {
+  return Object.values(save.clearedStages).reduce((a, b) => a + b, 0);
+}
+
+function getSpentTalentPoints(): number {
+  return Object.values(save.talents || {}).reduce((a, b) => a + b, 0);
 }
 
 function isEndlessUnlocked(): boolean {
@@ -463,16 +496,27 @@ function renderBattleView(): void {
   $('mode-campaign').classList.toggle('active', save.selectedMode === 'campaign');
   $('mode-endless').classList.toggle('active', save.selectedMode === 'endless');
   $('mode-daily').classList.toggle('active', save.selectedMode === 'daily');
-  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽模式' : '🔒 无尽模式';
+  $('mode-bossrush').classList.toggle('active', save.selectedMode === 'bossrush');
+  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽' : '🔒 无尽';
 
   const dailyBanner = $('daily-mod-banner');
   if (save.selectedMode === 'daily') {
     const dm = getTodayDailyModifier();
     dailyBanner.textContent = `🔥 今日词缀【${dm.name}】：${dm.desc}`;
     dailyBanner.classList.remove('hidden');
+  } else if (save.selectedMode === 'bossrush') {
+    dailyBanner.textContent = `👹 60秒世界巨兽冲伤 · 历史最高：${(save.bestBossDamage || 0).toLocaleString()} 伤害`;
+    dailyBanner.classList.remove('hidden');
   } else {
     dailyBanner.classList.add('hidden');
   }
+
+  // Difficulty pills
+  const diffStrip = $('diff-strip');
+  diffStrip.classList.toggle('hidden', save.selectedMode !== 'campaign');
+  (['normal', 'hard', 'nightmare'] as DifficultyId[]).forEach((d) => {
+    $(`diff-${d}`).classList.toggle('active', save.selectedDifficulty === d);
+  });
 
   const heroBox = $('hero-selector');
   heroBox.innerHTML = '';
@@ -519,20 +563,20 @@ function renderBattleView(): void {
 
   const stageBox = $('stage-selector');
   stageBox.innerHTML = '';
-  const clearedCount = Object.keys(save.clearedStages).length;
-  const totalStars = Object.values(save.clearedStages).reduce((a, b) => a + b, 0);
-  $('stage-unlock-hint').textContent = `通关 ${clearedCount}/${STAGES.length} · ★${totalStars}/${STAGES.length * 3}`;
+  const diff = save.selectedMode === 'campaign' ? save.selectedDifficulty : 'normal';
+  const totalStars = getTotalStars();
+  $('stage-unlock-hint').textContent = `总星 ★${totalStars}/${STAGES.length * 9} · ${DIFFICULTIES[diff].name}`;
 
   for (const s of STAGES) {
-    const unlocked = isStageUnlocked(s.index);
-    const stars = save.clearedStages[s.id] || 0;
-    const starStr = stars > 0 ? '★'.repeat(stars) : unlocked ? s.subtitle : `需通第${s.index - 1}关`;
+    const unlocked = isStageUnlocked(s.index, diff);
+    const stars = save.clearedStages[getStageClearKey(s.id, diff)] || 0;
+    const starStr = stars > 0 ? '★'.repeat(stars) : unlocked ? s.subtitle : `需解锁`;
     const btn = document.createElement('button');
     btn.className = `sel-card ${s.id === save.selectedStage ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
     btn.innerHTML = `<span class="sel-icon">${unlocked ? s.icon : '🔒'}</span><span class="sel-name">${s.name}</span><span class="sel-sub" style="color:${stars > 0 ? '#ffd43b' : '#cbd5e1'}">${starStr}</span>`;
     btn.addEventListener('click', () => {
       if (!unlocked) {
-        showToast(`请先在闯关模式通关第 ${s.index - 1} 关解锁【${s.name}】`, true);
+        showToast(`请先通关上一关或先通关普通/困难第 1 关解锁！`, true);
         return;
       }
       save.selectedStage = s.id;
@@ -657,12 +701,52 @@ function renderMastery(): void {
   }
 }
 
+function renderTalents(): void {
+  const left = Math.max(0, getTotalStars() - getSpentTalentPoints());
+  $('talent-pts-left').textContent = String(left);
+  const grid = $('talents-grid');
+  grid.innerHTML = '';
+  for (const t of TALENTS) {
+    const lv = save.talents[t.id] || 0;
+    const maxed = lv >= t.maxLevel;
+    const branchColor = t.branch === 'offense' ? 'rarity-mythic' : t.branch === 'control' ? 'rarity-rare' : 'rarity-epic';
+    const card = document.createElement('div');
+    card.className = `tech-card ${lv > 0 ? branchColor : ''}`;
+    card.innerHTML = `
+      <div>
+        <div class="tech-head">
+          <span>${t.icon} ${t.name}</span>
+          <span class="gold">Lv.${lv}/${t.maxLevel}</span>
+        </div>
+        <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / t.maxLevel) * 100).toFixed(0)}%"></div></div>
+        <div class="tech-desc" style="min-height:24px;color:#e2e8f0;">${t.desc(Math.max(1, lv))}</div>
+      </div>
+      <button class="shop-buy-btn" style="padding:5px 8px;font-size:11px;" ${maxed || left <= 0 ? 'disabled' : ''}>
+        ${maxed ? '已满级 MAX' : '消耗 1 天赋点升级'}
+      </button>
+    `;
+    card.querySelector('button')!.addEventListener('click', () => {
+      if (maxed || left <= 0) return;
+      save.talents[t.id] = lv + 1;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playLevelUp();
+      renderShop();
+      updateTopBarAndDots();
+    });
+    grid.appendChild(card);
+  }
+}
+
 function renderShop(): void {
   $('subtab-gear').classList.toggle('active', activeBaseSubtab === 'gear');
   $('subtab-mastery').classList.toggle('active', activeBaseSubtab === 'mastery');
+  $('subtab-talents').classList.toggle('active', activeBaseSubtab === 'talents');
   $('subtab-tech').classList.toggle('active', activeBaseSubtab === 'tech');
   $('panel-gear').classList.toggle('hidden', activeBaseSubtab !== 'gear');
   $('panel-mastery').classList.toggle('hidden', activeBaseSubtab !== 'mastery');
+  $('panel-talents').classList.toggle('hidden', activeBaseSubtab !== 'talents');
   $('panel-tech').classList.toggle('hidden', activeBaseSubtab !== 'tech');
 
   if (activeBaseSubtab === 'gear') {
@@ -671,6 +755,10 @@ function renderShop(): void {
   }
   if (activeBaseSubtab === 'mastery') {
     renderMastery();
+    return;
+  }
+  if (activeBaseSubtab === 'talents') {
+    renderTalents();
     return;
   }
 
@@ -988,6 +1076,9 @@ function renderRewards(): void {
       </div>`;
   }).join('');
 
+  const readyDailyQ = DAILY_QUEST_DEFS.filter(
+    (q) => !save.dailyQuests.claimed.includes(q.id) && (save.dailyQuests[q.field] || 0) >= q.target
+  ).length;
   const readyPassCount = BATTLE_PASS_TIERS.filter(
     (t) => save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier)
   ).length;
@@ -995,20 +1086,63 @@ function renderRewards(): void {
     (b) => !save.claimedBounties.includes(b.id) && b.check(save).cur >= b.check(save).target
   ).length;
   const claimAllBtn = $('btn-claim-all-rewards');
-  const totalReady = readyPassCount + readyBountyCount;
+  const totalReady = readyDailyQ + readyPassCount + readyBountyCount;
   claimAllBtn.classList.toggle('hidden', totalReady === 0);
   claimAllBtn.textContent = `✨ 一键领取全部可领奖励 (${totalReady} 项)`;
 
+  $('subtab-dailyq').classList.toggle('active', activeRewardSubtab === 'dailyq');
   $('subtab-pass').classList.toggle('active', activeRewardSubtab === 'pass');
   $('subtab-bounty').classList.toggle('active', activeRewardSubtab === 'bounty');
   $('subtab-guide').classList.toggle('active', activeRewardSubtab === 'guide');
+  $('panel-dailyq').classList.toggle('hidden', activeRewardSubtab !== 'dailyq');
   $('panel-pass').classList.toggle('hidden', activeRewardSubtab !== 'pass');
   $('panel-bounty').classList.toggle('hidden', activeRewardSubtab !== 'bounty');
   $('panel-guide').classList.toggle('hidden', activeRewardSubtab !== 'guide');
 
-  if (activeRewardSubtab === 'pass') renderBattlePass();
+  if (activeRewardSubtab === 'dailyq') renderDailyQuests();
+  else if (activeRewardSubtab === 'pass') renderBattlePass();
   else if (activeRewardSubtab === 'bounty') renderBounties();
   else renderGuide();
+}
+
+function renderDailyQuests(): void {
+  const list = $('dailyq-list');
+  list.innerHTML = '';
+  for (const q of DAILY_QUEST_DEFS) {
+    const claimed = save.dailyQuests.claimed.includes(q.id);
+    const cur = save.dailyQuests[q.field] || 0;
+    const ready = !claimed && cur >= q.target;
+    const pct = Math.min(100, (cur / q.target) * 100);
+    const row = document.createElement('div');
+    row.className = `pass-row ${ready ? 'ready' : ''}`;
+    row.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;">
+          <span>📆 ${q.title}</span>
+          <span class="gold">+💎${q.diamonds} 💰${q.gold}</span>
+        </div>
+        <div class="muted-xs">${q.desc}（${Math.min(cur, q.target)}/${q.target}）· 战令+${q.passXp}XP</div>
+        <div class="dps-track" style="margin-top:4px;"><div class="dps-fill" style="width:${pct.toFixed(0)}%"></div></div>
+      </div>
+      <button class="btn-mini ${ready ? 'gold-btn' : 'ghost-tool'}" ${ready ? '' : 'disabled'}>
+        ${claimed ? '✅ 已领' : ready ? '领取' : '进行中'}
+      </button>
+    `;
+    row.querySelector('button')!.addEventListener('click', () => {
+      if (!ready) return;
+      save.dailyQuests.claimed.push(q.id);
+      save.credits += q.diamonds;
+      save.gold += q.gold;
+      save.passXp += q.passXp;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderRewards();
+      updateTopBarAndDots();
+    });
+    list.appendChild(row);
+  }
 }
 
 function renderBattlePass(): void {
@@ -1197,6 +1331,20 @@ $('subtab-mastery').addEventListener('click', () => {
   activeBaseSubtab = 'mastery';
   renderShop();
 });
+$('subtab-talents').addEventListener('click', () => {
+  activeBaseSubtab = 'talents';
+  renderShop();
+});
+$('btn-reset-talents').addEventListener('click', () => {
+  save.talents = {};
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playPickup(1.2);
+  renderShop();
+  updateTopBarAndDots();
+  showToast('🔄 天赋点已全部免费返还！');
+});
 $('subtab-tech').addEventListener('click', () => {
   activeBaseSubtab = 'tech';
   renderShop();
@@ -1272,6 +1420,15 @@ $('btn-auto-equip-gems').addEventListener('click', () => {
 $('btn-claim-all-rewards').addEventListener('click', () => {
   const pulledGems: GemItem[] = [];
   let claimedAny = false;
+  for (const q of DAILY_QUEST_DEFS) {
+    if (!save.dailyQuests.claimed.includes(q.id) && (save.dailyQuests[q.field] || 0) >= q.target) {
+      save.dailyQuests.claimed.push(q.id);
+      save.credits += q.diamonds;
+      save.gold += q.gold;
+      save.passXp += q.passXp;
+      claimedAny = true;
+    }
+  }
   for (const t of BATTLE_PASS_TIERS) {
     if (save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier)) {
       save.claimedPassTiers.push(t.tier);
@@ -1303,6 +1460,10 @@ $('btn-claim-all-rewards').addEventListener('click', () => {
   }
 });
 
+$('subtab-dailyq').addEventListener('click', () => {
+  activeRewardSubtab = 'dailyq';
+  renderRewards();
+});
 $('subtab-pass').addEventListener('click', () => {
   activeRewardSubtab = 'pass';
   renderRewards();
@@ -1364,6 +1525,28 @@ $('mode-daily').addEventListener('click', () => {
   persistSave(save);
   engine.updateSaveRef(save);
   renderBattleView();
+});
+$('mode-bossrush').addEventListener('click', () => {
+  save.selectedMode = 'bossrush';
+  persistSave(save);
+  engine.updateSaveRef(save);
+  renderBattleView();
+});
+(['normal', 'hard', 'nightmare'] as DifficultyId[]).forEach((d) => {
+  $(`diff-${d}`).addEventListener('click', () => {
+    if (d === 'hard' && !(save.clearedStages.highway > 0)) {
+      showToast('请先通关【普通·第1关】解锁困难难度！', true);
+      return;
+    }
+    if (d === 'nightmare' && !(save.clearedStages.highway_hard > 0)) {
+      showToast('请先通关【困难·第1关】解锁噩梦难度！', true);
+      return;
+    }
+    save.selectedDifficulty = d;
+    persistSave(save);
+    engine.updateSaveRef(save);
+    renderBattleView();
+  });
 });
 
 // Pre-Battle Tactical Buff Chips

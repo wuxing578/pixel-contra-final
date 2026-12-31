@@ -11,9 +11,36 @@ export type ZombieKind =
 
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
-export type HeroId = 'vanguard' | 'pyro' | 'frost';
-export type StageId = 'highway' | 'sunset' | 'bloodmoon' | 'toxic' | 'apocalypse';
-export type GameMode = 'campaign' | 'endless' | 'daily';
+export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void';
+export type StageId =
+  | 'highway'
+  | 'sunset'
+  | 'bloodmoon'
+  | 'toxic'
+  | 'apocalypse'
+  | 'frostland'
+  | 'cybercity'
+  | 'voidrift';
+export type GameMode = 'campaign' | 'endless' | 'daily' | 'bossrush';
+export type DifficultyId = 'normal' | 'hard' | 'nightmare';
+
+export interface TalentDef {
+  id: string;
+  branch: 'offense' | 'control' | 'fortress';
+  name: string;
+  icon: string;
+  maxLevel: number;
+  desc: (lv: number) => string;
+}
+
+export interface DailyQuestState {
+  date: string;
+  kills: number;
+  runs: number;
+  upgrades: number;
+  draws: number;
+  claimed: string[];
+}
 
 export interface RelicDef {
   id: string;
@@ -208,10 +235,14 @@ export interface SaveData {
   bestWave: number;
   totalKills: number;
   selectedMode: GameMode;
+  selectedDifficulty: DifficultyId;
   selectedHero: HeroId;
   selectedStage: StageId;
   unlockedHeroes: HeroId[];
-  clearedStages: Record<string, number>; // stageId -> best stars (1..3)
+  clearedStages: Record<string, number>; // stageKey -> best stars (1..3)
+  talents: Record<string, number>;
+  dailyQuests: DailyQuestState;
+  bestBossDamage: number;
   gems: GemItem[];
   equippedGemIds: string[];
   lockedGemIds: string[];
