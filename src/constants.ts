@@ -312,7 +312,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '重型枪管强化',
     icon: '🔫',
     desc: '每级永久增加 +12% 全武器与技能伤害',
-    maxLevel: 8,
+    maxLevel: 12,
     baseCost: 80,
     costStep: 75
   },
@@ -321,7 +321,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '钢筋混凝土城墙',
     icon: '🧱',
     desc: '每级永久增加 +120 防线最大血量',
-    maxLevel: 8,
+    maxLevel: 12,
     baseCost: 70,
     costStep: 65
   },
@@ -330,7 +330,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '爆头弱点瞄准镜',
     icon: '🎯',
     desc: '每级永久增加 +4% 暴击率与 +15% 暴击伤害',
-    maxLevel: 6,
+    maxLevel: 10,
     baseCost: 100,
     costStep: 85
   },
@@ -338,8 +338,8 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'cooldown',
     name: '战术技能充能',
     icon: '⏱️',
-    desc: '每级永久缩短 -6% 所有大招冷却时间',
-    maxLevel: 6,
+    desc: '每级永久缩短 -5% 所有大招冷却时间',
+    maxLevel: 10,
     baseCost: 110,
     costStep: 95
   },
@@ -347,8 +347,8 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'wallArmor',
     name: '防线减伤装甲',
     icon: '🛡️',
-    desc: '每级永久减少僵尸对防线造成的 8% 伤害',
-    maxLevel: 5,
+    desc: '每级永久减少僵尸对防线造成的 6% 伤害',
+    maxLevel: 10,
     baseCost: 90,
     costStep: 80
   },
@@ -357,7 +357,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     name: '战利品回收无人机',
     icon: '💎',
     desc: '每级永久增加 +15% 战斗金币获取',
-    maxLevel: 5,
+    maxLevel: 10,
     baseCost: 100,
     costStep: 90
   }

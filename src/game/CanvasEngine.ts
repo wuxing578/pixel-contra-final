@@ -256,6 +256,9 @@ export class CanvasEngine {
   public rerollsLeft = 2;
   private endlessBonusMult = 1;
   private frenzyTimer = 0;
+  private weatherEvent: 'none' | 'storm' | 'goldrush' | 'blizzard' | 'bloodfrenzy' = 'none';
+  private weatherTimer = 0;
+  private weatherTick = 0;
   private damageLog: Record<string, number> = {};
 
   // Entities
@@ -445,6 +448,9 @@ export class CanvasEngine {
     this.rerollsLeft = 2;
     this.endlessBonusMult = 1;
     this.frenzyTimer = 0;
+    this.weatherEvent = 'none';
+    this.weatherTimer = 0;
+    this.weatherTick = 0;
     this.damageLog = {};
 
     this.state = 'playing';
@@ -600,6 +606,36 @@ export class CanvasEngine {
     if (this.heroRecoil > 0) this.heroRecoil = Math.max(0, this.heroRecoil - dt * 8);
     if (this.muzzleFlashTimer > 0) this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
     if (this.frenzyTimer > 0) this.frenzyTimer = Math.max(0, this.frenzyTimer - dt);
+
+    // Dynamic Battlefield Weather Events
+    if (this.weatherTimer > 0) {
+      this.weatherTimer -= dt;
+      if (this.weatherEvent === 'storm') {
+        this.weatherTick -= dt;
+        if (this.weatherTick <= 0 && this.zombies.length > 0) {
+          this.weatherTick = 1.1;
+          const z = this.zombies[Math.floor(Math.random() * this.zombies.length)];
+          this.spawnLightningBolt(z.x, 0, z.x, z.y, '#fef08a');
+          this.damageZombie(z, 95 * this.getDamageMultiplier(), true, '#fef08a', '⚡ 天气雷暴');
+        }
+      } else if (this.weatherEvent === 'blizzard' && Math.random() < dt * 20) {
+        this.particles.push({
+          x: Math.random() * STAGE_W,
+          y: -10,
+          vx: -40 + Math.random() * 20,
+          vy: 190 + Math.random() * 90,
+          size: 4,
+          color: '#e0f2fe',
+          alpha: 0.75,
+          life: 2.5,
+          maxLife: 2.5,
+          kind: 'frost'
+        });
+      }
+      if (this.weatherTimer <= 0) {
+        this.weatherEvent = 'none';
+      }
+    }
 
     this.updateAimAndSkills(dt);
     this.updateWaves(dt);
@@ -1112,6 +1148,8 @@ export class CanvasEngine {
         this.waveTimer = 28;
         if (this.wave % 3 === 0) {
           this.spawnBoss();
+        } else if (this.wave % 5 === 0) {
+          this.triggerWeatherEvent();
         } else {
           this.showBanner(`第 ${this.wave} 波 // 尸潮规模升级！`, 2.2);
           this.sound.playLevelUp();
@@ -1159,6 +1197,21 @@ export class CanvasEngine {
       const batch = hasBoss ? 1 : this.wave >= 3 ? 2 : 1;
       for (let i = 0; i < batch; i++) this.spawnZombie();
     }
+  }
+
+  private triggerWeatherEvent(): void {
+    const events: { id: 'storm' | 'goldrush' | 'blizzard' | 'bloodfrenzy'; msg: string }[] = [
+      { id: 'storm', msg: '⛈️ 突发天气：雷暴降临！野生天雷持续劈击尸潮！' },
+      { id: 'goldrush', msg: '💰 突发事件：黄金尸潮！本波金币收益 2.5x！' },
+      { id: 'blizzard', msg: '❄️ 突发天气：极地暴风雪！全场僵尸移速 -30%！' },
+      { id: 'bloodfrenzy', msg: '🩸 突发事件：狂热时刻！全武器暴击率 +25%！' }
+    ];
+    const picked = events[Math.floor(Math.random() * events.length)];
+    this.weatherEvent = picked.id;
+    this.weatherTimer = 24;
+    this.weatherTick = 0.6;
+    this.showBanner(picked.msg, 3.0);
+    this.sound.playOverdrive();
   }
 
   private spawnZombie(forced?: ZombieKind, isElite = false): void {
@@ -1269,8 +1322,10 @@ export class CanvasEngine {
 
       const stopY = z.kind === 'spitter' ? 490 : WALL_Y - 18 - z.radius * 0.45;
       if (z.y < stopY) {
-        const slow = z.burnTimer > 0 ? 0.72 : 1;
-        z.y += z.speed * slow * dt;
+        const burnSlow = z.burnTimer > 0 ? 0.72 : 1;
+        const weatherSpd =
+          this.weatherEvent === 'blizzard' ? 0.7 : this.weatherEvent === 'bloodfrenzy' ? 1.18 : 1;
+        z.y += z.speed * burnSlow * weatherSpd * dt;
       } else {
         z.attackTimer -= dt;
         if (z.attackTimer <= 0) {
@@ -1631,7 +1686,14 @@ export class CanvasEngine {
     if (z.hp <= 0) return;
     const heroCrit = this.getCurrentHero().id === 'frost' ? 0.12 : 0;
     const gemCrit = this.getGemStatSum('critRate') / 100;
-    const critChance = 0.08 + this.save.meta.crit * 0.04 + (this.upgrades.gun_rapid || 0) * 0.05 + heroCrit + gemCrit;
+    const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
+    const critChance =
+      0.08 +
+      this.save.meta.crit * 0.04 +
+      (this.upgrades.gun_rapid || 0) * 0.05 +
+      heroCrit +
+      gemCrit +
+      weatherCrit;
     const isCrit = forceCrit || Math.random() < critChance;
     const critMult = 1.65 + this.save.meta.crit * 0.15;
     const bossMult = z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 : 1;
@@ -1691,7 +1753,7 @@ export class CanvasEngine {
       this.comboTimer = 3.0;
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
-      const stageCred = this.getCurrentStage().creditMult;
+      const stageCred = this.getCurrentStage().creditMult * (this.weatherEvent === 'goldrush' ? 2.5 : 1);
       this.creditsEarned += Math.max(1, Math.round(z.creditValue * stageCred * (1 + this.save.meta.greed * 0.15)));
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
 

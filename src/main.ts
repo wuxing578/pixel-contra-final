@@ -27,6 +27,7 @@ const menuScreen = $<HTMLDivElement>('menu-screen');
 const levelupModal = $<HTMLDivElement>('levelup-modal');
 const shopModal = $<HTMLDivElement>('shop-modal');
 const bountyModal = $<HTMLDivElement>('bounty-modal');
+const guideModal = $<HTMLDivElement>('guide-modal');
 const rankModal = $<HTMLDivElement>('rank-modal');
 const pauseModal = $<HTMLDivElement>('pause-modal');
 const gameoverModal = $<HTMLDivElement>('gameover-modal');
@@ -470,7 +471,7 @@ $('btn-shop').addEventListener('click', () => {
 $('tab-upgrades').addEventListener('click', () => {
   $('tab-upgrades').classList.add('active');
   $('tab-gems').classList.remove('active');
-  $('shop-grid').classList.remove('hidden');
+  $('shop-upgrade-wrap').classList.remove('hidden');
   $('gems-panel').classList.add('hidden');
   renderShop();
 });
@@ -478,9 +479,86 @@ $('tab-gems').addEventListener('click', () => {
   $('tab-gems').classList.add('active');
   $('tab-upgrades').classList.remove('active');
   $('gems-panel').classList.remove('hidden');
-  $('shop-grid').classList.add('hidden');
+  $('shop-upgrade-wrap').classList.add('hidden');
   renderGems();
 });
+
+$('btn-buy-all-meta').addEventListener('click', () => {
+  let bought = 0;
+  for (let guard = 0; guard < 100; guard++) {
+    let bestDef = null;
+    let bestCost = Infinity;
+    for (const def of META_UPGRADES) {
+      const lv = save.meta[def.id] || 0;
+      if (lv >= def.maxLevel) continue;
+      const cost = getMetaUpgradeCost(def, lv);
+      if (cost <= save.credits && cost < bestCost) {
+        bestCost = cost;
+        bestDef = def;
+      }
+    }
+    if (!bestDef) break;
+    save.credits -= bestCost;
+    save.meta[bestDef.id] = (save.meta[bestDef.id] || 0) + 1;
+    bought++;
+  }
+  if (bought > 0) {
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playOverdrive();
+    renderShop();
+    updateMenuStats();
+  }
+});
+
+function renderGuide(): void {
+  const synergies = [
+    { icon: '🔥', name: '火焰子弹', req: '温压燃烧弹 + 枪械齐射', fx: '主枪子弹升级为烈焰弹，命中附带持续灼烧' },
+    { icon: '⚡❄️', name: '超导冰雷', req: '干冰急冻弹 + 电磁雷击', fx: '雷击命中冰冻僵尸触发 +85% 范围冰爆' },
+    { icon: '🚛', name: '双重装甲车', req: '装甲车碾压 Lv.3+', fx: '每次召唤双车齐发，Lv.5 觉醒三车钢铁洪流' },
+    { icon: '🛰️⚡', name: '天基雷暴', req: '卫星离子炮 + 电磁雷击', fx: '离子光柱轰击时向周围 4 名僵尸扩散紫雷' },
+    { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' }
+  ];
+  const zombies = [
+    { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、旋风加农和装甲车清场' },
+    { img: './assets/zombie_bucket.png', name: '铁桶防爆盾尸', tip: '高血量重甲前排，建议用穿甲弹、高能射线与卫星离子炮击破' },
+    { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸', tip: '贴近防线会引爆造成高额伤害，建议干冰冰冻或按住屏幕优先集火' },
+    { img: './assets/zombie_spitter.png', name: '紫衣酸液喷射尸', tip: '在中距离停下远程喷酸，优先点杀或用电磁雷击麻痹' },
+    { img: './assets/zombie_boss.png', name: '暴君尸王 / 狂暴屠夫', tip: '每 3 波降临，会召唤疾跑尸并蓄力红圈砸墙；镶嵌弑君紫宝石效果极佳' }
+  ];
+
+  $('guide-content').innerHTML =
+    `<div class="modal-tag" style="margin-top:2px;">⚡ 5 大核心羁绊配方</div>` +
+    synergies
+      .map(
+        (s) => `
+      <div class="shop-item">
+        <div class="shop-item-head"><span>${s.icon} ${s.name}</span><span class="gold" style="font-size:11px;">${s.req}</span></div>
+        <div class="shop-item-desc">${s.fx}</div>
+      </div>`
+      )
+      .join('') +
+    `<div class="modal-tag" style="margin-top:8px;">🧟 僵尸军团图鉴</div>` +
+    zombies
+      .map(
+        (z) => `
+      <div class="shop-item" style="flex-direction:row;align-items:center;gap:10px;">
+        <img src="${z.img}" style="width:46px;height:46px;object-fit:contain;flex-shrink:0;" />
+        <div>
+          <div style="font-weight:900;font-size:13px;">${z.name}</div>
+          <div class="shop-item-desc">${z.tip}</div>
+        </div>
+      </div>`
+      )
+      .join('');
+}
+
+$('btn-guide').addEventListener('click', () => {
+  renderGuide();
+  guideModal.classList.remove('hidden');
+});
+$('btn-guide-close').addEventListener('click', () => guideModal.classList.add('hidden'));
 $('btn-draw-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW_COST) return;
   save.credits -= GEM_DRAW_COST;

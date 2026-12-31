@@ -112,7 +112,10 @@
 
           <div class="menu-row" style="margin-top:8px;">
             <button id="btn-daily" class="btn-secondary" style="background:linear-gradient(180deg,#2ed573,#16a34a);">🎁 每日补给 +200💎</button>
-            <button id="btn-rank" class="btn-ghost" style="padding:8px;">🏆 先锋战绩榜</button>
+            <button id="btn-guide" class="btn-ghost" style="padding:8px;">📖 羁绊与图鉴</button>
+          </div>
+          <div class="menu-row" style="margin-top:6px;">
+            <button id="btn-rank" class="btn-ghost" style="grid-column:1/-1;padding:7px;font-size:13px;">🏆 防线先锋战绩榜</button>
           </div>
 
           <div class="menu-toggles">
@@ -153,7 +156,12 @@
             <button id="tab-gems" class="tab-btn">💎 核心宝石</button>
           </div>
 
-          <div id="shop-grid" class="shop-grid single-col"></div>
+          <div id="shop-upgrade-wrap">
+            <button id="btn-buy-all-meta" class="btn-primary" style="padding:9px 14px;font-size:13px;margin-bottom:10px;">
+              ⚡ 一键强化当前最划算项
+            </button>
+            <div id="shop-grid" class="shop-grid single-col"></div>
+          </div>
 
           <div id="gems-panel" class="hidden">
             <div class="gem-gacha-bar" style="flex-direction:column;align-items:stretch;gap:8px;">
@@ -206,6 +214,18 @@
           <div id="bounty-list" class="shop-grid single-col"></div>
           <div class="modal-footer">
             <button id="btn-bounty-close" class="btn-secondary">返回主菜单</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIELD GUIDE MODAL (Synergy Recipes & Zombie Codex) -->
+      <div id="guide-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card">
+          <div class="modal-tag">FIELD GUIDE // 战地百科</div>
+          <h2 class="modal-title">羁绊配方 & 僵尸图鉴</h2>
+          <div id="guide-content" class="shop-grid single-col"></div>
+          <div class="modal-footer">
+            <button id="btn-guide-close" class="btn-secondary">返回主菜单</button>
           </div>
         </div>
       </div>
