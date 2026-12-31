@@ -149,37 +149,55 @@ body {
   font-size: 11px;
 }
 
+.bottom-actives {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
 .ability-slot {
-  width: 104px;
-  height: 50px;
-  padding: 6px 9px;
+  width: 82px;
+  height: 48px;
+  padding: 5px 6px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   background: linear-gradient(180deg, #273c75, #192a56);
-  border: 2.5px solid #38bdf8;
-  box-shadow: 0 4px 0 var(--ink), 0 0 12px rgba(56, 189, 248, 0.28);
-  border-radius: 13px;
+  border: 2px solid #38bdf8;
+  box-shadow: 0 3px 0 var(--ink), 0 0 10px rgba(56, 189, 248, 0.25);
+  border-radius: 11px;
+}
+
+.ability-slot .ability-name {
+  font-size: 10px;
+  margin: 0 0 4px;
+  white-space: nowrap;
+}
+
+.shield-slot.ready {
+  border-color: #7dd3fc;
+  box-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(125, 211, 252, 0.65);
 }
 
 .overdrive-slot.ready {
   background: linear-gradient(180deg, #f59e0b, #b45309);
   border-color: #fef08a;
-  box-shadow: 0 4px 0 var(--ink), 0 0 18px rgba(255, 212, 59, 0.75);
+  box-shadow: 0 3px 0 var(--ink), 0 0 16px rgba(255, 212, 59, 0.75);
   animation: pulseGold 0.75s infinite alternate;
 }
 
 .hud-bottom {
   align-items: flex-end;
-  gap: 6px;
-  height: 56px;
+  gap: 5px;
+  height: 54px;
 }
 
 .weapon-chips {
   flex: 1;
-  max-width: calc(100% - 104px);
-  max-height: 54px;
+  max-width: calc(100% - 176px);
+  max-height: 52px;
   overflow: hidden;
   display: flex;
   flex-wrap: wrap;

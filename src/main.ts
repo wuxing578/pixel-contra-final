@@ -4,8 +4,10 @@ import {
   GEM_DRAW10_COST,
   GEM_DRAW_COST,
   getMetaUpgradeCost,
+  getTodayDailyModifier,
   HEROES,
   META_UPGRADES,
+  RELICS,
   rollRandomGem,
   STAGES
 } from './constants';
@@ -171,8 +173,16 @@ function renderHud(hud: HudSnapshot): void {
   }
 
   $('hud-air-fill').style.width = `${hud.airstrikeCharge}%`;
-  $('hud-air-pct').textContent = hud.airstrikeCharge >= 100 ? '就绪!' : `${hud.airstrikeCharge}%`;
+  $('hud-air-pct').textContent = hud.airstrikeCharge >= 100 ? '就绪' : `${hud.airstrikeCharge}%`;
   $('btn-airstrike').classList.toggle('ready', hud.airstrikeCharge >= 100);
+
+  $('hud-shield-fill').style.width = `${Math.round(hud.empShieldRatio * 100)}%`;
+  $('hud-shield-pct').textContent = hud.wallInvuln
+    ? '生效!'
+    : hud.empShieldRatio >= 1
+      ? '就绪'
+      : `${Math.round(hud.empShieldRatio * 100)}%`;
+  $('btn-shield').classList.toggle('ready', hud.empShieldRatio >= 1);
 
   const synHtml = hud.activeSynergies
     .map(
@@ -367,7 +377,17 @@ function renderHeroAndStageSelectors(): void {
   if (!endlessOpen && save.selectedMode === 'endless') save.selectedMode = 'campaign';
   $('mode-campaign').classList.toggle('active', save.selectedMode === 'campaign');
   $('mode-endless').classList.toggle('active', save.selectedMode === 'endless');
-  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽模式' : '🔒 无尽 (通关1关)';
+  $('mode-daily').classList.toggle('active', save.selectedMode === 'daily');
+  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽' : '🔒 无尽';
+
+  const dailyBanner = $('daily-mod-banner');
+  if (save.selectedMode === 'daily') {
+    const dm = getTodayDailyModifier();
+    dailyBanner.textContent = `🔥 今日词缀【${dm.name}】：${dm.desc}`;
+    dailyBanner.classList.remove('hidden');
+  } else {
+    dailyBanner.classList.add('hidden');
+  }
 
   const heroBox = $('hero-selector');
   heroBox.innerHTML = '';
@@ -562,6 +582,18 @@ $('mode-endless').addEventListener('click', () => {
   renderHeroAndStageSelectors();
 });
 
+$('mode-daily').addEventListener('click', () => {
+  save.selectedMode = 'daily';
+  persistSave(save);
+  engine.updateSaveRef(save);
+  renderHeroAndStageSelectors();
+});
+
+$('btn-shield').addEventListener('click', (e) => {
+  e.stopPropagation();
+  engine.tryEmpShield();
+});
+
 $('btn-play').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
   engine.startNewRun();
@@ -631,8 +663,21 @@ function renderGuide(): void {
     { img: './assets/zombie_boss.png', name: '暴君尸王 / 狂暴屠夫', tip: '每 3 波降临，会召唤疾跑尸并蓄力红圈砸墙；镶嵌弑君紫宝石效果极佳' }
   ];
 
+  const unlockedRelicsCount = RELICS.filter((r) => r.isUnlocked(save)).length;
   $('guide-content').innerHTML =
-    `<div class="modal-tag" style="margin-top:2px;">⚡ 5 大核心羁绊配方</div>` +
+    `<div class="modal-tag" style="margin-top:2px;">🏺 末日神秘遗物 (${unlockedRelicsCount}/${RELICS.length} · 解锁即永久生效)</div>` +
+    RELICS.map((r) => {
+      const ok = r.isUnlocked(save);
+      return `
+      <div class="shop-item" style="${ok ? 'border-color:#ffd43b;' : 'opacity:0.65;'}">
+        <div class="shop-item-head">
+          <span>${ok ? r.icon : '❓'} ${ok ? r.name : '神秘遗物'}</span>
+          <span class="gold" style="font-size:11px;">${ok ? '✅ 已激活' : '🔒 未发现'}</span>
+        </div>
+        <div class="shop-item-desc">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
+      </div>`;
+    }).join('') +
+    `<div class="modal-tag" style="margin-top:8px;">⚡ 5 大核心羁绊配方</div>` +
     synergies
       .map(
         (s) => `

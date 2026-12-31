@@ -59,12 +59,20 @@
 
         <div class="hud-bottom">
           <div id="weapon-chips" class="weapon-chips"></div>
-          <button id="btn-airstrike" class="ability-slot overdrive-slot">
-            <div class="ability-name">✈️ 轰炸 <span id="hud-air-pct">0%</span></div>
-            <div class="bar-track mini-track">
-              <div id="hud-air-fill" class="bar-fill od-fill"></div>
-            </div>
-          </button>
+          <div class="bottom-actives">
+            <button id="btn-shield" class="ability-slot shield-slot" title="城墙EMP护盾 (W)">
+              <div class="ability-name">🛡️ 护盾 <span id="hud-shield-pct">就绪</span></div>
+              <div class="bar-track mini-track">
+                <div id="hud-shield-fill" class="bar-fill dash-fill"></div>
+              </div>
+            </button>
+            <button id="btn-airstrike" class="ability-slot overdrive-slot" title="战术轰炸 (Q)">
+              <div class="ability-name">✈️ 轰炸 <span id="hud-air-pct">0%</span></div>
+              <div class="bar-track mini-track">
+                <div id="hud-air-fill" class="bar-fill od-fill"></div>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -90,10 +98,12 @@
             </div>
           </div>
 
-          <div class="tab-bar" style="margin-bottom:10px;">
-            <button id="mode-campaign" class="tab-btn active">🎯 闯关模式 (10波)</button>
-            <button id="mode-endless" class="tab-btn">♾️ 无尽模式</button>
+          <div class="tab-bar" style="margin-bottom:8px;gap:6px;">
+            <button id="mode-campaign" class="tab-btn active" style="font-size:12px;padding:7px 4px;">🎯 闯关</button>
+            <button id="mode-endless" class="tab-btn" style="font-size:12px;padding:7px 4px;">♾️ 无尽</button>
+            <button id="mode-daily" class="tab-btn" style="font-size:12px;padding:7px 4px;">🔥 每日挑战</button>
           </div>
+          <div id="daily-mod-banner" class="passive-hint hidden" style="margin:0 0 8px;text-align:left;background:rgba(244,63,94,0.16);border-color:#fb7185;color:#fecdd3;"></div>
 
           <div class="selector-group">
             <div class="selector-label">选择战术流派</div>
@@ -117,7 +127,7 @@
 
           <div class="menu-row" style="margin-top:8px;">
             <button id="btn-daily" class="btn-secondary" style="background:linear-gradient(180deg,#2ed573,#16a34a);">🎁 每日补给 +200💎</button>
-            <button id="btn-guide" class="btn-ghost" style="padding:8px;">📖 羁绊与图鉴</button>
+            <button id="btn-guide" class="btn-ghost" style="padding:8px;">🏺 遗物 & 📖 图鉴</button>
           </div>
           <div class="menu-row" style="margin-top:6px;">
             <button id="btn-rank" class="btn-ghost" style="grid-column:1/-1;padding:7px;font-size:13px;">🏆 防线先锋战绩榜</button>

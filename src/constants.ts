@@ -1,4 +1,15 @@
-import type { BountyDef, GemItem, GemStatType, HeroDef, MetaUpgradeDef, StageDef, UpgradeDef, UpgradeRarity } from './types';
+import type {
+  BountyDef,
+  DailyModifier,
+  GemItem,
+  GemStatType,
+  HeroDef,
+  MetaUpgradeDef,
+  RelicDef,
+  StageDef,
+  UpgradeDef,
+  UpgradeRarity
+} from './types';
 
 // Highway battlefield dimensions (X: lane width, Z: -24 spawn top -> +15 fortress wall bottom)
 export const LANE_HALF_WIDTH = 13.5;
@@ -460,3 +471,111 @@ export const BOUNTIES: BountyDef[] = [
     check: (s) => ({ cur: s.gems.filter((g) => g.rarity === 'mythic').length, target: 1 })
   }
 ];
+
+export const RELICS: RelicDef[] = [
+  {
+    id: 'blood_emblem',
+    name: '嗜血徽章',
+    icon: '🩸',
+    clue: '累计击杀 500 只僵尸解锁',
+    effectDesc: '每达成 25 连杀，自动回复 3% 防线血量',
+    isUnlocked: (s) => s.totalKills >= 500
+  },
+  {
+    id: 'lucky_dice',
+    name: '幸运战术骰',
+    icon: '🎲',
+    clue: '拥有 5 颗以上核心宝石解锁',
+    effectDesc: '每局升级免费刷新词条次数额外 +2 次',
+    isUnlocked: (s) => s.gems.length >= 5
+  },
+  {
+    id: 'overcharge_cell',
+    name: '过载核电池',
+    icon: '🔋',
+    clue: '通关第 1 关（废弃公路）解锁',
+    effectDesc: '每局开局自带 50% 战术轰炸充能',
+    isUnlocked: (s) => (s.clearedStages.highway || 0) > 0
+  },
+  {
+    id: 'permafrost_core',
+    name: '永冻裂冰核',
+    icon: '❄️',
+    clue: '通关第 2 关（黄昏立交）解锁',
+    effectDesc: '僵尸被冰冻期间承受的所有伤害额外 +25%',
+    isUnlocked: (s) => (s.clearedStages.sunset || 0) > 0
+  },
+  {
+    id: 'scorched_earth',
+    name: '焦土协议',
+    icon: '🔥',
+    clue: '通关第 3 关（血月禁区）解锁',
+    effectDesc: '温压弹与烈焰雷区的火海持续时间延长 +40%',
+    isUnlocked: (s) => (s.clearedStages.bloodmoon || 0) > 0
+  },
+  {
+    id: 'aegis_protocol',
+    name: '绝对壁垒芯片',
+    icon: '🛡️',
+    clue: '通关第 4 关（毒雾深渊）解锁',
+    effectDesc: '每局防线首次跌破 30% 时自动触发 4 秒无敌护盾并震退全场僵尸',
+    isUnlocked: (s) => (s.clearedStages.toxic || 0) > 0
+  },
+  {
+    id: 'kingslayer_crown',
+    name: '弑王荆棘冠',
+    icon: '👑',
+    clue: '通关第 5 关（终焉尸城）解锁',
+    effectDesc: '对精英突变体与尸王 BOSS 伤害永久 +25%',
+    isUnlocked: (s) => (s.clearedStages.apocalypse || 0) > 0
+  },
+  {
+    id: 'golden_compass',
+    name: '黄金补给罗盘',
+    icon: '🧭',
+    clue: '拥有 1 颗神话红宝石解锁',
+    effectDesc: '战中空投补给箱掉落频率提升 +35%',
+    isUnlocked: (s) => s.gems.some((g) => g.rarity === 'mythic')
+  }
+];
+
+export const DAILY_MODIFIERS: DailyModifier[] = [
+  {
+    id: 'hyper_cd',
+    name: '极速超频日',
+    desc: '我方全大招冷却 -35%，但僵尸移速 +25% · 收益 2.2x',
+    zombieHpMult: 1.25,
+    zombieSpdMult: 1.25,
+    cdMult: 0.65,
+    critBonus: 0,
+    startBonusSkills: 1,
+    creditMult: 2.2
+  },
+  {
+    id: 'double_ult',
+    name: '神装空降日',
+    desc: '开局随机白送 2 项大招技能，但僵尸血量 +50% · 收益 2.2x',
+    zombieHpMult: 1.5,
+    zombieSpdMult: 1.05,
+    cdMult: 0.9,
+    critBonus: 0.05,
+    startBonusSkills: 2,
+    creditMult: 2.2
+  },
+  {
+    id: 'crit_feast',
+    name: '暴击狂欢日',
+    desc: '全武器暴击率 +30%，僵尸蜂拥加速 +20% · 收益 2.2x',
+    zombieHpMult: 1.35,
+    zombieSpdMult: 1.2,
+    cdMult: 0.85,
+    critBonus: 0.3,
+    startBonusSkills: 1,
+    creditMult: 2.2
+  }
+];
+
+export function getTodayDailyModifier(): DailyModifier {
+  const dayNum = Math.floor(Date.now() / 86400000);
+  return DAILY_MODIFIERS[dayNum % DAILY_MODIFIERS.length];
+}

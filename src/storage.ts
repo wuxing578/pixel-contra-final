@@ -56,7 +56,10 @@ export function loadSave(): SaveData {
       bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
       bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
       totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
-      selectedMode: parsed.selectedMode === 'endless' ? 'endless' : 'campaign',
+      selectedMode:
+        parsed.selectedMode === 'endless' || parsed.selectedMode === 'daily'
+          ? parsed.selectedMode
+          : 'campaign',
       selectedHero: parsed.selectedHero || 'vanguard',
       selectedStage: parsed.selectedStage || 'highway',
       unlockedHeroes: Array.isArray(parsed.unlockedHeroes) ? parsed.unlockedHeroes : ['vanguard'],

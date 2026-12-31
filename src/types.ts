@@ -13,7 +13,28 @@ export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export type HeroId = 'vanguard' | 'pyro' | 'frost';
 export type StageId = 'highway' | 'sunset' | 'bloodmoon' | 'toxic' | 'apocalypse';
-export type GameMode = 'campaign' | 'endless';
+export type GameMode = 'campaign' | 'endless' | 'daily';
+
+export interface RelicDef {
+  id: string;
+  name: string;
+  icon: string;
+  clue: string;
+  effectDesc: string;
+  isUnlocked: (save: SaveData) => boolean;
+}
+
+export interface DailyModifier {
+  id: string;
+  name: string;
+  desc: string;
+  zombieHpMult: number;
+  zombieSpdMult: number;
+  cdMult: number;
+  critBonus: number;
+  startBonusSkills: number;
+  creditMult: number;
+}
 
 export interface HeroDef {
   id: HeroId;
@@ -141,6 +162,8 @@ export interface HudSnapshot {
   combo: number;
   speedMultiplier: 1 | 2 | 6 | 10;
   airstrikeCharge: number; // 0..100
+  empShieldRatio: number; // 0..1 (1 = ready)
+  wallInvuln: boolean;
   boss: {
     name: string;
     hp: number;

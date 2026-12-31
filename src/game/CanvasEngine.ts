@@ -1,5 +1,7 @@
 import {
+  getTodayDailyModifier,
   HEROES,
+  RELICS,
   STAGES,
   UPGRADE_POOL
 } from '../constants';
@@ -210,6 +212,10 @@ export class CanvasEngine {
   private wallHp = 1000;
   private wallMaxHp = 1000;
   private wallHitFlash = 0;
+  private wallInvulnTimer = 0;
+  private empShieldCd = 0;
+  private empShieldMaxCd = 22;
+  private aegisTriggered = false;
   private aimAngle = -Math.PI / 2; // straight up (-Y)
   private heroRecoil = 0;
   private muzzleFlashTimer = 0;
@@ -311,6 +317,8 @@ export class CanvasEngine {
         this.togglePause();
       } else if (e.code === 'KeyQ') {
         this.tryAirstrike();
+      } else if (e.code === 'KeyW') {
+        this.tryEmpShield();
       } else if (e.code === 'Space' && this.state === 'playing') {
         e.preventDefault();
         this.toggleSpeed();
@@ -416,6 +424,38 @@ export class CanvasEngine {
     return total;
   }
 
+  private hasRelic(id: string): boolean {
+    const r = RELICS.find((x) => x.id === id);
+    return r ? r.isUnlocked(this.save) : false;
+  }
+
+  public tryEmpShield(): void {
+    if (this.state !== 'playing' || this.empShieldCd > 0) return;
+    this.empShieldCd = this.empShieldMaxCd * this.getCooldownFactor();
+    this.wallInvulnTimer = 2.6;
+    this.sound.playOverdrive();
+    this.shake = Math.max(this.shake, 10);
+    this.spawnRing(HERO_X, WALL_Y, '#38bdf8', 290, 0.5);
+
+    // Vaporize all enemy fireballs/acid in mid-air!
+    for (let i = this.bullets.length - 1; i >= 0; i--) {
+      const b = this.bullets[i];
+      if (b.kind === 'acid') {
+        this.spawnSparks(b.x, b.y, '#38bdf8', 6);
+        this.bullets.splice(i, 1);
+      }
+    }
+    // Knock back & stun zombies near the wall!
+    for (const z of this.zombies) {
+      if (z.y > WALL_Y - 260) {
+        z.y = Math.max(80, z.y - (z.isBoss ? 40 : 140));
+        z.stunTimer = Math.max(z.stunTimer, 1.2);
+      }
+    }
+    this.showBanner('🛡️ 城墙 EMP 护盾启动！清弹 + 震退 + 无敌！', 1.8);
+    this.emitHud();
+  }
+
   public startNewRun(): void {
     this.clearEntities();
     this.sound.unlock();
@@ -429,6 +469,9 @@ export class CanvasEngine {
     this.wallMaxHp = 1000 + meta.wallHp * 120 + (hero.id === 'vanguard' ? 150 : 0);
     this.wallHp = this.wallMaxHp;
     this.wallHitFlash = 0;
+    this.wallInvulnTimer = 0;
+    this.empShieldCd = 0;
+    this.aegisTriggered = false;
 
     this.aimAngle = -Math.PI / 2;
     this.xp = 0;
@@ -442,9 +485,20 @@ export class CanvasEngine {
     this.kills = 0;
     this.combo = 0;
     this.comboTimer = 0;
-    this.airstrikeCharge = 0;
+    this.airstrikeCharge = this.hasRelic('overcharge_cell') ? 50 : 0;
 
     this.upgrades = { [hero.startSkill]: 1 };
+
+    // Daily Challenge start bonus skills!
+    if (this.save.selectedMode === 'daily') {
+      const dm = getTodayDailyModifier();
+      const skillPool = UPGRADE_POOL.filter((u) => u.category === 'skill' && u.id !== hero.startSkill);
+      for (let i = 0; i < dm.startBonusSkills && skillPool.length > 0; i++) {
+        const picked = skillPool.splice(Math.floor(Math.random() * skillPool.length), 1)[0];
+        this.upgrades[picked.id] = 1;
+      }
+    }
+
     this.fireTimer = 0;
     this.thermoTimer = 1.6;
     this.cryoTimer = 1.8;
@@ -454,11 +508,11 @@ export class CanvasEngine {
     this.beamTimer = 3.0;
     this.orbitalTimer = 4.2;
     this.mineTimer = 2.8;
-    this.crateTimer = 14;
+    this.crateTimer = this.hasRelic('golden_compass') ? 10 : 14;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
     this.bossSummonTimer = 8;
-    this.rerollsLeft = 2;
+    this.rerollsLeft = 2 + (this.hasRelic('lucky_dice') ? 2 : 0);
     this.endlessBonusMult = 1;
     this.frenzyTimer = 0;
     this.weatherEvent = 'none';
@@ -467,8 +521,13 @@ export class CanvasEngine {
     this.damageLog = {};
 
     this.state = 'playing';
-    const modeLabel = this.save.selectedMode === 'campaign' ? '闯关(10波)' : '无尽挑战';
-    this.showBanner(`${stage.icon} ${stage.name} · ${modeLabel}`, 2.4);
+    const modeLabel =
+      this.save.selectedMode === 'daily'
+        ? `每日挑战：${getTodayDailyModifier().name}`
+        : this.save.selectedMode === 'campaign'
+          ? '闯关(10波)'
+          : '无尽挑战';
+    this.showBanner(`${stage.icon} ${stage.name} · ${modeLabel}`, 2.6);
     this.emitHud();
   }
 
@@ -580,7 +639,8 @@ export class CanvasEngine {
 
   private getCooldownFactor(): number {
     const gemCd = this.getGemStatSum('cooldown') / 100;
-    return Math.max(0.4, 1 - this.save.meta.cooldown * 0.06 - gemCd);
+    const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
+    return Math.max(0.35, (1 - this.save.meta.cooldown * 0.05 - gemCd) * dailyCd);
   }
 
   private showBanner(text: string, duration = 2.0): void {
@@ -615,6 +675,8 @@ export class CanvasEngine {
       if (this.comboTimer <= 0) this.combo = 0;
     }
     if (this.wallHitFlash > 0) this.wallHitFlash = Math.max(0, this.wallHitFlash - dt * 3.5);
+    if (this.wallInvulnTimer > 0) this.wallInvulnTimer = Math.max(0, this.wallInvulnTimer - dt);
+    if (this.empShieldCd > 0) this.empShieldCd = Math.max(0, this.empShieldCd - dt);
     if (this.screenFlash > 0) this.screenFlash = Math.max(0, this.screenFlash - dt * 2.5);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 36);
     if (this.heroRecoil > 0) this.heroRecoil = Math.max(0, this.heroRecoil - dt * 8);
@@ -1207,7 +1269,7 @@ export class CanvasEngine {
 
     this.crateTimer -= dt;
     if (this.crateTimer <= 0 && this.crates.length < 1) {
-      this.crateTimer = 22;
+      this.crateTimer = this.hasRelic('golden_compass') ? 15 : 22;
       this.crates.push({
         x: ROAD_LEFT + 70 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 140),
         y: -40,
@@ -1265,7 +1327,10 @@ export class CanvasEngine {
 
     // Balanced exponential scaling past wave 10 so high waves are genuinely challenging!
     const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
-    const scale = (1 + (this.wave - 1) * 0.34) * expScale * this.getCurrentStage().hpMult * (isElite ? 2.4 : 1);
+    const dailyHp = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieHpMult : 1;
+    const dailySpd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieSpdMult : 1;
+    const scale =
+      (1 + (this.wave - 1) * 0.34) * expScale * this.getCurrentStage().hpMult * dailyHp * (isElite ? 2.4 : 1);
     const cfg: Record<
       Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>,
       { hp: number; spd: number; rad: number; size: number; dmg: number; xp: number; score: number; cred: number }
@@ -1285,7 +1350,7 @@ export class CanvasEngine {
       y: -30 - Math.random() * 40,
       hp: Math.round(st.hp * scale),
       maxHp: Math.round(st.hp * scale),
-      speed: st.spd * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
+      speed: st.spd * dailySpd * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
       radius: st.rad * (isElite ? 1.2 : 1),
       size: st.size * (isElite ? 1.25 : 1),
       wallDamage: Math.round(st.dmg * (1 + (this.wave - 1) * 0.1) * (isElite ? 1.4 : 1)),
@@ -1495,13 +1560,14 @@ export class CanvasEngine {
             this.sound.playExplosion(true);
             this.shake = Math.max(this.shake, 9);
             const lv = this.upgrades.skill_thermobaric || 1;
+            const fireDur = this.hasRelic('scorched_earth') ? 6.3 : 4.5;
             this.fireZones.push({
               x: b.x,
               y: b.y,
               radius: b.aoeRadius,
               dps: (26 + lv * 14) * this.getDamageMultiplier(),
-              life: 4.5,
-              maxLife: 4.5,
+              life: fireDur,
+              maxLife: fireDur,
               tickTimer: 0.25
             });
             for (let k = this.zombies.length - 1; k >= 0; k--) {
@@ -1745,17 +1811,22 @@ export class CanvasEngine {
     const heroCrit = this.getCurrentHero().id === 'frost' ? 0.12 : 0;
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
+    const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
     const critChance =
       0.08 +
       this.save.meta.crit * 0.04 +
       (this.upgrades.gun_rapid || 0) * 0.05 +
       heroCrit +
       gemCrit +
-      weatherCrit;
+      weatherCrit +
+      dailyCrit;
     const isCrit = forceCrit || Math.random() < critChance;
     const critMult = 1.65 + this.save.meta.crit * 0.15;
-    const bossMult = z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 : 1;
-    const finalDmg = Math.max(1, Math.round(rawDmg * bossMult * (isCrit ? critMult : 1)));
+    const bossMult =
+      (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 : 1) *
+      ((z.isBoss || z.isElite) && this.hasRelic('kingslayer_crown') ? 1.25 : 1);
+    const freezeMult = z.freezeTimer > 0 && this.hasRelic('permafrost_core') ? 1.25 : 1;
+    const finalDmg = Math.max(1, Math.round(rawDmg * bossMult * freezeMult * (isCrit ? critMult : 1)));
 
     this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp, finalDmg);
     z.hp -= finalDmg;
@@ -1831,13 +1902,20 @@ export class CanvasEngine {
       this.comboTimer = 3.0;
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
-      const stageCred = this.getCurrentStage().creditMult * (this.weatherEvent === 'goldrush' ? 2.5 : 1);
+      const dailyCred = this.save.selectedMode === 'daily' ? getTodayDailyModifier().creditMult : 1;
+      const stageCred =
+        this.getCurrentStage().creditMult * dailyCred * (this.weatherEvent === 'goldrush' ? 2.5 : 1);
       const rawGold = z.creditValue * stageCred * (1 + this.save.meta.greed * 0.15);
       // Fractional probabilistic drop for balanced economy
       const whole = Math.floor(rawGold);
       const frac = rawGold - whole;
       this.creditsEarned += whole + (Math.random() < frac ? 1 : 0);
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
+
+      // Relic: Blood Emblem heals 3% wall HP every 25 combo!
+      if (this.hasRelic('blood_emblem') && this.combo > 0 && this.combo % 25 === 0) {
+        this.wallHp = Math.min(this.wallMaxHp, this.wallHp + Math.round(this.wallMaxHp * 0.03));
+      }
 
       const killHeal = this.getGemStatSum('wallKillHeal');
       if (killHeal > 0) this.wallHp = Math.min(this.wallMaxHp, this.wallHp + killHeal);
@@ -1923,6 +2001,10 @@ export class CanvasEngine {
 
   private damageWall(raw: number): void {
     if (this.state !== 'playing') return;
+    if (this.wallInvulnTimer > 0) {
+      this.spawnDamageText(HERO_X, WALL_Y - 12, '🛡️ 免疫!', '#38bdf8', false);
+      return;
+    }
     const gemArmor = this.getGemStatSum('wallArmor') / 100;
     const mult = Math.max(0.35, 1 - this.save.meta.wallArmor * 0.06 - gemArmor);
     const dmg = Math.max(1, Math.round(raw * mult));
@@ -1931,6 +2013,19 @@ export class CanvasEngine {
     this.sound.playPlayerHurt();
     this.shake = Math.max(this.shake, 7);
     this.spawnDamageText(HERO_X + (Math.random() - 0.5) * 140, WALL_Y - 12, `-${dmg}`, '#ff3b5c', true);
+
+    // Relic: Absolute Barrier triggers 4s invulnerability + global knockback first time wall < 30%!
+    if (!this.aegisTriggered && this.wallHp > 0 && this.wallHp < this.wallMaxHp * 0.3 && this.hasRelic('aegis_protocol')) {
+      this.aegisTriggered = true;
+      this.wallInvulnTimer = 4.0;
+      this.spawnRing(HERO_X, WALL_Y, '#38bdf8', 360, 0.55);
+      for (const z of this.zombies) {
+        z.y = Math.max(80, z.y - (z.isBoss ? 60 : 180));
+        z.stunTimer = Math.max(z.stunTimer, 1.8);
+      }
+      this.showBanner('🛡️ 绝对壁垒触发！4秒无敌并震退全场！', 2.4);
+      this.sound.playOverdrive();
+    }
 
     if (this.wallHp <= 0) {
       this.state = 'gameover';
@@ -2492,6 +2587,20 @@ export class CanvasEngine {
     ctx.fillStyle = deckGrad;
     ctx.fillRect(0, WALL_Y + wallH - 12, STAGE_W, STAGE_H - (WALL_Y + wallH - 12));
 
+    // Wall Invulnerability Cyan Energy Dome!
+    if (this.wallInvulnTimer > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(HERO_X, WALL_Y, STAGE_W * 0.52, 42, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Electric fence glow bar when Wall Tesla is active
     if ((this.upgrades.wall_tesla || 0) > 0) {
       ctx.save();
@@ -2867,6 +2976,11 @@ export class CanvasEngine {
       combo: this.combo,
       speedMultiplier: this.speedMultiplier,
       airstrikeCharge: Math.floor(this.airstrikeCharge),
+      empShieldRatio:
+        this.empShieldCd <= 0
+          ? 1
+          : Math.max(0, 1 - this.empShieldCd / (this.empShieldMaxCd * this.getCooldownFactor())),
+      wallInvuln: this.wallInvulnTimer > 0,
       boss: boss
         ? {
             name: boss.bossName || 'BOSS',
