@@ -3488,11 +3488,15 @@ export class CanvasEngine {
     ctx.save();
     ctx.translate(HERO_X, HERO_Y + recoilY);
 
+    // Skin / Class aura ring under hero boots
     ctx.strokeStyle = skin.id !== 'default' ? skin.haloColor : hero.id === 'pyro' ? 'rgba(255,123,0,0.6)' : hero.id === 'frost' ? 'rgba(125,211,252,0.65)' : 'rgba(56,189,248,0.55)';
     ctx.lineWidth = skin.id !== 'default' ? 3.5 : 3;
     ctx.beginPath();
     ctx.ellipse(0, 32, 42, 16, 0, 0, Math.PI * 2);
     ctx.stroke();
+
+    // LoL-Grade Skin Silhouette Accessories (Wings, Shoulder Cannons, Star Halo, Bio-Packs!)
+    this.drawSkinSilhouette(ctx, skin.id);
 
     ctx.save();
     ctx.rotate(facingLeft ? tilt + 0.18 : tilt - 0.18);
@@ -3557,6 +3561,134 @@ export class CanvasEngine {
     }
   }
 
+  private drawSkinSilhouette(ctx: CanvasRenderingContext2D, skinId: string): void {
+    if (skinId === 'default') return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const t = this.elapsed;
+
+    if (skinId === 'golden_valkyrie') {
+      // Animated Golden Angel Wings + Halo!
+      const flap = Math.sin(t * 7) * 0.16;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.rotate(flap);
+        ctx.fillStyle = 'rgba(255, 212, 59, 0.42)';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(14, -18);
+        ctx.quadraticCurveTo(64, -62, 76, -18);
+        ctx.quadraticCurveTo(56, -2, 48, 8);
+        ctx.quadraticCurveTo(32, -8, 14, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -68, 22, 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (skinId === 'crimson_reaper') {
+      // Demon Bat Wings + Rotating Blood Moon Magic Circle!
+      const flap = Math.sin(t * 6) * 0.12;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.rotate(flap);
+        ctx.fillStyle = 'rgba(225, 29, 72, 0.48)';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(12, -16);
+        ctx.lineTo(66, -54);
+        ctx.lineTo(54, -22);
+        ctx.lineTo(72, -12);
+        ctx.lineTo(42, 6);
+        ctx.lineTo(14, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(0, 32);
+      ctx.rotate(t * 1.6);
+      ctx.strokeStyle = 'rgba(255, 46, 76, 0.72)';
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * 44, Math.sin(a) * 18);
+        ctx.lineTo(Math.cos(a + 2.1) * 44, Math.sin(a + 2.1) * 18);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (skinId === 'cyber_phantom') {
+      // Dual PROJECT Shoulder Holo-Cannons!
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.4)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(side * 36 - 8, -44 + Math.sin(t * 8 + side) * 3, 16, 28, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (skinId === 'void_emperor') {
+      // Spinning Cosmic Star Ring + 4 Orbiting Dark-Star Orbs!
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.78)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, -18, 52, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = t * 2.8 + (i * Math.PI) / 2;
+        const ox = Math.cos(a) * 52;
+        const oy = -18 + Math.sin(a) * 52;
+        ctx.fillStyle = i % 2 === 0 ? '#ffd43b' : '#e879f9';
+        ctx.beginPath();
+        ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (skinId === 'frost_queen') {
+      // 6-Blade Rotating Crystal Snowflake Wings!
+      ctx.save();
+      ctx.translate(0, -18);
+      ctx.rotate(t * 1.1);
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.36)';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(10, -34);
+        ctx.lineTo(0, -56);
+        ctx.lineTo(-10, -34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (skinId === 'emerald_viper') {
+      // Dual Glowing Bio-Acid Booster Tanks!
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.48)';
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(side * 28 - 7, -34, 14, 34, 6);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   private drawBullet(ctx: CanvasRenderingContext2D, b: Bullet): void {
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -3564,25 +3696,70 @@ export class CanvasEngine {
 
     if (b.kind === 'normal') {
       ctx.globalCompositeOperation = 'lighter';
-      const outerCol = b.incendiary ? '#ff5500' : '#38bdf8';
-      const grad = ctx.createLinearGradient(-26, 0, 12, 0);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(0.6, outerCol);
-      grad.addColorStop(1, '#ffffff');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = b.incendiary ? 9 : 7;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(-26, 0);
-      ctx.lineTo(10, 0);
-      ctx.stroke();
+      const skin = this.getCurrentSkin();
+      if (skin.id === 'crimson_reaper') {
+        // Blood Moon Crescent Slash Wave!
+        ctx.strokeStyle = '#ff2e4c';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(-4, 0, 14, -1.1, 1.1);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffe4e6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-3, 0, 13, -0.85, 0.85);
+        ctx.stroke();
+      } else if (skin.id === 'emerald_viper') {
+        // Spinning Bio-Shuriken!
+        ctx.rotate(this.elapsed * 20);
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(13, 3);
+          ctx.lineTo(4, -3);
+        }
+        ctx.fill();
+      } else if (skin.id === 'frost_queen' || skin.id === 'void_emperor') {
+        // Sharp Crystal / Void Star Spear!
+        ctx.fillStyle = skin.id === 'frost_queen' ? '#7dd3fc' : '#c084fc';
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(-4, 7);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-4, -7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-2, 3);
+        ctx.lineTo(-10, 0);
+        ctx.lineTo(-2, -3);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        const outerCol = b.incendiary ? '#ff5500' : skin.id !== 'default' ? skin.bulletColor : '#38bdf8';
+        const grad = ctx.createLinearGradient(-26, 0, 12, 0);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.6, outerCol);
+        grad.addColorStop(1, '#ffffff');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = b.incendiary ? 9 : 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-26, 0);
+        ctx.lineTo(10, 0);
+        ctx.stroke();
 
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-14, 0);
-      ctx.lineTo(10, 0);
-      ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(10, 0);
+        ctx.stroke();
+      }
     } else if (b.kind === 'split') {
       ctx.globalCompositeOperation = 'lighter';
       ctx.rotate(this.elapsed * 18);
