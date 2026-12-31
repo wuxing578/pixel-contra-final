@@ -374,7 +374,7 @@ function getSynergyHintForCard(upgradeId: string): string | null {
     ['skill_mines', 'skill_thermobaric', '💣🔥 烈焰雷区'],
     ['skill_tornado', 'skill_thermobaric', '🌪️🔥 烈焰风暴'],
     ['skill_beam', 'skill_cryo', '☄️❄️ 极寒射线'],
-    ['skill_sawblade', 'skill_thermobaric', '🪃🔥 烈焰电锯'],
+    ['skill_sawblade', 'skill_thermobaric', '🌀🔥 烈焰电锯'],
     ['skill_blackhole', 'skill_lightning', '🌌⚡ 虚空雷暴'],
     ['skill_meteor', 'skill_blackhole', '☄️🌌 灭世陨星'],
     ['skill_chainblade', 'skill_cryo', '⚡❄️ 极光瞬刃']
@@ -1658,7 +1658,7 @@ function renderGuide(): void {
     { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' },
     { icon: '🌪️🔥', name: '烈焰风暴', req: '旋风加农 + 温压燃烧弹', fx: '龙卷风进化为炽热火龙卷，绞杀伤害 +45% 并群体灼烧' },
     { icon: '☄️❄️', name: '极寒射线', req: '高能射线 + 干冰急冻弹', fx: '高能激光升级为冰霜射线，瞬间冰冻沿途全部僵尸 1.4 秒' },
-    { icon: '🪃🔥', name: '烈焰电锯', req: '回旋锯刃 + 温压燃烧弹', fx: '合金锯刃进化为火焰锯轮，点燃沿途全员且伤害 +45%' },
+    { icon: '🌀🔥', name: '烈焰电锯', req: '回旋锯刃 + 温压燃烧弹', fx: '合金锯刃进化为火焰锯轮，点燃沿途全员且伤害 +45%' },
     { icon: '🌌⚡', name: '虚空雷暴', req: '黑洞奇点 + 电磁雷击', fx: '黑洞坍缩瞬间向周围 5 名僵尸轰出连锁暗紫天雷' },
     { icon: '☄️🌌', name: '灭世陨星', req: '天火陨石雨 + 黑洞奇点', fx: '陨石砸落产生引力坍缩聚怪，并额外造成 +35% 范围爆发' },
     { icon: '⚡❄️', name: '极光瞬刃', req: '链式光刃 + 干冰急冻弹', fx: '弹射光刃每次斩击冰冻目标 1.2 秒并触发 +40% 碎冰增伤' }

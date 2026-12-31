@@ -643,23 +643,25 @@ body {
 
 .banner-toast {
   position: absolute;
-  top: 90px;
+  top: 72px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 92%;
+  max-width: 90%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding: 6px 16px;
+  padding: 4px 12px;
   border-radius: 99px;
-  background: linear-gradient(180deg, #ffd43b, #ff9f1c);
-  border: 3px solid var(--ink);
-  box-shadow: 0 4px 0 var(--ink);
-  color: var(--ink);
-  font-weight: 900;
-  font-size: 12px;
+  background: rgba(15, 23, 46, 0.72);
+  border: 1.5px solid rgba(255, 212, 59, 0.75);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  color: #fef08a;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.3px;
   z-index: 20;
-  animation: popBanner 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  animation: popBanner 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes popBanner {

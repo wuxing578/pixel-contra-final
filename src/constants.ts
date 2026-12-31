@@ -411,7 +411,7 @@ export const SKILL_MASTERY_LIST = [
   { id: 'skill_beam', name: '高能射线', icon: '☄️', label: '☄️ 高能射线' },
   { id: 'skill_orbital', name: '卫星离子炮', icon: '🛰️', label: '🛰️ 卫星离子炮' },
   { id: 'skill_mines', name: '集束地雷阵', icon: '💣', label: '💣 集束地雷阵' },
-  { id: 'skill_sawblade', name: '回旋锯刃', icon: '🪃', label: '🪃 回旋锯刃' },
+  { id: 'skill_sawblade', name: '回旋锯刃', icon: '🌀', label: '🌀 回旋锯刃' },
   { id: 'skill_blackhole', name: '黑洞奇点', icon: '🌌', label: '🌌 黑洞奇点' },
   { id: 'skill_meteor', name: '天火陨石雨', icon: '☄️', label: '☄️ 天火陨石雨' },
   { id: 'skill_chainblade', name: '链式光刃', icon: '⚡', label: '⚡ 链式光刃' }
@@ -1383,7 +1383,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     name: '回旋锯刃',
     category: 'skill',
     rarity: 'epic',
-    icon: '🪃',
+    icon: '🌀',
     maxLevel: 6,
     desc: (lv) =>
       lv === 1

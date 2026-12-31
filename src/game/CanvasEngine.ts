@@ -1616,7 +1616,7 @@ export class CanvasEngine {
               s.damage,
               false,
               s.fiery ? '#ff7b00' : '#e2e8f0',
-              s.fiery ? '🪃🔥 烈焰电锯' : '🪃 回旋锯刃'
+              s.fiery ? '🌀🔥 烈焰电锯' : '🌀 回旋锯刃'
             );
           }
         }
@@ -4423,7 +4423,7 @@ export class CanvasEngine {
       activeSynergies.push({ icon: '☄️❄️', name: '极寒射线' });
     }
     if ((this.upgrades.skill_sawblade || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
-      activeSynergies.push({ icon: '🪃🔥', name: '烈焰电锯' });
+      activeSynergies.push({ icon: '🌀🔥', name: '烈焰电锯' });
     }
     if ((this.upgrades.skill_blackhole || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
       activeSynergies.push({ icon: '🌌⚡', name: '虚空雷暴' });
