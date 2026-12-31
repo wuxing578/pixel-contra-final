@@ -544,18 +544,62 @@ function renderBattleView(): void {
   petBadge.style.borderColor = activePet.color;
 
   const stageBox = $('stage-selector');
+  stageBox.className = 'route-map-wrap';
   stageBox.innerHTML = '';
   const diff = save.selectedMode === 'campaign' ? save.selectedDifficulty : 'normal';
   const totalStars = getTotalStars();
   $('stage-unlock-hint').textContent = `总星 ★${totalStars}/${STAGES.length * 9} · ${DIFFICULTIES[diff].name}`;
 
-  for (const s of STAGES) {
+  // S-Curve coordinates (4 top L->R, curve down right, 4 bottom R->L)
+  const coords: [number, number][] = [
+    [13, 28],
+    [38, 28],
+    [62, 28],
+    [87, 28],
+    [87, 74],
+    [62, 74],
+    [38, 74],
+    [13, 74]
+  ];
+
+  // Build glowing SVG route lines connecting stages 1 -> 8
+  const svgParts: string[] = [];
+  for (let i = 0; i < STAGES.length - 1; i++) {
+    const [x1, y1] = coords[i];
+    const [x2, y2] = coords[i + 1];
+    const nextUnlocked = isStageUnlocked(STAGES[i + 1].index, diff);
+    const stroke = nextUnlocked ? '#ffd43b' : 'rgba(148,163,184,0.32)';
+    const dash = nextUnlocked ? '' : 'stroke-dasharray="5 5"';
+    const w = nextUnlocked ? '3.2' : '2.2';
+    const sx1 = x1 * 4;
+    const sy1 = (y1 / 100) * 156;
+    const sx2 = x2 * 4;
+    const sy2 = (y2 / 100) * 156;
+    if (i === 3) {
+      svgParts.push(
+        `<path d="M ${sx1} ${sy1} C ${sx1 + 42} ${sy1 + 12}, ${sx2 + 42} ${sy2 - 12}, ${sx2} ${sy2}" fill="none" stroke="${stroke}" stroke-width="${w}" ${dash} stroke-linecap="round"/>`
+      );
+    } else {
+      svgParts.push(
+        `<line x1="${sx1}" y1="${sy1}" x2="${sx2}" y2="${sy2}" stroke="${stroke}" stroke-width="${w}" ${dash} stroke-linecap="round"/>`
+      );
+    }
+  }
+  stageBox.innerHTML = `<svg class="route-map-svg" viewBox="0 0 400 156" preserveAspectRatio="none">${svgParts.join('')}</svg>`;
+
+  STAGES.forEach((s, idx) => {
     const unlocked = isStageUnlocked(s.index, diff);
     const stars = save.clearedStages[getStageClearKey(s.id, diff)] || 0;
-    const starStr = stars > 0 ? '★'.repeat(stars) : unlocked ? s.subtitle : `需解锁`;
+    const [px, py] = coords[idx] || [50, 50];
     const btn = document.createElement('button');
-    btn.className = `sel-card ${s.id === save.selectedStage ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
-    btn.innerHTML = `<span class="sel-icon">${unlocked ? s.icon : '🔒'}</span><span class="sel-name">${s.name}</span><span class="sel-sub" style="color:${stars > 0 ? '#ffd43b' : '#cbd5e1'}">${starStr}</span>`;
+    btn.className = `map-node ${s.id === save.selectedStage ? 'active' : ''} ${stars > 0 ? 'cleared' : ''} ${unlocked ? '' : 'locked'}`;
+    btn.style.left = `${px}%`;
+    btn.style.top = `${py}%`;
+    btn.innerHTML = `
+      <span class="map-pin">${unlocked ? s.icon : '🔒'}</span>
+      <span class="map-label">${s.name}</span>
+      <span class="map-stars">${stars > 0 ? '★'.repeat(stars) : unlocked ? s.subtitle : ''}</span>
+    `;
     btn.addEventListener('click', () => {
       if (!unlocked) {
         showToast(`请先通关上一关或先通关普通/困难第 1 关解锁！`, true);
@@ -569,7 +613,7 @@ function renderBattleView(): void {
       renderBattleView();
     });
     stageBox.appendChild(btn);
-  }
+  });
 
   // Patrol Idle Loot
   const p = getPatrolAccumulated();
