@@ -133,7 +133,8 @@ function renderHud(hud: HudSnapshot): void {
 
   $('hud-level').textContent = String(hud.level);
   $('hud-xp-fill').style.width = `${Math.max(0, Math.min(100, (hud.xp / hud.xpToNext) * 100))}%`;
-  $('hud-wave').textContent = String(hud.wave);
+  $('hud-wave').textContent =
+    save.selectedMode === 'campaign' ? `${hud.wave}/10` : String(hud.wave);
   $('hud-wave-time').textContent = String(hud.waveTimeLeft);
 
   const bossBar = $('boss-bar');
@@ -407,7 +408,8 @@ function renderHeroAndStageSelectors(): void {
   const stageBox = $('stage-selector');
   stageBox.innerHTML = '';
   const clearedCount = Object.keys(save.clearedStages).length;
-  $('stage-unlock-hint').textContent = `(已通关 ${clearedCount}/${STAGES.length})`;
+  const totalStars = Object.values(save.clearedStages).reduce((a, b) => a + b, 0);
+  $('stage-unlock-hint').textContent = `(通关 ${clearedCount}/${STAGES.length} · ★${totalStars}/${STAGES.length * 3})`;
 
   for (const s of STAGES) {
     const unlocked = isStageUnlocked(s.index);

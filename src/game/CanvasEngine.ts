@@ -133,6 +133,7 @@ interface SupplyCrate {
   targetY: number;
   hp: number;
   life: number;
+  isSkillChest?: boolean;
 }
 
 interface LandMine {
@@ -322,11 +323,20 @@ export class CanvasEngine {
       if (target && target.closest('button, .modal-card, .upgrade-card, .hud-btn')) return;
       this.pointerDown = true;
       this.mapPointer(e);
-      // Instant tap on supply crate
+      // Instant tap on supply crate OR intercept enemy acid/mortar fireballs!
       for (let i = this.crates.length - 1; i >= 0; i--) {
         const c = this.crates[i];
-        if (Math.hypot(c.x - this.pointerX, c.y - this.pointerY) < 42) {
+        if (Math.hypot(c.x - this.pointerX, c.y - this.pointerY) < 44) {
           this.collectCrate(i);
+        }
+      }
+      for (let i = this.bullets.length - 1; i >= 0; i--) {
+        const b = this.bullets[i];
+        if (b.kind === 'acid' && Math.hypot(b.x - this.pointerX, b.y - this.pointerY) < 38) {
+          this.spawnExplosionVfx(b.x, b.y, 46, '#ffd43b');
+          this.spawnDamageText(b.x, b.y, '拦截成功!', '#38bdf8', true);
+          this.sound.playHit(true);
+          this.bullets.splice(i, 1);
         }
       }
     };
@@ -1168,11 +1178,30 @@ export class CanvasEngine {
     } else {
       this.bossSummonTimer -= dt;
       if (this.bossSummonTimer <= 0) {
-        this.bossSummonTimer = 8.0;
+        this.bossSummonTimer = 7.5;
         const boss = this.zombies.find((z) => z.isBoss)!;
         this.spawnRing(boss.x, boss.y, '#ff3b5c', 120, 0.45);
         this.spawnZombie('runner');
         this.spawnZombie('runner');
+        // Boss fires 2 interceptable Crimson Mortar Fireballs toward the Fortress Wall!
+        for (const offset of [-75, 75]) {
+          const tx = Math.max(ROAD_LEFT + 40, Math.min(ROAD_RIGHT - 40, HERO_X + offset));
+          const a = Math.atan2(WALL_Y - boss.y, tx - boss.x);
+          this.bullets.push({
+            x: boss.x,
+            y: boss.y + 30,
+            vx: Math.cos(a) * 195,
+            vy: Math.sin(a) * 195,
+            damage: Math.round(boss.wallDamage * 0.75),
+            radius: 18,
+            life: 4.5,
+            pierce: 0,
+            hitIds: new Set(),
+            kind: 'acid',
+            angle: a
+          });
+        }
+        this.showBanner('🔥 尸王发射火球！点击火球可凌空拦截！', 1.8);
       }
     }
 
@@ -1667,10 +1696,18 @@ export class CanvasEngine {
     if (!c) return;
     this.crates.splice(idx, 1);
 
-    const roll = Math.floor(Math.random() * 4);
     this.sound.playOverdrive();
-    this.spawnRing(c.x, c.y, '#ffd43b', 110, 0.48);
-    this.spawnSparks(c.x, c.y, '#ffd43b', 20);
+    this.spawnRing(c.x, c.y, c.isSkillChest ? '#e879f9' : '#ffd43b', 115, 0.48);
+    this.spawnSparks(c.x, c.y, c.isSkillChest ? '#e879f9' : '#ffd43b', 22);
+
+    if (c.isSkillChest) {
+      this.spawnDamageText(c.x, c.y - 10, '🎁 免费技能宝箱!', '#e879f9', true);
+      this.showBanner('🎁 精英技能宝箱！免费挑选一项强化！', 2.0);
+      this.triggerLevelUp();
+      return;
+    }
+
+    const roll = Math.floor(Math.random() * 4);
 
     if (roll === 0) {
       this.frenzyTimer = 12;
@@ -1763,9 +1800,27 @@ export class CanvasEngine {
       }
 
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + Math.round(this.wallMaxHp * 0.2));
-      this.showBanner('🏆 尸王已击杀！防线修复 +20%！', 2.6);
+      this.showBanner('🏆 尸王已击杀！掉落技能宝箱 + 防线修复！', 2.6);
+      this.crates.push({
+        x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
+        y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
+        targetY: Math.max(140, Math.min(WALL_Y - 120, z.y)),
+        hp: 30,
+        life: 18,
+        isSkillChest: true
+      });
       this.waveTimer = 4;
     } else {
+      if (z.isElite && Math.random() < 0.55) {
+        this.crates.push({
+          x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
+          y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
+          targetY: Math.max(140, Math.min(WALL_Y - 120, z.y)),
+          hp: 30,
+          life: 16,
+          isSkillChest: true
+        });
+      }
       this.spawnSparks(z.x, z.y, '#84cc16', 10);
       this.sound.playExplosion(false);
     }
@@ -2146,25 +2201,25 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // 3. Supply Crates
+    // 3. Supply Crates & Purple Elite Skill Chests
     for (const c of this.crates) {
       ctx.save();
       ctx.translate(c.x, c.y);
       const pulse = 1 + Math.sin(this.elapsed * 8) * 0.08;
-      ctx.strokeStyle = 'rgba(255, 212, 59, 0.85)';
+      ctx.strokeStyle = c.isSkillChest ? 'rgba(232, 121, 249, 0.92)' : 'rgba(255, 212, 59, 0.85)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(0, 4, 28 * pulse, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = c.isSkillChest ? '#9333ea' : '#f59e0b';
       ctx.strokeStyle = '#141824';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(-18, -18, 36, 36, 7);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fef08a';
+      ctx.fillStyle = c.isSkillChest ? '#f5d0fe' : '#fef08a';
       ctx.fillRect(-16, -4, 32, 8);
       ctx.fillRect(-4, -16, 8, 32);
       ctx.restore();
@@ -2615,11 +2670,12 @@ export class CanvasEngine {
       ctx.closePath();
       ctx.fill();
     } else if (b.kind === 'acid') {
-      ctx.fillStyle = '#a3e635';
-      ctx.strokeStyle = '#365314';
-      ctx.lineWidth = 2;
+      const isMortar = b.radius >= 16;
+      ctx.fillStyle = isMortar ? '#ff3b5c' : '#a3e635';
+      ctx.strokeStyle = isMortar ? '#fef08a' : '#365314';
+      ctx.lineWidth = isMortar ? 3 : 2;
       ctx.beginPath();
-      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.arc(0, 0, isMortar ? 14 : 9, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }

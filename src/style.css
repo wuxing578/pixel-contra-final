@@ -150,13 +150,24 @@ body {
 }
 
 .ability-slot {
-  width: 98px;
-  height: 52px;
-  padding: 6px 8px;
+  width: 104px;
+  height: 50px;
+  padding: 6px 9px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  background: linear-gradient(180deg, #273c75, #192a56);
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 4px 0 var(--ink), 0 0 12px rgba(56, 189, 248, 0.28);
+  border-radius: 13px;
+}
+
+.overdrive-slot.ready {
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  border-color: #fef08a;
+  box-shadow: 0 4px 0 var(--ink), 0 0 18px rgba(255, 212, 59, 0.75);
+  animation: pulseGold 0.75s infinite alternate;
 }
 
 .hud-bottom {
