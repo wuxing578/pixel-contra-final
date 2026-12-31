@@ -76,6 +76,7 @@ export interface HeroDef {
   ringColor: number;
   unlockCost: number;
   unlockStageIndex: number; // 0 = free, 1 = clear stage 1, etc.
+  unlockCmdLv: number;
 }
 
 export interface StageDef {
@@ -210,6 +211,7 @@ export interface WeaponDef {
   icon: string;
   costGold: number;
   costDiamonds: number;
+  unlockCmdLv: number;
   tag: string;
   desc: string;
   fireRateMult: number;
@@ -247,6 +249,7 @@ export interface DroneDef {
   color: string;
   costGold: number;
   costDiamonds: number;
+  unlockCmdLv: number;
   skillName: string;
   skillDesc: string;
   bonusDesc: string;

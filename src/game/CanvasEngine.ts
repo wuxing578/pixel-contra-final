@@ -2724,8 +2724,8 @@ export class CanvasEngine {
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
       const dailyCred = this.save.selectedMode === 'daily' ? getTodayDailyModifier().creditMult : 1;
-      const stageGoldMult = Math.min(12, this.getCurrentStage().creditMult) * dailyCred * (this.weatherEvent === 'goldrush' ? 2.2 : 1);
-      const rawGold = z.creditValue * 3.8 * stageGoldMult * (1 + this.save.meta.greed * 0.12);
+      const stageGoldMult = Math.min(8, this.getCurrentStage().creditMult) * dailyCred * (this.weatherEvent === 'goldrush' ? 2.0 : 1);
+      const rawGold = z.creditValue * 2.4 * stageGoldMult * (1 + this.save.meta.greed * 0.1);
       this.goldEarned += Math.max(1, Math.round(rawGold));
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
 

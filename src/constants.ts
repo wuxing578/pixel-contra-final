@@ -43,7 +43,8 @@ export const HEROES: HeroDef[] = [
     tintHex: 0xffffff,
     ringColor: 0x38bdf8,
     unlockCost: 0,
-    unlockStageIndex: 0
+    unlockStageIndex: 0,
+    unlockCmdLv: 1
   },
   {
     id: 'pyro',
@@ -55,8 +56,9 @@ export const HEROES: HeroDef[] = [
     passiveDesc: '开局自带【温压燃烧弹 Lv.1】，火焰与爆炸伤害 +25%',
     tintHex: 0xffd1b3,
     ringColor: 0xff7b00,
-    unlockCost: 680,
-    unlockStageIndex: 1
+    unlockCost: 980,
+    unlockStageIndex: 1,
+    unlockCmdLv: 4
   },
   {
     id: 'frost',
@@ -68,8 +70,9 @@ export const HEROES: HeroDef[] = [
     passiveDesc: '开局自带【干冰急冻弹 Lv.1】，暴击率 +12%，冰冻延长 35%',
     tintHex: 0xc2f0ff,
     ringColor: 0x7dd3fc,
-    unlockCost: 1280,
-    unlockStageIndex: 2
+    unlockCost: 1980,
+    unlockStageIndex: 2,
+    unlockCmdLv: 8
   },
   {
     id: 'void',
@@ -81,8 +84,9 @@ export const HEROES: HeroDef[] = [
     passiveDesc: '开局自带【高能射线 Lv.1】，全技能冷却 -12%，暴击伤害 +35%',
     tintHex: 0xe9d5ff,
     ringColor: 0xc084fc,
-    unlockCost: 1980,
-    unlockStageIndex: 4
+    unlockCost: 3280,
+    unlockStageIndex: 4,
+    unlockCmdLv: 12
   }
 ];
 
@@ -495,7 +499,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'golden_valkyrie',
     name: '黄金女武神',
     icon: '👑',
-    cost: 380,
+    cost: 680,
     bonusDesc: '全武器与技能伤害 +12% · 黄金弹道',
     cssFilter: 'sepia(0.85) saturate(2.6) hue-rotate(-8deg) brightness(1.12)',
     haloColor: '#ffd43b',
@@ -509,7 +513,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'crimson_reaper',
     name: '猩红死神',
     icon: '🩸',
-    cost: 580,
+    cost: 980,
     bonusDesc: '暴击率 +8% · 全伤 +8% · 猩红弹道',
     cssFilter: 'hue-rotate(140deg) saturate(2.2) contrast(1.1)',
     haloColor: '#ff2e4c',
@@ -523,7 +527,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'cyber_phantom',
     name: '霓虹幻影',
     icon: '⚡',
-    cost: 880,
+    cost: 1680,
     bonusDesc: '全技能冷却 -10% · 暴击 +5% · 霓虹弹道',
     cssFilter: 'hue-rotate(75deg) saturate(2.1) brightness(1.1)',
     haloColor: '#c084fc',
@@ -537,7 +541,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'void_emperor',
     name: '虚空机甲皇',
     icon: '🌌',
-    cost: 2280,
+    cost: 3880,
     bonusDesc: '全伤 +18% · 防线 +300 · 虚空紫金光环',
     cssFilter: 'hue-rotate(255deg) saturate(2.4) contrast(1.15) brightness(1.08)',
     haloColor: '#a855f7',
@@ -551,7 +555,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'frost_queen',
     name: '极地冰皇',
     icon: '❄️',
-    cost: 1280,
+    cost: 2280,
     bonusDesc: '暴击率 +10% · 冷却 -8% · 极寒晶蓝光环',
     cssFilter: 'hue-rotate(185deg) saturate(1.8) brightness(1.18)',
     haloColor: '#7dd3fc',
@@ -565,7 +569,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'emerald_viper',
     name: '剧毒幽灵',
     icon: '☣️',
-    cost: 1680,
+    cost: 2980,
     bonusDesc: '全伤 +14% · 防线 +180 · 荧光翡翠光环',
     cssFilter: 'hue-rotate(285deg) saturate(2.3) brightness(1.1)',
     haloColor: '#4ade80',
@@ -584,6 +588,7 @@ export const WEAPONS: WeaponDef[] = [
     icon: '🔫',
     costGold: 0,
     costDiamonds: 0,
+    unlockCmdLv: 1,
     tag: '全能均衡',
     desc: '经典高稳等离子步枪，射速均衡，精准连发',
     fireRateMult: 1.0,
@@ -600,8 +605,9 @@ export const WEAPONS: WeaponDef[] = [
     id: 'shotgun',
     name: '爆裂霰弹炮',
     icon: '💥',
-    costGold: 2800,
+    costGold: 4800,
     costDiamonds: 0,
+    unlockCmdLv: 3,
     tag: '扇形清潮·击退',
     desc: '每次喷射 5 发炽热散弹并强力击退僵尸，贴脸清潮极爽',
     fireRateMult: 0.62,
@@ -619,7 +625,8 @@ export const WEAPONS: WeaponDef[] = [
     name: '电磁加特林',
     icon: '⚙️',
     costGold: 0,
-    costDiamonds: 580,
+    costDiamonds: 980,
+    unlockCmdLv: 6,
     tag: '超高速弹幕',
     desc: '三管旋转机枪，射速 +135% 倾泻密集弹雨，压制力拉满',
     fireRateMult: 2.35,
@@ -637,7 +644,8 @@ export const WEAPONS: WeaponDef[] = [
     name: '轨道穿甲狙',
     icon: '🎯',
     costGold: 0,
-    costDiamonds: 980,
+    costDiamonds: 1680,
+    unlockCmdLv: 10,
     tag: '高暴贯穿·秒王',
     desc: '发射磁轨贯穿光弹，单发伤害 2.85x，暴击 +18%，自带 +4 穿透',
     fireRateMult: 0.45,
@@ -660,6 +668,7 @@ export const DRONES: DroneDef[] = [
     color: '#38bdf8',
     costGold: 0,
     costDiamonds: 0,
+    unlockCmdLv: 1,
     skillName: '双联脉冲连射',
     skillDesc: '每 1.05 秒发射双发高能脉冲弹精准补刀',
     bonusDesc: '全伤 +4%',
@@ -671,8 +680,9 @@ export const DRONES: DroneDef[] = [
     name: '炽焰支援机',
     icon: '🔥',
     color: '#fb923c',
-    costGold: 3200,
+    costGold: 5600,
     costDiamonds: 0,
+    unlockCmdLv: 5,
     skillName: '微型爆裂导弹',
     skillDesc: '每 2.0 秒发射追踪爆裂导弹，大范围轰炸并点燃尸潮',
     bonusDesc: '全伤 +10%',
@@ -685,7 +695,8 @@ export const DRONES: DroneDef[] = [
     icon: '❄️',
     color: '#7dd3fc',
     costGold: 0,
-    costDiamonds: 680,
+    costDiamonds: 1180,
+    unlockCmdLv: 9,
     skillName: '零度冰霜脉冲',
     skillDesc: '每 2.1 秒释放极寒冲击波，冰冻前排冲脸尸潮',
     bonusDesc: '全伤 +8% · 技能冷却 -4%',
@@ -698,7 +709,8 @@ export const DRONES: DroneDef[] = [
     icon: '⚡',
     color: '#c084fc',
     costGold: 0,
-    costDiamonds: 1180,
+    costDiamonds: 1980,
+    unlockCmdLv: 14,
     skillName: '双联破盾电磁炮',
     skillDesc: '每 1.7 秒齐射双道电磁射线，对精英与 Boss 护盾造成 1.75x 破盾伤害',
     bonusDesc: '全伤 +15% · 技能冷却 -6%',
@@ -732,7 +744,7 @@ export const PETS: PetDef[] = [
     name: '烈焰雏凤',
     icon: '🐦‍🔥',
     sprite: 'assets/pet_phoenix.png',
-    cost: 480,
+    cost: 880,
     color: '#ff7b00',
     skillName: '炽炎爆裂球',
     skillDesc: '每 2.6 秒发射爆裂火球灼烧成群尸潮',
@@ -745,7 +757,7 @@ export const PETS: PetDef[] = [
     name: '极寒雪鸮',
     icon: '🦉',
     sprite: 'assets/pet_frostowl.png',
-    cost: 780,
+    cost: 1480,
     color: '#7dd3fc',
     skillName: '冰霜羽箭',
     skillDesc: '每 2.8 秒发射冰霜羽箭冰冻前排僵尸 1.8 秒',
@@ -758,7 +770,7 @@ export const PETS: PetDef[] = [
     name: '虚空机甲龙',
     icon: '🐉',
     sprite: 'assets/pet_phoenix.png',
-    cost: 1580,
+    cost: 2980,
     color: '#c084fc',
     skillName: '虚空双雷炮',
     skillDesc: '每 2.1 秒喷射双发虚空雷电穿透清场',
@@ -771,7 +783,7 @@ export const PETS: PetDef[] = [
     name: '泰坦炮塔机',
     icon: '🤖',
     sprite: 'assets/pet_titanbot.png',
-    cost: 1180,
+    cost: 2280,
     color: '#f59e0b',
     skillName: '高爆重炮',
     skillDesc: '每 2.3 秒轰射高爆炮弹范围重击尸潮',
@@ -784,7 +796,7 @@ export const PETS: PetDef[] = [
     name: '九尾星狐',
     icon: '🦊',
     sprite: 'assets/pet_celestial.png',
-    cost: 2280,
+    cost: 3980,
     color: '#fb7185',
     skillName: '九尾星辰雷',
     skillDesc: '每 1.9 秒释放 3 道星辰雷电精准锁敌',
@@ -975,8 +987,8 @@ export const DAILY_QUEST_DEFS = [
   }
 ];
 
-export const GEM_DRAW_COST = 60;
-export const GEM_DRAW10_COST = 540;
+export const GEM_DRAW_COST = 100;
+export const GEM_DRAW10_COST = 900;
 export const GACHA_PITY_MAX = 30;
 
 export const BATTLE_PASS_TIERS: BattlePassTier[] = [

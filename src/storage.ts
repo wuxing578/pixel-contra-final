@@ -22,6 +22,117 @@ function createFreshDailyQuests(): DailyQuestState {
 }
 
 const STORAGE_KEY = 'bangbang_zombie_3d_save_v2';
+const ACCOUNTS_KEY = 'bangbang_accounts_v1';
+const ACTIVE_ACCOUNT_KEY = 'bangbang_active_account_v1';
+
+export interface LocalAccount {
+  id: string;
+  uid: number;
+  username: string;
+  password: string;
+  nickname: string;
+  createdAt: string;
+}
+
+export function listAccounts(): LocalAccount[] {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    const arr = raw ? (JSON.parse(raw) as LocalAccount[]) : [];
+    if (Array.isArray(arr) && arr.length > 0) return arr;
+  } catch {
+    // ignore
+  }
+  const guest: LocalAccount = {
+    id: 'guest_default',
+    uid: 10001,
+    username: 'guest',
+    password: '',
+    nickname: '防线指挥官',
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([guest]));
+    localStorage.setItem(ACTIVE_ACCOUNT_KEY, guest.id);
+  } catch {
+    // ignore
+  }
+  return [guest];
+}
+
+export function getActiveAccount(): LocalAccount {
+  const list = listAccounts();
+  const activeId = localStorage.getItem(ACTIVE_ACCOUNT_KEY) || list[0].id;
+  return list.find((a) => a.id === activeId) || list[0];
+}
+
+export function setActiveAccount(accountId: string): LocalAccount {
+  const list = listAccounts();
+  const found = list.find((a) => a.id === accountId) || list[0];
+  try {
+    localStorage.setItem(ACTIVE_ACCOUNT_KEY, found.id);
+  } catch {
+    // ignore
+  }
+  return found;
+}
+
+export function registerLocalAccount(
+  username: string,
+  password: string,
+  nickname: string
+): { ok: true; account: LocalAccount } | { ok: false; error: string } {
+  const cleanUser = username.trim().toLowerCase();
+  if (cleanUser.length < 3) return { ok: false, error: '账号名至少需要 3 个字符' };
+  const list = listAccounts();
+  if (list.some((a) => a.username === cleanUser)) return { ok: false, error: '该账号名已存在，请直接登录或换一个' };
+  const maxUid = list.reduce((m, a) => Math.max(m, a.uid || 10000), 10000);
+  const acc: LocalAccount = {
+    id: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    uid: maxUid + 1,
+    username: cleanUser,
+    password: password.trim(),
+    nickname: nickname.trim() || `指挥官${maxUid + 1}`,
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  list.push(acc);
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+    localStorage.setItem(ACTIVE_ACCOUNT_KEY, acc.id);
+  } catch {
+    // ignore
+  }
+  return { ok: true, account: acc };
+}
+
+export function loginLocalAccount(
+  username: string,
+  password: string
+): { ok: true; account: LocalAccount } | { ok: false; error: string } {
+  const cleanUser = username.trim().toLowerCase();
+  const list = listAccounts();
+  const found = list.find((a) => a.username === cleanUser);
+  if (!found) return { ok: false, error: '未找到该本地账号，请先注册' };
+  if (found.password && found.password !== password.trim()) return { ok: false, error: '密码不正确' };
+  setActiveAccount(found.id);
+  return { ok: true, account: found };
+}
+
+export function updateAccountNickname(accountId: string, nickname: string): void {
+  const list = listAccounts();
+  const target = list.find((a) => a.id === accountId);
+  if (!target) return;
+  target.nickname = nickname.trim().slice(0, 12) || target.nickname;
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+}
+
+function getSaveStorageKey(): string {
+  const acc = getActiveAccount();
+  return acc.id === 'guest_default' ? STORAGE_KEY : `${STORAGE_KEY}_${acc.id}`;
+}
 
 const DEFAULT_META: Record<MetaUpgradeId, number> = {
   wallHp: 0,
@@ -309,7 +420,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
 
 export function loadSave(): SaveData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getSaveStorageKey());
     if (!raw) return createDefaultSave();
     return sanitizeSave(JSON.parse(raw) as Partial<SaveData>);
   } catch {
@@ -319,7 +430,7 @@ export function loadSave(): SaveData {
 
 export function persistSave(data: SaveData): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(getSaveStorageKey(), JSON.stringify(data));
   } catch {
     // ignore
   }

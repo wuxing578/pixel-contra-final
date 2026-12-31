@@ -49,11 +49,17 @@ import { CanvasEngine } from './game/CanvasEngine';
 import {
   addCommanderXp,
   COMMANDER_MAX_LEVEL,
+  getActiveAccount,
   getCommanderXpNeeded,
+  listAccounts,
   loadSave,
+  loginLocalAccount,
   persistSave,
   recordRunResult,
-  sanitizeSave
+  registerLocalAccount,
+  sanitizeSave,
+  setActiveAccount,
+  updateAccountNickname
 } from './storage';
 import type { DifficultyId, GemItem, GemStatType, HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
 
@@ -71,6 +77,7 @@ const levelupModal = $<HTMLDivElement>('levelup-modal');
 const smeltModal = $<HTMLDivElement>('smelt-modal');
 const gachaModal = $<HTMLDivElement>('gacha-modal');
 const settingsModal = $<HTMLDivElement>('settings-modal');
+const accountModal = $<HTMLDivElement>('account-modal');
 const rankModal = $<HTMLDivElement>('rank-modal');
 const pauseModal = $<HTMLDivElement>('pause-modal');
 const gameoverModal = $<HTMLDivElement>('gameover-modal');
@@ -245,10 +252,10 @@ function switchTab(tab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards'): void {
 
 function getPatrolAccumulated(): { mins: number; gold: number; diamonds: number } {
   const mins = Math.min(24 * 60, Math.max(0, Math.floor((Date.now() - save.lastPatrolTime) / 60000)));
-  const stageFactor = 1 + Object.keys(save.clearedStages).length * 0.32;
+  const stageFactor = 1 + Object.keys(save.clearedStages).length * 0.25;
   return {
     mins,
-    gold: Math.round(mins * 40 * stageFactor),
+    gold: Math.round(mins * 26 * stageFactor),
     diamonds: 0
   };
 }
@@ -477,12 +484,13 @@ function updateTopBarAndDots(): void {
                           : '防线新兵';
   const cmdLv = save.commanderLevel || 1;
   const cmdNeed = getCommanderXpNeeded(cmdLv);
+  const acc = getActiveAccount();
   const rankBadge = $('menu-rank-badge');
-  rankBadge.textContent = `Lv.${cmdLv} ${rankTitle} · ${power.toLocaleString()}`;
+  rankBadge.textContent = `Lv.${cmdLv} ${acc.nickname} · ${power.toLocaleString()}`;
   rankBadge.title =
     cmdLv >= COMMANDER_MAX_LEVEL
-      ? `指挥官已满级 Lv.${COMMANDER_MAX_LEVEL}（装备上限 Lv.${COMMANDER_MAX_LEVEL}）`
-      : `指挥官经验：${save.commanderXp || 0}/${cmdNeed}（装备锻造上限 Lv.${cmdLv}）`;
+      ? `UID:${acc.uid} · ${rankTitle} · 已满级 Lv.${COMMANDER_MAX_LEVEL}（点击管理账号）`
+      : `UID:${acc.uid} · ${rankTitle} · 经验 ${save.commanderXp || 0}/${cmdNeed}（点击管理账号）`;
 
   // Toggles sync
   const autoAirOn = !!save.settings.autoAirstrike;
@@ -565,12 +573,15 @@ function isEndlessUnlocked(): boolean {
 
 function renderBattleView(): void {
   const endlessOpen = isEndlessUnlocked();
+  const bossRushOpen = (save.commanderLevel || 1) >= 5;
   if (!endlessOpen && save.selectedMode === 'endless') save.selectedMode = 'campaign';
+  if (!bossRushOpen && save.selectedMode === 'bossrush') save.selectedMode = 'campaign';
   $('mode-campaign').classList.toggle('active', save.selectedMode === 'campaign');
   $('mode-endless').classList.toggle('active', save.selectedMode === 'endless');
   $('mode-daily').classList.toggle('active', save.selectedMode === 'daily');
   $('mode-bossrush').classList.toggle('active', save.selectedMode === 'bossrush');
   $('mode-endless').textContent = endlessOpen ? '♾️ 无尽' : '🔒 无尽';
+  $('mode-bossrush').textContent = bossRushOpen ? '👹 讨伐' : '🔒 Lv.5讨伐';
 
   const dailyBanner = $('daily-mod-banner');
   if (save.selectedMode === 'daily') {
@@ -712,14 +723,20 @@ function renderBattleView(): void {
 }
 
 function renderGear(): void {
-  // 4-Weapon Tactical Armory (losslessly inherits weapon slot level & enchant!)
+  // 4-Weapon Tactical Armory (losslessly inherits weapon slot level & enchant + Commander Lv unlock!)
   const armory = $('weapon-armory');
   armory.innerHTML = '';
+  const curCmdLv = save.commanderLevel || 1;
   for (const w of WEAPONS) {
     const owned = save.unlockedWeapons.includes(w.id);
     const eq = save.equippedWeapon === w.id;
-    const canBuy = w.costDiamonds > 0 ? save.credits >= w.costDiamonds : save.gold >= w.costGold;
-    const priceLabel = w.costDiamonds > 0 ? `解锁 💎${w.costDiamonds}` : `解锁 💰${w.costGold.toLocaleString()}`;
+    const lvLocked = !owned && curCmdLv < w.unlockCmdLv;
+    const canBuy = !lvLocked && (w.costDiamonds > 0 ? save.credits >= w.costDiamonds : save.gold >= w.costGold);
+    const priceLabel = lvLocked
+      ? `🔒 需指挥官Lv.${w.unlockCmdLv}`
+      : w.costDiamonds > 0
+        ? `解锁 💎${w.costDiamonds}`
+        : `解锁 💰${w.costGold.toLocaleString()}`;
     const card = document.createElement('div');
     card.className = `tech-card ${eq ? 'rarity-legendary' : owned ? 'rarity-rare' : ''}`;
     card.innerHTML = `
@@ -735,7 +752,7 @@ function renderGear(): void {
       </button>
     `;
     card.querySelector('button')!.addEventListener('click', () => {
-      if (eq) return;
+      if (eq || lvLocked) return;
       if (!owned) {
         if (!canBuy) return;
         if (w.costDiamonds > 0) save.credits -= w.costDiamonds;
@@ -1030,12 +1047,12 @@ function showGachaModal(pulled: GemItem[]): void {
 }
 
 const MARKET_OFFERS = [
-  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 4,000 金币', badge: '5折', currency: 'dia' as const, cost: 120, grant: () => { save.gold += 4000; } },
-  { id: 'mk_fire', icon: '🔥', name: '熔炼炉火罐', desc: '熔炼炉充能 +35 炉火', badge: '7折', currency: 'gold' as const, cost: 1800, grant: () => { save.smeltCharge = (save.smeltCharge || 0) + 35; } },
-  { id: 'mk_pass', icon: '🎖️', name: '战令加速包', desc: '赛季战令经验 +600 XP', badge: '7折', currency: 'dia' as const, cost: 150, grant: () => { save.passXp += 600; } },
-  { id: 'mk_epic', icon: '💜', name: '黑市·史诗核心', desc: '随机直购 1 颗史诗宝石', badge: '5折', currency: 'gold' as const, cost: 2400, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
-  { id: 'mk_leg', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '7折', currency: 'dia' as const, cost: 420, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
-  { id: 'mk_mythic', icon: '❤️', name: '黑市特供·神话', desc: '限量直购 1 颗神话红宝石', badge: '限量', currency: 'dia' as const, cost: 1280, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
+  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 4,000 金币', badge: '5折', currency: 'dia' as const, cost: 180, grant: () => { save.gold += 4000; } },
+  { id: 'mk_fire', icon: '🔥', name: '熔炼炉火罐', desc: '熔炼炉充能 +35 炉火', badge: '7折', currency: 'gold' as const, cost: 2400, grant: () => { save.smeltCharge = (save.smeltCharge || 0) + 35; } },
+  { id: 'mk_pass', icon: '🎖️', name: '战令加速包', desc: '赛季战令经验 +600 XP', badge: '7折', currency: 'dia' as const, cost: 240, grant: () => { save.passXp += 600; } },
+  { id: 'mk_epic', icon: '💜', name: '黑市·史诗核心', desc: '随机直购 1 颗史诗宝石', badge: '5折', currency: 'gold' as const, cost: 3200, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_leg', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '7折', currency: 'dia' as const, cost: 680, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_mythic', icon: '❤️', name: '黑市特供·神话', desc: '限量直购 1 颗神话红宝石', badge: '限量', currency: 'dia' as const, cost: 1980, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
 ];
 
 function renderMarket(): void {
@@ -1103,7 +1120,7 @@ const COMMANDER_PACKS = [
     name: '战备金币暴击箱',
     desc: '一次性获 💰 15,000 金币 + 🔥 60 熔炼炉火（快速锻造/专精）',
     badge: '超值特惠',
-    costDia: 320,
+    costDia: 480,
     grant: () => {
       save.gold += 15000;
       save.smeltCharge = (save.smeltCharge || 0) + 60;
@@ -1115,7 +1132,7 @@ const COMMANDER_PACKS = [
     name: '神话核心尊享礼盒',
     desc: '必得 ❤️ 神话红宝石×2 + 💰 10,000 金币 + 🎖️ 1,000 战令XP',
     badge: '限购1次',
-    costDia: 1680,
+    costDia: 2680,
     grant: () => {
       save.gold += 10000;
       save.passXp += 1000;
@@ -1500,12 +1517,16 @@ function renderDailyQuests(): void {
       save.credits += q.diamonds;
       save.gold += q.gold;
       save.passXp += q.passXp;
+      const cmdUp = addCommanderXp(save, 120);
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playOverdrive();
       renderRewards();
       updateTopBarAndDots();
+      if (cmdUp.leveledUp > 0) {
+        showToast(`🎉 指挥官升级至 Lv.${save.commanderLevel}！💰+${cmdUp.bonusGold} · 💎+${cmdUp.bonusDia}`);
+      }
     });
     list.appendChild(row);
   }
@@ -1941,12 +1962,17 @@ $('btn-claim-patrol').addEventListener('click', () => {
   save.gold += p.gold;
   save.credits += p.diamonds;
   save.lastPatrolTime = Date.now();
+  const cmdUp = addCommanderXp(save, Math.min(180, Math.floor(p.mins * 1.5)));
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();
   sound.playOverdrive();
   refreshAllLobbyViews();
-  showToast(`🚁 巡逻收获：💰 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`);
+  showToast(
+    cmdUp.leveledUp > 0
+      ? `🎉 指挥官升级至 Lv.${save.commanderLevel}！巡逻收获 💰+${(p.gold + cmdUp.bonusGold).toLocaleString()} · 💎+${cmdUp.bonusDia}`
+      : `🚁 巡逻收获：💰 +${p.gold.toLocaleString()} · +${Math.min(180, Math.floor(p.mins * 1.5))} 指挥官XP`
+  );
 });
 
 // Mode switchers
@@ -1965,7 +1991,7 @@ $('btn-sweep-stage').addEventListener('click', () => {
   if (stars < 3 || save.sweepLeft <= 0) return;
   const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
   const diffMult = DIFFICULTIES[diff].rewardMult;
-  const goldGain = Math.round((560 + stage.index * 120) * diffMult);
+  const goldGain = Math.round((380 + stage.index * 85) * diffMult);
   save.sweepLeft--;
   save.gold += goldGain;
   save.passXp += 160;
@@ -2006,6 +2032,10 @@ $('mode-daily').addEventListener('click', () => {
   renderBattleView();
 });
 $('mode-bossrush').addEventListener('click', () => {
+  if ((save.commanderLevel || 1) < 5) {
+    showToast('🔒 需指挥官达到 Lv.5 解锁【尸王讨伐】模式！', true);
+    return;
+  }
   save.selectedMode = 'bossrush';
   persistSave(save);
   engine.updateSaveRef(save);
@@ -2249,13 +2279,19 @@ function renderWardrobe(): void {
   list.innerHTML = '';
 
   if (activeWardrobeTab === 'drones') {
+    const curCmdLv = save.commanderLevel || 1;
     for (const d of DRONES) {
       const owned = save.unlockedDrones.includes(d.id);
       const eq = save.equippedDrone === d.id;
       const lv = save.droneLevels?.[d.id] || 1;
       const upCost = getDroneUpgradeCost(lv);
-      const canBuy = d.costDiamonds > 0 ? save.credits >= d.costDiamonds : save.gold >= d.costGold;
-      const priceLabel = d.costDiamonds > 0 ? `💎${d.costDiamonds}` : `💰${d.costGold.toLocaleString()}`;
+      const lvLocked = !owned && curCmdLv < d.unlockCmdLv;
+      const canBuy = !lvLocked && (d.costDiamonds > 0 ? save.credits >= d.costDiamonds : save.gold >= d.costGold);
+      const priceLabel = lvLocked
+        ? `🔒 Lv.${d.unlockCmdLv}`
+        : d.costDiamonds > 0
+          ? `💎${d.costDiamonds}`
+          : `💰${d.costGold.toLocaleString()}`;
       const row = document.createElement('div');
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
@@ -2312,9 +2348,11 @@ function renderWardrobe(): void {
   }
 
   if (activeWardrobeTab === 'heroes') {
+    const curCmdLv = save.commanderLevel || 1;
     for (const h of HEROES) {
       const owned = save.unlockedHeroes.includes(h.id);
       const eq = save.selectedHero === h.id;
+      const lvLocked = !owned && curCmdLv < h.unlockCmdLv;
       const ringHex = `#${h.ringColor.toString(16).padStart(6, '0')}`;
       const row = document.createElement('div');
       row.className = `pass-row ${eq ? 'ready' : ''}`;
@@ -2326,8 +2364,8 @@ function renderWardrobe(): void {
             <div class="muted-xs">${h.passiveDesc}</div>
           </div>
         </div>
-        <button class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq ? 'disabled' : ''}>
-          ${eq ? '出战中' : owned ? '出战' : `💎${h.unlockCost}`}
+        <button class="btn-mini ${eq ? 'ghost-tool' : lvLocked ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq || lvLocked ? 'disabled' : ''}>
+          ${eq ? '出战中' : lvLocked ? `🔒 Lv.${h.unlockCmdLv}` : owned ? '出战' : `💎${h.unlockCost}`}
         </button>
       `;
       row.querySelector('button')!.addEventListener('click', () => {
@@ -2659,6 +2697,86 @@ $('btn-daily').addEventListener('click', () => {
   updateTopBarAndDots();
 });
 
+function switchActiveLocalAccount(accountId: string): void {
+  const acc = setActiveAccount(accountId);
+  const nextSave = loadSave();
+  Object.assign(save, nextSave);
+  engine.updateSaveRef(save);
+  sound.setBgmEnabled(save.settings.bgm);
+  sound.setSfxEnabled(save.settings.sfx);
+  selectedGemUid = null;
+  renderAccountModal();
+  refreshAllLobbyViews();
+  showToast(`👤 已切换至账号【${acc.nickname}】(UID:${acc.uid})`);
+}
+
+function renderAccountModal(): void {
+  const cur = getActiveAccount();
+  $('acc-cur-name').textContent = `${cur.nickname} (${cur.username})`;
+  $('acc-cur-meta').textContent = `UID: ${cur.uid} · 指挥官 Lv.${save.commanderLevel || 1} · 累计击杀 ${save.totalKills.toLocaleString()}`;
+  const listEl = $('acc-list');
+  listEl.innerHTML = '';
+  for (const a of listAccounts()) {
+    const isCur = a.id === cur.id;
+    const row = document.createElement('div');
+    row.className = `pass-row ${isCur ? 'ready' : ''}`;
+    row.innerHTML = `
+      <div style="min-width:0;">
+        <div style="font-size:12px;font-weight:900;">👤 ${a.nickname} <span class="muted-xs">(${a.username})</span></div>
+        <div class="muted-xs">UID: ${a.uid} · 创建于 ${a.createdAt}</div>
+      </div>
+      <button class="btn-mini ${isCur ? 'ghost-tool' : 'sky-tool'}" ${isCur ? 'disabled' : ''}>${isCur ? '当前' : '切换'}</button>
+    `;
+    row.querySelector('button')!.addEventListener('click', () => {
+      if (!isCur) switchActiveLocalAccount(a.id);
+    });
+    listEl.appendChild(row);
+  }
+}
+
+$('menu-rank-badge').addEventListener('click', () => {
+  renderAccountModal();
+  accountModal.classList.remove('hidden');
+});
+$('btn-open-account').addEventListener('click', () => {
+  settingsModal.classList.add('hidden');
+  renderAccountModal();
+  accountModal.classList.remove('hidden');
+});
+$('btn-acc-close').addEventListener('click', () => accountModal.classList.add('hidden'));
+$('btn-acc-rename').addEventListener('click', () => {
+  const cur = getActiveAccount();
+  const next = window.prompt('请输入新的指挥官昵称（最多 12 字）：', cur.nickname);
+  if (!next || !next.trim()) return;
+  updateAccountNickname(cur.id, next);
+  renderAccountModal();
+  updateTopBarAndDots();
+  showToast(`✏️ 昵称已修改为【${next.trim().slice(0, 12)}】`);
+});
+$('btn-acc-register').addEventListener('click', () => {
+  const username = window.prompt('请输入新账号名（至少 3 位字母或数字）：');
+  if (!username) return;
+  const password = window.prompt('请设置登录密码（可留空）：') || '';
+  const nickname = window.prompt('请输入指挥官昵称（可留空）：') || '';
+  const res = registerLocalAccount(username, password, nickname);
+  if (!res.ok) {
+    showToast(`❌ ${res.error}`, true);
+    return;
+  }
+  switchActiveLocalAccount(res.account.id);
+});
+$('btn-acc-login').addEventListener('click', () => {
+  const username = window.prompt('请输入已有本地账号名：');
+  if (!username) return;
+  const password = window.prompt('请输入密码（无密码直接回车）：') || '';
+  const res = loginLocalAccount(username, password);
+  if (!res.ok) {
+    showToast(`❌ ${res.error}`, true);
+    return;
+  }
+  switchActiveLocalAccount(res.account.id);
+});
+
 // Settings, Rank & Save Export/Import
 $('btn-open-settings').addEventListener('click', () => {
   updateTopBarAndDots();
@@ -2851,6 +2969,7 @@ $('btn-go-menu').addEventListener('click', () => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
+    else if (!accountModal.classList.contains('hidden')) accountModal.classList.add('hidden');
     else if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
     else if (!rankModal.classList.contains('hidden')) rankModal.classList.add('hidden');
     else if (!settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');
