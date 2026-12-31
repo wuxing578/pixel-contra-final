@@ -2475,6 +2475,46 @@ function renderWardrobe(): void {
   list.innerHTML = '';
 
   if (activeWardrobeTab === 'drones') {
+    // 3-in-1 Drone Tactical Chip Selector (Free instant switching!)
+    const curChip = save.droneChip || 'hunter';
+    const chips: { id: 'hunter' | 'swarm' | 'guardian'; icon: string; name: string; desc: string }[] = [
+      { id: 'hunter', icon: '🎯', name: '斩首芯片', desc: '优先锁 Boss/精英/干扰体，首领精英伤 +30%' },
+      { id: 'swarm', icon: '🌪️', name: '清潮芯片', desc: '优先锁近墙小怪，无人机攻速 +20%' },
+      { id: 'guardian', icon: '🛡️', name: '护卫芯片', desc: '每6秒自动拦截火球/酸液并回血 +1.5%' }
+    ];
+    const chipBox = document.createElement('div');
+    chipBox.className = 'section-card';
+    chipBox.style.cssText = 'padding:8px 9px;margin-bottom:4px;';
+    chipBox.innerHTML = `
+      <div class="section-head" style="margin-bottom:6px;">
+        <span>🛸 无人机战术芯片（3 选 1）</span>
+        <span class="muted-xs" style="color:#7dd3fc;">免费随时切换</span>
+      </div>
+      <div id="drone-chip-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;"></div>
+    `;
+    const cGrid = chipBox.querySelector('#drone-chip-grid')!;
+    for (const ch of chips) {
+      const active = curChip === ch.id;
+      const btn = document.createElement('button');
+      btn.style.cssText = `background:${active ? 'linear-gradient(180deg,#1e3a8a,#172554)' : 'rgba(15,23,46,0.75)'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.22)'};border-radius:10px;padding:6px 5px;color:#f8fafc;cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:3px;`;
+      btn.innerHTML = `
+        <div style="font-size:11px;font-weight:900;color:${active ? '#fef08a' : '#e2e8f0'};">${ch.icon} ${ch.name}</div>
+        <div style="font-size:9px;line-height:1.25;color:#94a3b8;">${ch.desc}</div>
+      `;
+      btn.addEventListener('click', () => {
+        if (curChip === ch.id) return;
+        save.droneChip = ch.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playPickup(1.2);
+        renderWardrobe();
+        showToast(`🛸 已切换无人机战术芯片：${ch.icon} ${ch.name}`);
+      });
+      cGrid.appendChild(btn);
+    }
+    list.appendChild(chipBox);
+
     const curCmdLv = save.commanderLevel || 1;
     for (const d of DRONES) {
       const owned = save.unlockedDrones.includes(d.id);

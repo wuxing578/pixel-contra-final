@@ -26,6 +26,7 @@ export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void' | 'valkyrie' | 'alchemist';
 export type WeaponId = 'rifle' | 'shotgun' | 'gatling' | 'sniper';
 export type DroneId = 'drone_pulse' | 'drone_missile' | 'drone_frost' | 'drone_rail';
+export type DroneChipId = 'hunter' | 'swarm' | 'guardian';
 export type PetGearSlotId = 'collar' | 'core' | 'wing';
 export type StageId = string;
 export type GameMode = 'campaign' | 'endless' | 'daily' | 'bossrush';
@@ -313,6 +314,7 @@ export interface SaveData {
   unlockedDrones: DroneId[];
   equippedDrone: DroneId;
   droneLevels: Record<string, number>;
+  droneChip?: DroneChipId;
   sweepDate?: string;
   sweepLeft: number;
   monthlyCardExpiry?: number;

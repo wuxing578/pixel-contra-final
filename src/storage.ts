@@ -239,6 +239,7 @@ export function createDefaultSave(): SaveData {
     unlockedDrones: ['drone_pulse'],
     equippedDrone: 'drone_pulse',
     droneLevels: { drone_pulse: 1 },
+    droneChip: 'hunter',
     sweepLeft: 5,
     defeatedBosses: [],
     bestScore: 0,
@@ -401,6 +402,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       parsed.droneLevels && typeof parsed.droneLevels === 'object'
         ? { drone_pulse: 1, ...parsed.droneLevels }
         : { drone_pulse: 1 },
+    droneChip:
+      parsed.droneChip === 'swarm' || parsed.droneChip === 'guardian' ? parsed.droneChip : 'hunter',
     sweepDate: typeof parsed.sweepDate === 'string' ? parsed.sweepDate : undefined,
     sweepLeft:
       typeof parsed.sweepLeft === 'number' && Number.isFinite(parsed.sweepLeft)

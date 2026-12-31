@@ -332,6 +332,7 @@ export class CanvasEngine {
   private eliteTimer = 16;
   private droneTimer = 1.4;
   private petTimer = 1.8;
+  private droneGuardCd = 0;
   private bossSummonTimer = 8;
   public rerollsLeft = 2;
   private lastOfferedIds: string[] = [];
@@ -1082,19 +1083,52 @@ export class CanvasEngine {
       this.firePrimaryGun();
     }
 
-    // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack!
+    // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack + 3-in-1 Tactical Chip AI!
+    const droneChip = this.save.droneChip || 'hunter';
+    if (droneChip === 'guardian') {
+      this.droneGuardCd -= dt;
+      if (this.droneGuardCd <= 0) {
+        const enemyOrbIdx = this.bullets.findIndex((b) => b.kind === 'acid' && b.y > 120);
+        if (enemyOrbIdx !== -1) {
+          const orb = this.bullets[enemyOrbIdx];
+          this.droneGuardCd = 6.0;
+          const dx = HERO_X - 74;
+          const dy = HERO_Y - 18;
+          this.lasers.push({ x1: dx, y1: dy, x2: orb.x, y2: orb.y, width: 8, life: 0.22, maxLife: 0.22 });
+          this.spawnExplosionVfx(orb.x, orb.y, 44, '#38bdf8');
+          this.bullets.splice(enemyOrbIdx, 1);
+          const heal = Math.max(12, Math.round(this.wallMaxHp * 0.015));
+          this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
+          this.spawnDamageText(orb.x, orb.y, `🛡️ 无人机拦截 +${heal}`, '#38bdf8', true);
+          this.sound.playHit(true);
+        }
+      }
+    }
     this.droneTimer -= dt;
     if (this.zombies.length > 0 && this.droneTimer <= 0) {
       const drone = this.getCurrentDrone();
       const droneLv = this.save.droneLevels?.[drone.id] || 1;
-      const target = this.getPriorityZombie();
+      const chipCdMult = droneChip === 'swarm' ? 0.83 : 1;
+      let target: Zombie | null = null;
+      if (droneChip === 'hunter') {
+        target =
+          this.zombies.find(
+            (z) =>
+              z.hp > 0 &&
+              z.y > 48 &&
+              (z.isBoss || z.isElite || z.kind === 'jammer' || z.kind === 'healer' || z.kind === 'necro')
+          ) || this.getPriorityZombie();
+      } else {
+        target = this.getPriorityZombie();
+      }
       if (target) {
-        const droneX = HERO_X - 72;
-        const droneY = HERO_Y - 20;
-        const baseDmg = (24 + droneLv * 12) * this.getDamageMultiplier();
+        const droneX = HERO_X - 74;
+        const droneY = HERO_Y - 18;
+        const hunterMult = droneChip === 'hunter' && (target.isBoss || target.isElite) ? 1.3 : 1;
+        const baseDmg = (24 + droneLv * 12) * this.getDamageMultiplier() * hunterMult;
         const label = `🛸 ${drone.name}`;
         if (drone.id === 'drone_pulse') {
-          this.droneTimer = Math.max(0.45, 1.05 * cdFactor);
+          this.droneTimer = Math.max(0.4, 1.05 * cdFactor * chipCdMult);
           const a = Math.atan2(target.y - droneY, target.x - droneX);
           for (const off of [-0.06, 0.06]) {
             this.bullets.push({
