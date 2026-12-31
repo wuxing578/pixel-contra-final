@@ -49,7 +49,9 @@ export function createDefaultSave(): SaveData {
       }
     ],
     equippedGemIds: ['gem_starter_1'],
+    lockedGemIds: [],
     claimedBounties: [],
+    doubleClaimLeft: 3,
     meta: { ...DEFAULT_META },
     leaderboard: [],
     settings: {
@@ -103,8 +105,14 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
     gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
     equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
+    lockedGemIds: Array.isArray(parsed.lockedGemIds) ? parsed.lockedGemIds : [],
     claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
     lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,
+    doubleClaimDate: typeof parsed.doubleClaimDate === 'string' ? parsed.doubleClaimDate : undefined,
+    doubleClaimLeft:
+      typeof parsed.doubleClaimLeft === 'number' && Number.isFinite(parsed.doubleClaimLeft)
+        ? Math.max(0, Math.min(3, Math.round(parsed.doubleClaimLeft)))
+        : 3,
     meta: { ...def.meta, ...(parsed.meta || {}) },
     leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
     settings: { ...def.settings, ...(parsed.settings || {}) }

@@ -167,8 +167,11 @@ export interface SaveData {
   clearedStages: Record<string, number>; // stageId -> best stars (1..3)
   gems: GemItem[];
   equippedGemIds: string[];
+  lockedGemIds: string[];
   claimedBounties: string[];
   lastDailyDate?: string;
+  doubleClaimDate?: string;
+  doubleClaimLeft: number;
   meta: Record<MetaUpgradeId, number>;
   leaderboard: LeaderboardEntry[];
   settings: {

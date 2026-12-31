@@ -50,6 +50,7 @@ let selectedGemUid: string | null = null;
 let toastTimer: number | null = null;
 const preBuffs = { fullAir: false, dmgBoost: false, wallBoost: false };
 const PREBUFF_COST = 150;
+let lastRunReward = { gold: 0, credits: 0, doubled: false };
 
 function showToast(msg: string, warn = false): void {
   const el = $('app-toast');
@@ -139,6 +140,21 @@ const engine = new CanvasEngine(canvas, sound, save, {
     $('go-wave').textContent = String(summary.wave);
     $('go-gold').textContent = goldEarned.toLocaleString();
     $('go-credits').textContent = summary.creditsEarned.toLocaleString();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (save.doubleClaimDate !== todayStr) {
+      save.doubleClaimDate = todayStr;
+      save.doubleClaimLeft = 3;
+      persistSave(save);
+    }
+    lastRunReward = { gold: goldEarned, credits: summary.creditsEarned, doubled: false };
+    const dblBtn = $<HTMLButtonElement>('btn-double-loot');
+    const canDouble = save.doubleClaimLeft > 0 && (goldEarned > 0 || summary.creditsEarned > 0);
+    dblBtn.disabled = !canDouble;
+    dblBtn.textContent =
+      save.doubleClaimLeft > 0
+        ? `⚡ 免费双倍战利品 (今日剩余 ${save.doubleClaimLeft}/3)`
+        : '✅ 今日双倍领取次数已用完';
+    dblBtn.style.opacity = canDouble ? '1' : '0.5';
     const topSkill = engine.getDamageStats()[0];
     $('go-passxp-bar').innerHTML = topSkill
       ? `🏅 本局 MVP：<strong>${topSkill.label}</strong> · 🎖️ 战令 <strong>+${passXpGained} XP</strong>`
@@ -669,6 +685,7 @@ function renderGems(): void {
   const selGem = selectedGemUid ? save.gems.find((g) => g.uid === selectedGemUid) : undefined;
   if (selGem) {
     const eq = save.equippedGemIds.includes(selGem.uid);
+    const locked = save.lockedGemIds.includes(selGem.uid);
     const reforgeCost = 300;
     inspector.classList.remove('hidden');
     inspector.innerHTML = `
@@ -678,8 +695,9 @@ function renderGems(): void {
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
         <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
+        <button id="insp-lock" class="btn-mini ghost-tool">${locked ? '🔓解锁' : '🔒锁定'}</button>
         <button id="insp-reforge" class="btn-mini sky-tool" ${save.gold < reforgeCost ? 'disabled' : ''}>🎲洗炼🪙${reforgeCost}</button>
-        ${!eq ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
+        ${!eq && !locked ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
       </div>
     `;
     $('insp-equip').addEventListener('click', () => {
@@ -695,6 +713,17 @@ function renderGems(): void {
       sound.playPickup(1.25);
       renderGems();
       updateTopBarAndDots();
+    });
+    $('insp-lock').addEventListener('click', () => {
+      if (locked) {
+        save.lockedGemIds = save.lockedGemIds.filter((id) => id !== selGem.uid);
+        showToast('🔓 已解除宝石锁定');
+      } else {
+        save.lockedGemIds.push(selGem.uid);
+        showToast('🔒 已锁定宝石，不会被一键合成或分解');
+      }
+      persistSave(save);
+      renderGems();
     });
     $('insp-reforge').addEventListener('click', () => {
       if (save.gold < reforgeCost) return;
@@ -749,10 +778,12 @@ function renderGems(): void {
   }
   for (const g of filteredGems) {
     const equipped = save.equippedGemIds.includes(g.uid);
+    const locked = save.lockedGemIds.includes(g.uid);
     const m = GEM_STAT_META[g.stat];
     const tile = document.createElement('button');
     tile.className = `gem-tile rarity-${g.rarity} ${equipped ? 'equipped' : ''} ${g.uid === selectedGemUid ? 'selected' : ''}`;
     tile.innerHTML = `
+      ${locked ? '<span class="gem-tile-lock">🔒</span>' : ''}
       ${equipped ? '<span class="gem-tile-badge">已装</span>' : ''}
       <span class="gem-tile-icon">${m.icon}</span>
       <span class="gem-tile-val">${m.fmt(g.value)}</span>
@@ -1250,7 +1281,7 @@ $('btn-merge-gems').addEventListener('click', () => {
   let mergedCount = 0;
   for (const r of ['common', 'rare', 'epic', 'legendary'] as UpgradeRarity[]) {
     const unequipped = save.gems.filter(
-      (g) => g.rarity === r && !save.equippedGemIds.includes(g.uid)
+      (g) => g.rarity === r && !save.equippedGemIds.includes(g.uid) && !save.lockedGemIds.includes(g.uid)
     );
     const sets = Math.floor(unequipped.length / 3);
     if (sets > 0 && nextRarity[r]) {
@@ -1276,7 +1307,7 @@ $('btn-merge-gems').addEventListener('click', () => {
 $('btn-salvage-gems').addEventListener('click', () => {
   let refund = 0;
   save.gems = save.gems.filter((g) => {
-    if (save.equippedGemIds.includes(g.uid)) return true;
+    if (save.equippedGemIds.includes(g.uid) || save.lockedGemIds.includes(g.uid)) return true;
     if (g.rarity === 'common') {
       refund += 12;
       return false;
@@ -1445,6 +1476,26 @@ $('btn-quit').addEventListener('click', () => {
   engine.returnToMenu();
   refreshAllLobbyViews();
 });
+$('btn-double-loot').addEventListener('click', () => {
+  if (lastRunReward.doubled || save.doubleClaimLeft <= 0) return;
+  lastRunReward.doubled = true;
+  save.doubleClaimLeft--;
+  save.gold += lastRunReward.gold;
+  save.credits += lastRunReward.credits;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  $('go-gold').textContent = (lastRunReward.gold * 2).toLocaleString();
+  $('go-credits').textContent = (lastRunReward.credits * 2).toLocaleString();
+  const dblBtn = $<HTMLButtonElement>('btn-double-loot');
+  dblBtn.disabled = true;
+  dblBtn.textContent = `✅ 已领取双倍！(剩余 ${save.doubleClaimLeft}/3)`;
+  dblBtn.style.opacity = '0.55';
+  refreshAllLobbyViews();
+  showToast(`⚡ 双倍成功！额外获得 🪙+${lastRunReward.gold.toLocaleString()} · 💎+${lastRunReward.credits}`);
+});
+
 $('btn-retry').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
   engine.startNewRun();

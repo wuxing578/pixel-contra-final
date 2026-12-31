@@ -1265,18 +1265,22 @@ export class CanvasEngine {
         this.spawnRing(boss.x, boss.y, '#ff3b5c', 120, 0.45);
         this.spawnZombie('runner');
         this.spawnZombie('runner');
-        // Boss fires 2 (or 3 when Phase-2 Enraged!) interceptable Crimson Mortar Fireballs!
+        // Boss fires 2 (or 3 when Phase-2 Enraged or OVERLORD!) interceptable Mortar Fireballs!
+        const isOverlord = !!boss.bossName?.includes('OVERLORD');
         const isEnraged = boss.hp < boss.maxHp * 0.5;
-        const offsets = isEnraged ? [-115, 0, 115] : [-75, 75];
-        if (isEnraged) this.spawnRing(boss.x, boss.y, '#ff2e4c', 120, 0.4);
+        const offsets = isEnraged || isOverlord ? [-115, 0, 115] : [-75, 75];
+        const orbSpd = isOverlord ? 245 : 195;
+        if (isEnraged || isOverlord) {
+          this.spawnRing(boss.x, boss.y, isOverlord ? '#38bdf8' : '#ff2e4c', 120, 0.4);
+        }
         for (const offset of offsets) {
           const tx = Math.max(ROAD_LEFT + 40, Math.min(ROAD_RIGHT - 40, HERO_X + offset));
           const a = Math.atan2(WALL_Y - boss.y, tx - boss.x);
           this.bullets.push({
             x: boss.x,
             y: boss.y + 30,
-            vx: Math.cos(a) * 195,
-            vy: Math.sin(a) * 195,
+            vx: Math.cos(a) * orbSpd,
+            vy: Math.sin(a) * orbSpd,
             damage: Math.round(boss.wallDamage * 0.75),
             radius: 18,
             life: 4.5,
@@ -1398,9 +1402,11 @@ export class CanvasEngine {
     const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
     const name = isFinalBoss
       ? 'FINAL LORD // 关底终极尸王'
-      : kind === 'boss_tyrant'
-        ? 'TYRANT // 暴君尸王'
-        : 'BUTCHER // 狂暴屠夫';
+      : tier % 3 === 0
+        ? 'OVERLORD // 雷霆机甲尸王'
+        : tier % 3 === 2
+          ? 'BUTCHER // 狂暴屠夫'
+          : 'TYRANT // 暴君尸王';
     const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
     const hp = Math.round(
       2100 * Math.pow(1.75, tier - 1) * expScale * this.getCurrentStage().hpMult * (isFinalBoss ? 1.45 : 1)
@@ -2669,6 +2675,14 @@ export class CanvasEngine {
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('👑', 0, -z.size * 0.56);
+    }
+    if (z.isBoss && z.bossName?.includes('OVERLORD')) {
+      const pulse = 1 + Math.sin(this.elapsed * 12) * 0.08;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, z.size * 0.52 * pulse, 0, Math.PI * 2);
+      ctx.stroke();
     }
     if (z.isBoss && z.hp < z.maxHp * 0.5) {
       const pulse = 1 + Math.sin(this.elapsed * 14) * 0.1;
