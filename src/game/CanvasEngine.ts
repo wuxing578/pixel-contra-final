@@ -1524,11 +1524,64 @@ export class CanvasEngine {
       }
 
       if (b.kind === 'acid') {
+        // Intercepted by active High-Energy Laser Beams or Armored Trucks!
+        let intercepted = false;
+        for (const tr of this.trucks) {
+          if (Math.hypot(b.x - tr.x, b.y - tr.y) < 48) {
+            intercepted = true;
+            break;
+          }
+        }
+        if (!intercepted) {
+          for (const beam of this.lasers) {
+            const dx = beam.x2 - beam.x1;
+            const dy = beam.y2 - beam.y1;
+            const lenSq = dx * dx + dy * dy || 1;
+            const t = Math.max(0, Math.min(1, ((b.x - beam.x1) * dx + (b.y - beam.y1) * dy) / lenSq));
+            const px = beam.x1 + t * dx;
+            const py = beam.y1 + t * dy;
+            if (Math.hypot(b.x - px, b.y - py) <= beam.width * 0.6 + b.radius) {
+              intercepted = true;
+              break;
+            }
+          }
+        }
+        if (intercepted) {
+          this.spawnSparks(b.x, b.y, '#7dd3fc', 10);
+          this.spawnDamageText(b.x, b.y, '🛡️ 拦截', '#7dd3fc', false);
+          this.bullets.splice(i, 1);
+          continue;
+        }
+
         if (b.y >= WALL_Y - 8) {
           this.damageWall(b.damage);
           this.spawnSparks(b.x, WALL_Y - 8, '#a3e635', 8);
           this.bullets.splice(i, 1);
         }
+        continue;
+      }
+
+      // Mid-air interception: player bullets shoot down enemy fireballs & acid!
+      let interceptedEnemyProj = false;
+      for (let eIdx = this.bullets.length - 1; eIdx >= 0; eIdx--) {
+        if (eIdx === i) continue;
+        const ep = this.bullets[eIdx];
+        if (ep.kind !== 'acid') continue;
+        if (Math.hypot(b.x - ep.x, b.y - ep.y) <= b.radius + ep.radius + 7) {
+          this.spawnSparks(ep.x, ep.y, '#fef08a', 9);
+          this.spawnDamageText(ep.x, ep.y, '🛡️ 拦截', '#7dd3fc', false);
+          this.bullets.splice(eIdx, 1);
+          if (eIdx < i) i--;
+          if (b.pierce > 0) {
+            b.pierce--;
+          } else {
+            interceptedEnemyProj = true;
+          }
+          break;
+        }
+      }
+      if (interceptedEnemyProj) {
+        this.bullets.splice(i, 1);
         continue;
       }
 
