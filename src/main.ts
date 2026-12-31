@@ -49,7 +49,6 @@ const canvas = $<HTMLCanvasElement>('game-canvas');
 const hudEl = $<HTMLDivElement>('hud');
 const menuScreen = $<HTMLDivElement>('menu-screen');
 const levelupModal = $<HTMLDivElement>('levelup-modal');
-const wardrobeModal = $<HTMLDivElement>('wardrobe-modal');
 const smeltModal = $<HTMLDivElement>('smelt-modal');
 const gachaModal = $<HTMLDivElement>('gacha-modal');
 const settingsModal = $<HTMLDivElement>('settings-modal');
@@ -58,7 +57,7 @@ const pauseModal = $<HTMLDivElement>('pause-modal');
 const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
-let activeTab: 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
+let activeTab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
 let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
@@ -212,13 +211,14 @@ const engine = new CanvasEngine(canvas, sound, save, {
   }
 });
 
-function switchTab(tab: 'battle' | 'gems' | 'base' | 'rewards'): void {
+function switchTab(tab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards'): void {
   activeTab = tab;
-  (['battle', 'gems', 'base', 'rewards'] as const).forEach((t) => {
+  (['hero', 'battle', 'gems', 'base', 'rewards'] as const).forEach((t) => {
     $(`view-${t}`).classList.toggle('hidden', t !== tab);
     $(`nav-${t}`).classList.toggle('active', t === tab);
   });
-  if (tab === 'gems') renderGems();
+  if (tab === 'hero') renderWardrobe();
+  else if (tab === 'gems') renderGems();
   else if (tab === 'base') renderShop();
   else if (tab === 'rewards') renderRewards();
   else renderBattleView();
@@ -1302,13 +1302,15 @@ function renderRank(): void {
 
 function refreshAllLobbyViews(): void {
   updateTopBarAndDots();
-  if (activeTab === 'battle') renderBattleView();
+  if (activeTab === 'hero') renderWardrobe();
+  else if (activeTab === 'battle') renderBattleView();
   else if (activeTab === 'gems') renderGems();
   else if (activeTab === 'base') renderShop();
   else renderRewards();
 }
 
 // Navigation Bar listeners
+$('nav-hero').addEventListener('click', () => switchTab('hero'));
 $('nav-battle').addEventListener('click', () => switchTab('battle'));
 $('nav-gems').addEventListener('click', () => switchTab('gems'));
 $('nav-base').addEventListener('click', () => switchTab('base'));
@@ -1904,11 +1906,7 @@ function renderWardrobe(): void {
   }
 }
 
-$('btn-open-wardrobe').addEventListener('click', () => {
-  renderWardrobe();
-  wardrobeModal.classList.remove('hidden');
-});
-$('btn-wardrobe-close').addEventListener('click', () => wardrobeModal.classList.add('hidden'));
+$('btn-open-wardrobe').addEventListener('click', () => switchTab('hero'));
 $('wd-tab-heroes').addEventListener('click', () => {
   activeWardrobeTab = 'heroes';
   renderWardrobe();
@@ -2150,8 +2148,7 @@ $('btn-go-menu').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!wardrobeModal.classList.contains('hidden')) wardrobeModal.classList.add('hidden');
-    else if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
+    if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
     else if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
     else if (!rankModal.classList.contains('hidden')) rankModal.classList.add('hidden');
     else if (!settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');

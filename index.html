@@ -97,6 +97,16 @@
 
         <!-- MIDDLE VIEWPORT (4 TABS, ZERO UGLY SCROLLBARS) -->
         <main class="app-content">
+          <!-- TAB 0: HERO ROSTER (4 HEROES, 7 SKINS, 6 PETS) -->
+          <section id="view-hero" class="app-view hidden">
+            <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);">
+              <button id="wd-tab-heroes" class="mode-pill active" style="font-size:11px;">🦸 英雄(4)</button>
+              <button id="wd-tab-skins" class="mode-pill" style="font-size:11px;">🎭 皮肤(7)</button>
+              <button id="wd-tab-pets" class="mode-pill" style="font-size:11px;">🐾 宠物(6)</button>
+            </div>
+            <div id="wardrobe-list" class="compact-list" style="margin-top:0;"></div>
+          </section>
+
           <!-- TAB 1: BATTLE HOME -->
           <section id="view-battle" class="app-view">
             <div class="hero-stage-card">
@@ -317,17 +327,22 @@
           </section>
         </main>
 
-        <!-- FIXED BOTTOM 4-TAB NAVIGATION BAR -->
+        <!-- FIXED BOTTOM 5-TAB NAVIGATION BAR (BATTLE CENTER C-POSITION) -->
         <nav class="app-tabbar">
-          <button id="nav-battle" class="nav-btn active">
-            <span class="nav-icon">⚔️</span>
-            <span class="nav-label">战斗</span>
-            <span id="dot-battle" class="nav-dot hidden"></span>
+          <button id="nav-hero" class="nav-btn">
+            <span class="nav-icon">🦸</span>
+            <span class="nav-label">英雄</span>
+            <span id="dot-hero" class="nav-dot hidden"></span>
           </button>
           <button id="nav-gems" class="nav-btn">
             <span class="nav-icon">💎</span>
             <span class="nav-label">宝石</span>
             <span id="dot-gems" class="nav-dot hidden"></span>
+          </button>
+          <button id="nav-battle" class="nav-btn nav-center active">
+            <span class="nav-icon">⚔️</span>
+            <span class="nav-label">战斗</span>
+            <span id="dot-battle" class="nav-dot hidden"></span>
           </button>
           <button id="nav-base" class="nav-btn">
             <span class="nav-icon">🛠️</span>
@@ -340,21 +355,6 @@
             <span id="dot-rewards" class="nav-dot hidden"></span>
           </button>
         </nav>
-      </div>
-
-      <!-- WARDROBE MODAL (4 Heroes, 7 Skins & 6 Active Battle Pets) -->
-      <div id="wardrobe-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card compact" style="text-align:left;">
-          <div class="modal-tag">ROSTER // 英雄 · 皮肤 · 协同宠物</div>
-          <h2 class="modal-title" style="margin-bottom:10px;">🦸 指挥官军械库</h2>
-          <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
-            <button id="wd-tab-heroes" class="mode-pill active" style="font-size:11px;">🦸 英雄(4)</button>
-            <button id="wd-tab-skins" class="mode-pill" style="font-size:11px;">🎭 皮肤(7)</button>
-            <button id="wd-tab-pets" class="mode-pill" style="font-size:11px;">🐾 宠物(6)</button>
-          </div>
-          <div id="wardrobe-list" class="compact-list" style="margin-top:0;margin-bottom:12px;"></div>
-          <button id="btn-wardrobe-close" class="btn-ghost" style="width:100%;">返回大厅</button>
-        </div>
       </div>
 
       <!-- SMELTING FURNACE MODAL (Batch Sell + Targeted Mythic Forging) -->
