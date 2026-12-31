@@ -15,6 +15,7 @@
   <body>
     <div class="stage-backdrop"></div>
     <div class="stage-shell">
+      <div id="app-toast" class="app-toast hidden"></div>
       <canvas id="game-canvas"></canvas>
 
       <!-- IN-GAME HUD (Scoped cleanly inside the 9:16 vertical stage!) -->
@@ -182,9 +183,15 @@
 
             <div id="gem-inspector" class="gem-inspector hidden"></div>
 
-            <div class="section-head" style="padding:0 2px;">
+            <div class="section-head" style="padding:0 2px;margin-bottom:4px;">
               <span>核心宝石背包 (<span id="gem-bag-count">0</span>)</span>
-              <span class="muted-xs">点击宝石查看/镶嵌</span>
+              <span class="muted-xs">点击查看 / 镶嵌 / 洗炼</span>
+            </div>
+            <div class="gem-filter-bar">
+              <button id="gf-all" class="gf-pill active">全部</button>
+              <button id="gf-mythic" class="gf-pill">❤️神话</button>
+              <button id="gf-legendary" class="gf-pill">🧡传说</button>
+              <button id="gf-epic" class="gf-pill">💜史诗</button>
             </div>
             <div id="gems-grid" class="gem-grid-4"></div>
           </section>
@@ -348,10 +355,13 @@
         <div class="modal-card compact">
           <div class="modal-tag">PAUSED</div>
           <h2 class="modal-title">防线已暂停</h2>
-          <div class="menu-toggles" style="margin:0 0 12px;">
+          <div class="menu-toggles" style="margin:0 0 10px;">
             <button id="pause-toggle-autoair" class="chip-btn">✈️ 自动轰炸</button>
             <button id="pause-toggle-autopick" class="chip-btn">🤖 自动选卡</button>
             <button id="pause-toggle-sfx" class="chip-btn">🔊 音效</button>
+          </div>
+          <div class="muted-xs" style="margin-bottom:10px;background:#121b35;padding:5px 8px;border-radius:8px;">
+            ⌨️ 快捷键：<strong>Q</strong> 轰炸 · <strong>W</strong> 护盾 · <strong>1/2/3</strong> 选卡 · <strong>按住屏幕</strong> 集火
           </div>
           <div id="pause-dps" class="dps-box"></div>
           <div class="stack-btns">

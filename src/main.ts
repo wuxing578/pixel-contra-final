@@ -45,7 +45,21 @@ let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
 let activeBaseSubtab: 'gear' | 'tech' = 'gear';
 let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
+let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
+let toastTimer: number | null = null;
+
+function showToast(msg: string, warn = false): void {
+  const el = $('app-toast');
+  el.textContent = msg;
+  el.classList.toggle('warn', warn);
+  el.classList.remove('hidden');
+  if (toastTimer !== null) clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    el.classList.add('hidden');
+    toastTimer = null;
+  }, 2200);
+}
 
 const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v: number) => string }> = {
   gunDmg: { icon: '🔥', short: '全伤', fmt: (v) => `+${v}%` },
@@ -411,7 +425,7 @@ function renderBattleView(): void {
           sound.playOverdrive();
           refreshAllLobbyViews();
         } else {
-          alert(`需要通关第 ${h.unlockStageIndex} 关或消耗 💎 ${h.unlockCost} 解锁【${h.name}】！`);
+          showToast(`需通关第 ${h.unlockStageIndex} 关或消耗 💎${h.unlockCost} 解锁【${h.name}】`, true);
         }
         return;
       }
@@ -440,7 +454,7 @@ function renderBattleView(): void {
     btn.innerHTML = `<span class="sel-icon">${unlocked ? s.icon : '🔒'}</span><span class="sel-name">${s.name}</span><span class="sel-sub" style="color:${stars > 0 ? '#ffd43b' : '#cbd5e1'}">${starStr}</span>`;
     btn.addEventListener('click', () => {
       if (!unlocked) {
-        alert(`请先在【闯关模式】中通关上一关解锁【${s.name}】！`);
+        showToast(`请先在闯关模式通关第 ${s.index - 1} 关解锁【${s.name}】`, true);
         return;
       }
       save.selectedStage = s.id;
@@ -697,6 +711,7 @@ function renderGems(): void {
       sound.playLevelUp();
       renderGems();
       updateTopBarAndDots();
+      showToast(`🎲 洗炼成功：${selGem.name}（${selGem.desc}）`);
     });
     const salvBtn = document.getElementById('insp-salvage');
     if (salvBtn) {
@@ -718,10 +733,19 @@ function renderGems(): void {
     inspector.classList.add('hidden');
   }
 
-  // 4-Column Compact Gem Grid
+  // 4-Column Compact Gem Grid (with rarity filter)
+  (['all', 'mythic', 'legendary', 'epic'] as const).forEach((f) => {
+    $(`gf-${f}`).classList.toggle('active', gemFilter === f);
+  });
+  const filteredGems =
+    gemFilter === 'all' ? save.gems : save.gems.filter((g) => g.rarity === gemFilter);
+
   const grid = $('gems-grid');
   grid.innerHTML = '';
-  for (const g of save.gems) {
+  if (filteredGems.length === 0) {
+    grid.innerHTML = `<div class="muted-xs" style="grid-column:1/-1;text-align:center;padding:18px 0;">该品质暂无核心宝石</div>`;
+  }
+  for (const g of filteredGems) {
     const equipped = save.equippedGemIds.includes(g.uid);
     const m = GEM_STAT_META[g.stat];
     const tile = document.createElement('button');
@@ -1063,10 +1087,21 @@ $('subtab-guide').addEventListener('click', () => {
   renderRewards();
 });
 
+// Gem Rarity Filter listeners
+(['all', 'mythic', 'legendary', 'epic'] as const).forEach((f) => {
+  $(`gf-${f}`).addEventListener('click', () => {
+    gemFilter = f;
+    renderGems();
+  });
+});
+
 // Patrol Claim
 $('btn-claim-patrol').addEventListener('click', () => {
   const p = getPatrolAccumulated();
-  if (p.gold <= 0 && p.diamonds <= 0) return;
+  if (p.gold <= 0 && p.diamonds <= 0) {
+    showToast('巡逻队正在搜集物资，请稍后再来领取');
+    return;
+  }
   save.gold += p.gold;
   save.credits += p.diamonds;
   save.lastPatrolTime = Date.now();
@@ -1075,6 +1110,7 @@ $('btn-claim-patrol').addEventListener('click', () => {
   sound.unlock();
   sound.playOverdrive();
   refreshAllLobbyViews();
+  showToast(`🚁 巡逻收获：🪙 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`);
 });
 
 // Mode switchers
@@ -1086,7 +1122,7 @@ $('mode-campaign').addEventListener('click', () => {
 });
 $('mode-endless').addEventListener('click', () => {
   if (!isEndlessUnlocked()) {
-    alert('请先在【闯关模式】通关第 1 关（废弃公路）解锁无尽模式！');
+    showToast('请先在闯关模式通关第 1 关解锁无尽模式！', true);
     return;
   }
   save.selectedMode = 'endless';
@@ -1334,12 +1370,12 @@ $('btn-import-save').addEventListener('click', () => {
       sound.setBgmEnabled(save.settings.bgm);
       sound.setSfxEnabled(save.settings.sfx);
       refreshAllLobbyViews();
-      alert('存档导入成功！');
+      showToast('✅ 存档导入成功！');
     } else {
-      alert('存档格式无效');
+      showToast('存档格式无效，请检查存档码', true);
     }
   } catch {
-    alert('存档码解析失败，请确认粘贴完整');
+    showToast('存档码解析失败，请确认粘贴完整', true);
   }
 });
 

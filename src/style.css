@@ -2217,3 +2217,55 @@ body {
   background: linear-gradient(180deg, rgba(190, 18, 60, 0.45), #2d0a1a);
   color: #fecdd3;
 }
+
+/* NATIVE IN-APP TOAST & GEM RARITY FILTER */
+.app-toast {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  max-width: 90%;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffe066, #f59e0b);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  animation: popBanner 0.22s ease-out;
+}
+
+.app-toast.warn {
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  color: #fff;
+}
+
+.gem-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.gf-pill {
+  padding: 4px 2px;
+  border-radius: 8px;
+  border: 1.5px solid #2b3f74;
+  background: #141e3c;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gf-pill.active {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  border-color: #7dd3fc;
+  color: #fff;
+}
