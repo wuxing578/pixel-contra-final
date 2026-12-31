@@ -63,7 +63,13 @@ let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
-let activeWardrobeTab: 'skins' | 'pets' = 'skins';
+let activeWardrobeTab: 'heroes' | 'skins' | 'pets' = 'heroes';
+const HERO_DEFAULT_FILTERS: Record<string, string> = {
+  vanguard: 'none',
+  pyro: 'hue-rotate(155deg) saturate(1.9) brightness(1.06)',
+  frost: 'hue-rotate(190deg) saturate(1.5) brightness(1.14)',
+  void: 'hue-rotate(255deg) saturate(2.0) brightness(1.08)'
+};
 const smeltSelection: Record<'common' | 'rare' | 'epic' | 'legendary' | 'mythic', boolean> = {
   common: true,
   rare: true,
@@ -518,48 +524,24 @@ function renderBattleView(): void {
     $(`diff-${d}`).classList.toggle('active', save.selectedDifficulty === d);
   });
 
-  const heroBox = $('hero-selector');
-  heroBox.innerHTML = '';
   const activeHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
-  $('hero-passive-hint').textContent = `${activeHero.icon} ${activeHero.passiveDesc}`;
   const activeSkin = HERO_SKINS.find((s) => s.id === save.equippedSkin) || HERO_SKINS[0];
+  const activePet = PETS.find((p) => p.id === save.equippedPet) || PETS[0];
+  $('home-hero-name').textContent = `${activeHero.icon} ${activeHero.name}`;
+  $('home-hero-sub').textContent = `${activeHero.title} · ${activeSkin.name} · 🐾${activePet.name}`;
+  $('hero-passive-hint').textContent = `${activeHero.icon} ${activeHero.passiveDesc}`;
   const auraColor = activeSkin.id !== 'default' ? activeSkin.haloColor : `#${activeHero.ringColor.toString(16).padStart(6, '0')}`;
   const portraitAura = $('hero-portrait-aura');
   portraitAura.style.borderColor = auraColor;
   portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
   const portraitImg = document.getElementById('hero-portrait-img') as HTMLImageElement | null;
-  if (portraitImg) portraitImg.style.filter = activeSkin.cssFilter;
-
-  for (const h of HEROES) {
-    const unlocked = save.unlockedHeroes.includes(h.id);
-    const btn = document.createElement('button');
-    btn.className = `sel-card ${h.id === save.selectedHero ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
-    btn.innerHTML = `<span class="sel-icon">${unlocked ? h.icon : '🔒'}</span><span class="sel-name">${h.name}</span><span class="sel-sub">${unlocked ? h.title : `💎${h.unlockCost}`}</span>`;
-    btn.addEventListener('click', () => {
-      if (!unlocked) {
-        if (save.credits >= h.unlockCost) {
-          save.credits -= h.unlockCost;
-          save.unlockedHeroes.push(h.id);
-          save.selectedHero = h.id;
-          persistSave(save);
-          engine.updateSaveRef(save);
-          sound.unlock();
-          sound.playOverdrive();
-          refreshAllLobbyViews();
-        } else {
-          showToast(`需通关第 ${h.unlockStageIndex} 关或消耗 💎${h.unlockCost} 解锁【${h.name}】`, true);
-        }
-        return;
-      }
-      save.selectedHero = h.id;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playPickup(1.1);
-      renderBattleView();
-    });
-    heroBox.appendChild(btn);
+  if (portraitImg) {
+    portraitImg.style.filter =
+      activeSkin.id !== 'default' ? activeSkin.cssFilter : HERO_DEFAULT_FILTERS[activeHero.id] || 'none';
   }
+  const petBadge = $('home-pet-badge');
+  petBadge.textContent = activePet.icon;
+  petBadge.style.borderColor = activePet.color;
 
   const stageBox = $('stage-selector');
   stageBox.innerHTML = '';
@@ -1769,12 +1751,56 @@ $('btn-smelt-close').addEventListener('click', () => smeltModal.classList.add('h
   });
 });
 
-// Wardrobe Modal (5 Hero Skins & 4 Active Battle Pets)
+// Wardrobe Modal (4 Heroes, 7 Hero Skins & 6 Active Battle Pets)
 function renderWardrobe(): void {
+  $('wd-tab-heroes').classList.toggle('active', activeWardrobeTab === 'heroes');
   $('wd-tab-skins').classList.toggle('active', activeWardrobeTab === 'skins');
   $('wd-tab-pets').classList.toggle('active', activeWardrobeTab === 'pets');
   const list = $('wardrobe-list');
   list.innerHTML = '';
+
+  if (activeWardrobeTab === 'heroes') {
+    for (const h of HEROES) {
+      const owned = save.unlockedHeroes.includes(h.id);
+      const eq = save.selectedHero === h.id;
+      const ringHex = `#${h.ringColor.toString(16).padStart(6, '0')}`;
+      const row = document.createElement('div');
+      row.className = `pass-row ${eq ? 'ready' : ''}`;
+      row.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
+          <img src="./assets/hero.png" style="width:40px;height:40px;object-fit:contain;filter:${HERO_DEFAULT_FILTERS[h.id] || 'none'};border-radius:9px;border:2px solid ${ringHex};background:#0f172e;flex-shrink:0;" />
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:900;">${h.icon} ${h.name} <span class="muted-xs">· ${h.title}</span></div>
+            <div class="muted-xs">${h.passiveDesc}</div>
+          </div>
+        </div>
+        <button class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq ? 'disabled' : ''}>
+          ${eq ? '出战中' : owned ? '出战' : `💎${h.unlockCost}`}
+        </button>
+      `;
+      row.querySelector('button')!.addEventListener('click', () => {
+        if (eq) return;
+        if (!owned) {
+          if (save.credits < h.unlockCost) {
+            showToast(`需通关第 ${h.unlockStageIndex} 关或消耗 💎${h.unlockCost} 解锁【${h.name}】`, true);
+            return;
+          }
+          save.credits -= h.unlockCost;
+          save.unlockedHeroes.push(h.id);
+          showToast(`🦸 解锁并出战新英雄：${h.name}！`);
+        }
+        save.selectedHero = h.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      });
+      list.appendChild(row);
+    }
+    return;
+  }
 
   if (activeWardrobeTab === 'skins') {
     for (const sk of HERO_SKINS) {
@@ -1883,6 +1909,10 @@ $('btn-open-wardrobe').addEventListener('click', () => {
   wardrobeModal.classList.remove('hidden');
 });
 $('btn-wardrobe-close').addEventListener('click', () => wardrobeModal.classList.add('hidden'));
+$('wd-tab-heroes').addEventListener('click', () => {
+  activeWardrobeTab = 'heroes';
+  renderWardrobe();
+});
 $('wd-tab-skins').addEventListener('click', () => {
   activeWardrobeTab = 'skins';
   renderWardrobe();
