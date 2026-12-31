@@ -826,38 +826,39 @@ export class CanvasEngine {
   }
 
   private getDamageMultiplier(): number {
-    const metaDmg = 1 + this.save.meta.gunDmg * 0.12;
-    const talentDmg = 1 + (this.save.talents?.t_overkill || 0) * 0.08;
-    const gearDmg = 1 + (this.save.gear?.weapon || 0) * 0.06;
-    const petWingDmg = 1 + (this.save.petGear?.wing || 0) * 0.05;
-    const codexDmg =
-      (1 + (this.save.defeatedBosses?.length || 0) * 0.02 + Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04) *
-      (this.hasRelic('void_singularity_core') ? 1.3 : 1);
-    const enchantDmg = 1 + (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
-    const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
-    const petDmg = 1 + this.getCurrentPet().dmgBonus;
-    const droneDmg = 1 + this.getCurrentDrone().dmgBonus;
+    // Balanced 4-bucket multiplicative structure (prevents late-game 500x runaway inflation!)
+    // Bucket 1: Base Growth (Tech + Talents + Gear + Pet Gear)
+    const baseGrowth =
+      1 +
+      this.save.meta.gunDmg * 0.12 +
+      (this.save.talents?.t_overkill || 0) * 0.08 +
+      (this.save.gear?.weapon || 0) * 0.06 +
+      (this.save.petGear?.wing || 0) * 0.05;
+
+    // Bucket 2: Loadout & Collection (Skin + Pet + Drone + Enchants + Codex)
+    const codexBonus =
+      (this.save.defeatedBosses?.length || 0) * 0.02 +
+      Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04;
+    const enchantBonus = (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
+    const loadoutMult =
+      (1 +
+        this.getCurrentSkin().dmgBonus +
+        this.getCurrentPet().dmgBonus +
+        this.getCurrentDrone().dmgBonus +
+        enchantBonus +
+        codexBonus) *
+      (this.hasRelic('void_singularity_core') ? 1.25 : 1);
+
+    // Bucket 3: Core Gems + Gear Set Resonance
     const setTier = getGearSetTier(this.save.gear);
     const setDmg =
-      setTier === 5 ? 2.0 : setTier === 4 ? 1.75 : setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
-    const gemDmg = 1 + this.getGemStatSum('gunDmg') / 100;
-    const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
-    return (
-      metaDmg *
-      talentDmg *
-      petWingDmg *
-      codexDmg *
-      gearDmg *
-      enchantDmg *
-      skinDmg *
-      petDmg *
-      droneDmg *
-      setDmg *
-      gemDmg *
-      pierceDmg *
-      this.endlessBonusMult *
-      this.runBuffDmgMult
-    );
+      setTier === 5 ? 1.85 : setTier === 4 ? 1.65 : setTier === 3 ? 1.45 : setTier === 2 ? 1.28 : setTier === 1 ? 1.15 : 1;
+    const gemMult = 1 + this.getGemStatSum('gunDmg') / 100;
+
+    // Bucket 4: In-Run Scaling (Pierce + Endless Overflow + Pre-Battle Buff)
+    const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.16;
+
+    return baseGrowth * loadoutMult * setDmg * gemMult * pierceDmg * this.endlessBonusMult * this.runBuffDmgMult;
   }
 
   private getCooldownFactor(): number {
@@ -1779,7 +1780,16 @@ export class CanvasEngine {
       if (this.bossSummonTimer <= 0) {
         this.bossSummonTimer = 7.2;
         const boss = this.zombies.find((z) => z.isBoss)!;
-        const skill = boss.bossSkill || 'portal_summon';
+        const bossSkillPool: ('laser_beam' | 'rage_dash' | 'portal_summon' | 'hazard_zone')[] = [
+          'laser_beam',
+          'rage_dash',
+          'portal_summon',
+          'hazard_zone'
+        ];
+        const skill =
+          this.save.selectedMode === 'bossrush'
+            ? bossSkillPool[Math.floor(Math.random() * bossSkillPool.length)]
+            : boss.bossSkill || 'portal_summon';
         if (skill === 'laser_beam' && !boss.laserTelegraphTimer) {
           boss.laserTelegraphTimer = 1.45;
           boss.laserTargetX = HERO_X + (Math.random() - 0.5) * 180;
@@ -3015,8 +3025,8 @@ export class CanvasEngine {
     if (avail.length === 0) {
       this.endlessBonusMult += 0.08;
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + 180);
-      this.creditsEarned += 50;
-      this.showBanner(`🔥 满级狂暴！全伤 +8% · 防线 +180 · 💎 +50`, 1.8);
+      this.goldEarned += 350;
+      this.showBanner(`🔥 满级狂暴！全伤 +8% · 防线 +180 · 💰 +350`, 1.8);
       this.sound.playLevelUp();
       return;
     }
@@ -3026,10 +3036,21 @@ export class CanvasEngine {
       choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     }
 
-    // Auto-Skill Pick for hands-free 10x endless mowing!
+    // Smart AI Auto-Skill Pick (prioritizes emergency heal, Lv.6 awakening, Lv.3 evolution & active builds!)
     if (this.save.settings.autoPick && choices.length > 0) {
       const rank: Record<string, number> = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
-      const best = [...choices].sort((a, b) => (rank[b.rarity] || 0) - (rank[a.rarity] || 0))[0];
+      const scoreCard = (u: UpgradeDef): number => {
+        const curLv = this.upgrades[u.id] || 0;
+        const nextLv = curLv + 1;
+        let s = (rank[u.rarity] || 1) * 4;
+        if (u.id === 'wall_repair' && this.wallHp < this.wallMaxHp * 0.45) s += 100;
+        if (u.category === 'skill' && nextLv === 6) s += 48; // Super Awakening!
+        else if (u.category === 'skill' && nextLv === 3) s += 32; // Mid-Tier Evolution!
+        else if (curLv > 0) s += 16; // Focus upgrading existing build
+        if (u.id === 'gun_volley' || u.id === 'gun_pierce') s += 12;
+        return s;
+      };
+      const best = [...choices].sort((a, b) => scoreCard(b) - scoreCard(a))[0];
       const nextLv = (this.upgrades[best.id] || 0) + 1;
       this.upgrades[best.id] = nextLv;
       if (best.id === 'wall_repair') {

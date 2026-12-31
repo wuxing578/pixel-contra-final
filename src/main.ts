@@ -534,7 +534,9 @@ function updateTopBarAndDots(): void {
       ).length >= 3
   );
   const smeltReady = (save.smeltCharge || 0) >= 100;
-  $('dot-gems').classList.toggle('hidden', save.credits < GEM_DRAW_COST && !canMerge && !smeltReady);
+  const todayCheck = new Date().toISOString().slice(0, 10);
+  const mcClaimReady = isMonthlyCardActive() && save.monthlyCardLastClaim !== todayCheck;
+  $('dot-gems').classList.toggle('hidden', save.credits < GEM_DRAW_COST && !canMerge && !smeltReady && !mcClaimReady);
 
   const canAffordMeta = META_UPGRADES.some((def) => {
     const lv = save.meta[def.id] || 0;
