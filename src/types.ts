@@ -252,6 +252,7 @@ export interface SaveData {
   doubleClaimLeft: number;
   marketDate?: string;
   marketBought: string[];
+  redeemedCodes: string[];
   meta: Record<MetaUpgradeId, number>;
   leaderboard: LeaderboardEntry[];
   settings: {

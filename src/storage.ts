@@ -76,6 +76,7 @@ export function createDefaultSave(): SaveData {
     claimedBounties: [],
     doubleClaimLeft: 3,
     marketBought: [],
+    redeemedCodes: [],
     meta: { ...DEFAULT_META },
     leaderboard: [],
     settings: {
@@ -184,6 +185,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         : 3,
     marketDate: typeof parsed.marketDate === 'string' ? parsed.marketDate : undefined,
     marketBought: Array.isArray(parsed.marketBought) ? parsed.marketBought : [],
+    redeemedCodes: Array.isArray(parsed.redeemedCodes) ? parsed.redeemedCodes : [],
     meta: { ...def.meta, ...(parsed.meta || {}) },
     leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
     settings: { ...def.settings, ...(parsed.settings || {}) }

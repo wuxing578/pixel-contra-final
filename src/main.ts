@@ -2133,6 +2133,36 @@ $('btn-open-settings').addEventListener('click', () => {
 });
 $('btn-settings-close').addEventListener('click', () => settingsModal.classList.add('hidden'));
 
+const REDEEM_CODES: Record<string, { label: string; apply: () => void }> = {
+  VIP666: { label: '💰+2,000 金币 · 💎+300 钻石', apply: () => { save.gold += 2000; save.credits += 300; } },
+  VIP888: { label: '💎+500 钻石 · 🔥+50 炉火', apply: () => { save.credits += 500; save.smeltCharge = (save.smeltCharge || 0) + 50; } },
+  ZOMBIE2026: { label: '❤️ 免费神话红宝石 1 颗', apply: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } },
+  BOSS999: { label: '💰+5,000 金币 · 🎖️+800 战令XP', apply: () => { save.gold += 5000; save.passXp += 800; } }
+};
+
+$('btn-redeem-code').addEventListener('click', () => {
+  const input = window.prompt('请输入礼包兑换码（可用：VIP666 / VIP888 / ZOMBIE2026 / BOSS999）：');
+  if (!input) return;
+  const code = input.trim().toUpperCase();
+  const def = REDEEM_CODES[code];
+  if (!def) {
+    showToast('❌ 无效兑换码，请检查拼写', true);
+    return;
+  }
+  if (save.redeemedCodes.includes(code)) {
+    showToast('该兑换码已领取过啦！', true);
+    return;
+  }
+  save.redeemedCodes.push(code);
+  def.apply();
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  refreshAllLobbyViews();
+  showToast(`🎁 兑换成功：${def.label}`);
+});
+
 $('btn-rank').addEventListener('click', () => {
   settingsModal.classList.add('hidden');
   renderRank();

@@ -2400,7 +2400,8 @@ export class CanvasEngine {
       rot: Math.random() * Math.PI
     });
     this.spawnSparks(z.x, z.y, isCrit ? '#ffd43b' : hitColor, isCrit ? 6 : 3);
-    this.spawnDamageText(z.x, z.y - z.size * 0.35, isCrit ? `${finalDmg}!` : `${finalDmg}`, isCrit ? '#ffd43b' : '#ffffff', isCrit);
+    const dmgStr = finalDmg >= 10000 ? `${(finalDmg / 1000).toFixed(1)}k` : String(finalDmg);
+    this.spawnDamageText(z.x, z.y - z.size * 0.35, isCrit ? `${dmgStr}!` : dmgStr, isCrit ? '#ffd43b' : '#ffffff', isCrit);
 
     if (z.hp <= 0) this.killZombie(z, true);
   }
@@ -3156,6 +3157,18 @@ export class CanvasEngine {
       ctx.stroke();
     }
 
+    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
+    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
+      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
+      ctx.save();
+      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
+      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
+      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
+      ctx.restore();
+    }
+
     // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
     if (this.frenzyTimer > 0) {
       const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
@@ -3317,6 +3330,18 @@ export class CanvasEngine {
       ctx.beginPath();
       ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
+    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
+      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
+      ctx.save();
+      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
+      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
+      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
+      ctx.restore();
     }
 
     // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
@@ -3835,6 +3860,18 @@ export class CanvasEngine {
       ctx.stroke();
     }
 
+    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
+    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
+      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
+      ctx.save();
+      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
+      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
+      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
+      ctx.restore();
+    }
+
     // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
     if (this.frenzyTimer > 0) {
       const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
@@ -3921,6 +3958,18 @@ export class CanvasEngine {
       ctx.beginPath();
       ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
+    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
+      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
+      ctx.save();
+      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
+      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
+      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
+      ctx.restore();
     }
 
     // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
