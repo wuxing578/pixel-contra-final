@@ -2,6 +2,8 @@ import type {
   BattlePassTier,
   BountyDef,
   DailyModifier,
+  GearDef,
+  GearSlotId,
   GemItem,
   GemStatType,
   HeroDef,
@@ -134,6 +136,44 @@ export const STAGES: StageDef[] = [
     firstClearReward: 1800
   }
 ];
+
+export const GEAR_SLOTS: GearDef[] = [
+  { id: 'weapon', name: '脉冲步枪', icon: '🔫', statLabel: (lv) => `全伤 +${lv * 6}%` },
+  { id: 'helmet', name: '战术头盔', icon: '🪖', statLabel: (lv) => `暴伤 +${lv * 10}%` },
+  { id: 'armor', name: '外骨骼甲', icon: '🦺', statLabel: (lv) => `防线 +${lv * 90}` },
+  { id: 'gloves', name: '瞄准护臂', icon: '🧤', statLabel: (lv) => `暴击 +${lv * 2}%` },
+  { id: 'boots', name: '推进战靴', icon: '🥾', statLabel: (lv) => `冷却 -${Math.min(25, lv * 1.5).toFixed(1)}%` },
+  { id: 'core', name: '聚变核心', icon: '⚛️', statLabel: (lv) => `首领伤 +${lv * 8}%` }
+];
+
+export const GEAR_MAX_LEVEL = 20;
+
+export function getGearUpgradeCost(lv: number): number {
+  return 180 + lv * 140 + lv * lv * 18;
+}
+
+export function getGearRarity(lv: number): UpgradeRarity {
+  if (lv >= 15) return 'mythic';
+  if (lv >= 10) return 'legendary';
+  if (lv >= 6) return 'epic';
+  if (lv >= 3) return 'rare';
+  return 'common';
+}
+
+export function getGearSetTier(gear: Record<GearSlotId, number>): number {
+  const minLv = Math.min(
+    gear.weapon || 0,
+    gear.helmet || 0,
+    gear.armor || 0,
+    gear.gloves || 0,
+    gear.boots || 0,
+    gear.core || 0
+  );
+  if (minLv >= 15) return 3;
+  if (minLv >= 10) return 2;
+  if (minLv >= 5) return 1;
+  return 0;
+}
 
 export const GEM_DRAW_COST = 50;
 export const GEM_DRAW10_COST = 450;

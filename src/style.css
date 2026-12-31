@@ -2145,3 +2145,30 @@ body {
   border: 1.5px solid #fff;
   box-shadow: 0 0 6px #ff2e4c;
 }
+
+.gacha-tools-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.gold-tool {
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  color: #fff;
+}
+
+.tech-card.rarity-rare {
+  border-color: #3b82f6;
+  background: linear-gradient(180deg, #1e3a8a, #172554);
+}
+.tech-card.rarity-epic {
+  border-color: #a855f7;
+  background: linear-gradient(180deg, #581c87, #3b0764);
+}
+.tech-card.rarity-legendary {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #92400e, #451a03);
+}
+.tech-card.rarity-mythic {
+  border-color: #fb7185;
+  background: linear-gradient(180deg, #be123c, #4c0519);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);
+}

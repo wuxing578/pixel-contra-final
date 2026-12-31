@@ -130,6 +130,15 @@ export interface BattlePassTier {
   gemRarity?: UpgradeRarity;
 }
 
+export type GearSlotId = 'weapon' | 'helmet' | 'armor' | 'gloves' | 'boots' | 'core';
+
+export interface GearDef {
+  id: GearSlotId;
+  name: string;
+  icon: string;
+  statLabel: (lv: number) => string;
+}
+
 export interface SaveData {
   gold: number;
   credits: number;
@@ -137,6 +146,7 @@ export interface SaveData {
   lastPatrolTime: number;
   passXp: number;
   claimedPassTiers: number[];
+  gear: Record<GearSlotId, number>;
   bestScore: number;
   bestWave: number;
   totalKills: number;

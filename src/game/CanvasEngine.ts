@@ -1,4 +1,5 @@
 import {
+  getGearSetTier,
   getTodayDailyModifier,
   HEROES,
   RELICS,
@@ -466,7 +467,14 @@ export class CanvasEngine {
     const stage = this.getCurrentStage();
     const meta = this.save.meta;
 
-    this.wallMaxHp = 1000 + meta.wallHp * 120 + (hero.id === 'vanguard' ? 150 : 0);
+    const armorBonus = (this.save.gear?.armor || 0) * 90;
+    const setTier = getGearSetTier(this.save.gear);
+    this.wallMaxHp =
+      1000 +
+      meta.wallHp * 120 +
+      armorBonus +
+      (setTier >= 3 ? 400 : 0) +
+      (hero.id === 'vanguard' ? 150 : 0);
     this.wallHp = this.wallMaxHp;
     this.wallHitFlash = 0;
     this.wallInvulnTimer = 0;
@@ -633,15 +641,19 @@ export class CanvasEngine {
 
   private getDamageMultiplier(): number {
     const metaDmg = 1 + this.save.meta.gunDmg * 0.12;
+    const gearDmg = 1 + (this.save.gear?.weapon || 0) * 0.06;
+    const setTier = getGearSetTier(this.save.gear);
+    const setDmg = setTier === 3 ? 1.5 : setTier === 2 ? 1.3 : setTier === 1 ? 1.15 : 1;
     const gemDmg = 1 + this.getGemStatSum('gunDmg') / 100;
     const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
-    return metaDmg * gemDmg * pierceDmg * this.endlessBonusMult;
+    return metaDmg * gearDmg * setDmg * gemDmg * pierceDmg * this.endlessBonusMult;
   }
 
   private getCooldownFactor(): number {
     const gemCd = this.getGemStatSum('cooldown') / 100;
+    const bootsCd = Math.min(0.25, (this.save.gear?.boots || 0) * 0.015);
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
-    return Math.max(0.35, (1 - this.save.meta.cooldown * 0.05 - gemCd) * dailyCd);
+    return Math.max(0.32, (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd) * dailyCd);
   }
 
   private showBanner(text: string, duration = 2.0): void {
@@ -1866,18 +1878,26 @@ export class CanvasEngine {
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
     const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
+    const gearCrit = (this.save.gear?.gloves || 0) * 0.02;
+    const setTier = getGearSetTier(this.save.gear);
+    const setCrit = setTier >= 3 ? 0.15 : setTier >= 2 ? 0.1 : 0;
+    const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
     const critChance =
       0.08 +
       this.save.meta.crit * 0.04 +
       (this.upgrades.gun_rapid || 0) * 0.05 +
       heroCrit +
       gemCrit +
+      gearCrit +
+      setCrit +
+      feverCrit +
       weatherCrit +
       dailyCrit;
     const isCrit = forceCrit || Math.random() < critChance;
-    const critMult = 1.65 + this.save.meta.crit * 0.15;
+    const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1;
+    const coreBossBonus = (this.save.gear?.core || 0) * 0.08;
     const bossMult =
-      (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 : 1) *
+      (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
       ((z.isBoss || z.isElite) && this.hasRelic('kingslayer_crown') ? 1.25 : 1);
     const freezeMult = z.freezeTimer > 0 && this.hasRelic('permafrost_core') ? 1.25 : 1;
     const finalDmg = Math.max(1, Math.round(rawDmg * bossMult * freezeMult * (isCrit ? critMult : 1)));
@@ -1978,7 +1998,13 @@ export class CanvasEngine {
       const killHeal = this.getGemStatSum('wallKillHeal');
       if (killHeal > 0) this.wallHp = Math.min(this.wallMaxHp, this.wallHp + killHeal);
 
-      if (this.combo === 25 || this.combo === 50 || this.combo === 100) {
+      if (this.combo > 0 && this.combo % 100 === 0) {
+        this.frenzyTimer = Math.max(this.frenzyTimer, 6.5);
+        this.creditsEarned += 35;
+        this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 180, 0.5);
+        this.showBanner(`🔥 ${this.combo} 连杀狂热超载！6.5秒射速飙升 + 暴击 +25%！`, 2.4);
+        this.sound.playOverdrive();
+      } else if (this.combo === 25 || this.combo === 50) {
         this.creditsEarned += this.combo;
         this.showBanner(`🔥 ${this.combo} 连杀暴走！额外奖励 +${this.combo} 💎`, 2.0);
         this.sound.playLevelUp();

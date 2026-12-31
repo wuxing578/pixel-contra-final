@@ -1,4 +1,4 @@
-import type { LeaderboardEntry, MetaUpgradeId, SaveData } from './types';
+import type { GearSlotId, LeaderboardEntry, MetaUpgradeId, SaveData } from './types';
 
 const STORAGE_KEY = 'bangbang_zombie_3d_save_v2';
 
@@ -11,6 +11,15 @@ const DEFAULT_META: Record<MetaUpgradeId, number> = {
   greed: 0
 };
 
+const DEFAULT_GEAR: Record<GearSlotId, number> = {
+  weapon: 1,
+  helmet: 1,
+  armor: 1,
+  gloves: 1,
+  boots: 1,
+  core: 1
+};
+
 export function createDefaultSave(): SaveData {
   return {
     gold: 600,
@@ -19,6 +28,7 @@ export function createDefaultSave(): SaveData {
     lastPatrolTime: Date.now() - 10 * 60 * 1000, // 10 min initial patrol loot ready
     passXp: 0,
     claimedPassTiers: [],
+    gear: { ...DEFAULT_GEAR },
     bestScore: 0,
     bestWave: 1,
     totalKills: 0,
@@ -74,6 +84,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         ? Math.max(0, Math.round(parsed.passXp))
         : 0,
     claimedPassTiers: Array.isArray(parsed.claimedPassTiers) ? parsed.claimedPassTiers : [],
+    gear: { ...DEFAULT_GEAR, ...(parsed.gear || {}) },
     bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
     bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
     totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,

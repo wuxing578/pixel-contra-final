@@ -3,8 +3,13 @@ import {
   BOUNTIES,
   createGemByRarity,
   GACHA_PITY_MAX,
+  GEAR_MAX_LEVEL,
+  GEAR_SLOTS,
   GEM_DRAW10_COST,
   GEM_DRAW_COST,
+  getGearRarity,
+  getGearSetTier,
+  getGearUpgradeCost,
   getMetaUpgradeCost,
   getTodayDailyModifier,
   HEROES,
@@ -37,6 +42,7 @@ const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
+let activeBaseSubtab: 'gear' | 'tech' = 'gear';
 let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
 let selectedGemUid: string | null = null;
 
@@ -287,6 +293,8 @@ function updateTopBarAndDots(): void {
   $('menu-best-wave').textContent = String(save.bestWave);
 
   const metaSum = Object.values(save.meta).reduce((a, b) => a + b, 0);
+  const gearSum = Object.values(save.gear).reduce((a, b) => a + b, 0);
+  const setBonusPower = getGearSetTier(save.gear) * 320;
   const gemPower = save.equippedGemIds.reduce((sum, id) => {
     const g = save.gems.find((x) => x.uid === id);
     if (!g) return sum;
@@ -294,7 +302,7 @@ function updateTopBarAndDots(): void {
       g.rarity === 'mythic' ? 500 : g.rarity === 'legendary' ? 280 : g.rarity === 'epic' ? 150 : g.rarity === 'rare' ? 80 : 40;
     return sum + mult;
   }, 0);
-  const power = 100 + metaSum * 65 + gemPower + save.bestWave * 25;
+  const power = 100 + metaSum * 65 + gearSum * 35 + setBonusPower + gemPower + save.bestWave * 25;
   const rankTitle =
     power >= 2500 ? '防线元帅' : power >= 1500 ? '五星上将' : power >= 900 ? '钢铁上校' : power >= 450 ? '先锋少尉' : '防线新兵';
   $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · ${power.toLocaleString()}`;
@@ -331,7 +339,11 @@ function updateTopBarAndDots(): void {
     const lv = save.meta[def.id] || 0;
     return lv < def.maxLevel && save.gold >= getMetaUpgradeCost(def, lv);
   });
-  $('dot-base').classList.toggle('hidden', !canAffordMeta);
+  const canAffordGear = GEAR_SLOTS.some((g) => {
+    const lv = save.gear[g.id] || 1;
+    return lv < GEAR_MAX_LEVEL && save.gold >= getGearUpgradeCost(lv);
+  });
+  $('dot-base').classList.toggle('hidden', !canAffordMeta && !canAffordGear);
 
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = save.lastDailyDate !== today;
@@ -442,7 +454,62 @@ function renderBattleView(): void {
   $('patrol-cta').textContent = p.gold > 0 ? '立即领取' : '巡逻中';
 }
 
+function renderGear(): void {
+  const tier = getGearSetTier(save.gear);
+  const banner = $('gear-set-banner');
+  if (tier === 3) banner.textContent = '✨ 终极共鸣 (Lv.15+)：全伤 +50% · 暴击 +15% · 防线 +400';
+  else if (tier === 2) banner.textContent = '🧡 高阶共鸣 (Lv.10+)：全伤 +30% · 暴击 +10%（全Lv.15升终极）';
+  else if (tier === 1) banner.textContent = '💜 初阶共鸣 (Lv.5+)：全伤 +15%（全套Lv.10升二阶）';
+  else banner.textContent = '套装共鸣：6 部位全达 Lv.5 激活全伤 +15%';
+
+  const grid = $('gear-grid');
+  grid.innerHTML = '';
+  for (const g of GEAR_SLOTS) {
+    const lv = save.gear[g.id] || 1;
+    const maxed = lv >= GEAR_MAX_LEVEL;
+    const cost = getGearUpgradeCost(lv);
+    const rarity = getGearRarity(lv);
+    const card = document.createElement('div');
+    card.className = `tech-card rarity-${rarity}`;
+    card.innerHTML = `
+      <div>
+        <div class="tech-head">
+          <span>${g.icon} ${g.name}</span>
+          <span class="gold">Lv.${lv}</span>
+        </div>
+        <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
+        <div class="tech-desc" style="min-height:18px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
+      </div>
+      <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+        ${maxed ? '已满级 MAX' : `锻造 · 🪙 ${cost.toLocaleString()}`}
+      </button>
+    `;
+    card.querySelector('button')!.addEventListener('click', () => {
+      if (maxed || save.gold < cost) return;
+      save.gold -= cost;
+      save.gear[g.id] = lv + 1;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playLevelUp();
+      renderShop();
+      updateTopBarAndDots();
+    });
+    grid.appendChild(card);
+  }
+}
+
 function renderShop(): void {
+  $('subtab-gear').classList.toggle('active', activeBaseSubtab === 'gear');
+  $('subtab-tech').classList.toggle('active', activeBaseSubtab === 'tech');
+  $('panel-gear').classList.toggle('hidden', activeBaseSubtab !== 'gear');
+  $('panel-tech').classList.toggle('hidden', activeBaseSubtab !== 'tech');
+
+  if (activeBaseSubtab === 'gear') {
+    renderGear();
+    return;
+  }
+
   const grid = $('shop-grid');
   grid.innerHTML = '';
 
@@ -657,6 +724,17 @@ function renderRewards(): void {
   dailyBtn.style.opacity = claimedToday ? '0.6' : '1';
   $('daily-supply-cta').textContent = claimedToday ? '今日已领' : '立即领取';
 
+  const readyPassCount = BATTLE_PASS_TIERS.filter(
+    (t) => save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier)
+  ).length;
+  const readyBountyCount = BOUNTIES.filter(
+    (b) => !save.claimedBounties.includes(b.id) && b.check(save).cur >= b.check(save).target
+  ).length;
+  const claimAllBtn = $('btn-claim-all-rewards');
+  const totalReady = readyPassCount + readyBountyCount;
+  claimAllBtn.classList.toggle('hidden', totalReady === 0);
+  claimAllBtn.textContent = `✨ 一键领取全部可领奖励 (${totalReady} 项)`;
+
   $('subtab-pass').classList.toggle('active', activeRewardSubtab === 'pass');
   $('subtab-bounty').classList.toggle('active', activeRewardSubtab === 'bounty');
   $('subtab-guide').classList.toggle('active', activeRewardSubtab === 'guide');
@@ -844,6 +922,89 @@ $('nav-battle').addEventListener('click', () => switchTab('battle'));
 $('nav-gems').addEventListener('click', () => switchTab('gems'));
 $('nav-base').addEventListener('click', () => switchTab('base'));
 $('nav-rewards').addEventListener('click', () => switchTab('rewards'));
+
+$('subtab-gear').addEventListener('click', () => {
+  activeBaseSubtab = 'gear';
+  renderShop();
+});
+$('subtab-tech').addEventListener('click', () => {
+  activeBaseSubtab = 'tech';
+  renderShop();
+});
+
+$('btn-forge-best').addEventListener('click', () => {
+  let forged = 0;
+  for (let guard = 0; guard < 80; guard++) {
+    let pickId: (typeof GEAR_SLOTS)[number]['id'] | null = null;
+    let lowestLv = Infinity;
+    for (const g of GEAR_SLOTS) {
+      const lv = save.gear[g.id] || 1;
+      if (lv >= GEAR_MAX_LEVEL) continue;
+      if (lv < lowestLv && save.gold >= getGearUpgradeCost(lv)) {
+        lowestLv = lv;
+        pickId = g.id;
+      }
+    }
+    if (!pickId) break;
+    save.gold -= getGearUpgradeCost(save.gear[pickId] || 1);
+    save.gear[pickId] = (save.gear[pickId] || 1) + 1;
+    forged++;
+  }
+  if (forged > 0) {
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playOverdrive();
+    renderShop();
+    updateTopBarAndDots();
+  }
+});
+
+$('btn-auto-equip-gems').addEventListener('click', () => {
+  const rank: Record<UpgradeRarity, number> = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
+  const sorted = [...save.gems].sort((a, b) => rank[b.rarity] - rank[a.rarity] || b.value - a.value);
+  save.equippedGemIds = sorted.slice(0, 3).map((g) => g.uid);
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  renderGems();
+  updateTopBarAndDots();
+});
+
+$('btn-claim-all-rewards').addEventListener('click', () => {
+  const pulledGems: GemItem[] = [];
+  let claimedAny = false;
+  for (const t of BATTLE_PASS_TIERS) {
+    if (save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier)) {
+      save.claimedPassTiers.push(t.tier);
+      if (t.gold) save.gold += t.gold;
+      if (t.diamonds) save.credits += t.diamonds;
+      if (t.gemRarity) {
+        const g = createGemByRarity(t.gemRarity);
+        save.gems.unshift(g);
+        pulledGems.push(g);
+      }
+      claimedAny = true;
+    }
+  }
+  for (const b of BOUNTIES) {
+    if (!save.claimedBounties.includes(b.id) && b.check(save).cur >= b.check(save).target) {
+      save.claimedBounties.push(b.id);
+      save.credits += b.reward;
+      claimedAny = true;
+    }
+  }
+  if (claimedAny) {
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playOverdrive();
+    if (pulledGems.length > 0) showGachaModal(pulledGems);
+    renderRewards();
+    updateTopBarAndDots();
+  }
+});
 
 $('subtab-pass').addEventListener('click', () => {
   activeRewardSubtab = 'pass';

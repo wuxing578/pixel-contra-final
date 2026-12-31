@@ -173,9 +173,10 @@
                 </div>
               </div>
               <div class="pity-track"><div id="gacha-pity-fill" class="pity-fill"></div></div>
-              <div class="gacha-tools">
-                <button id="btn-merge-gems" class="btn-tool sky-tool">⚡ 一键三合一升阶</button>
-                <button id="btn-salvage-gems" class="btn-tool ghost-tool">♻️ 分解未装普通/稀有</button>
+              <div class="gacha-tools gacha-tools-3">
+                <button id="btn-auto-equip-gems" class="btn-tool gold-tool">⚡ 一键最强</button>
+                <button id="btn-merge-gems" class="btn-tool sky-tool">🔄 三合一</button>
+                <button id="btn-salvage-gems" class="btn-tool ghost-tool">♻️ 分解低阶</button>
               </div>
             </div>
 
@@ -188,16 +189,34 @@
             <div id="gems-grid" class="gem-grid-4"></div>
           </section>
 
-          <!-- TAB 3: BASE TECH (GOLD UPGRADES IN 2-COL GRID) -->
+          <!-- TAB 3: BASE (6-SLOT GEAR FORGING + BASE TECH) -->
           <section id="view-base" class="app-view hidden">
-            <div class="section-card base-banner">
-              <div>
-                <div class="brand-kicker">BASE RESEARCH // 消耗 🪙 金币</div>
-                <strong style="font-size:15px;">基地防线永久科技</strong>
-              </div>
-              <button id="btn-buy-all-meta" class="btn-mini gold-btn">⚡ 一键最划算升级</button>
+            <div class="mode-strip" style="grid-template-columns:1fr 1fr;">
+              <button id="subtab-gear" class="mode-pill active">⚙️ 战术装备 (6部位)</button>
+              <button id="subtab-tech" class="mode-pill">🔬 基地科技</button>
             </div>
-            <div id="shop-grid" class="tech-grid-2"></div>
+
+            <div id="panel-gear">
+              <div class="section-card base-banner" style="margin-bottom:8px;">
+                <div>
+                  <div id="gear-set-banner" class="brand-kicker" style="color:#ffd43b;">套装共鸣：全套 Lv.5 解锁全伤 +15%</div>
+                  <strong style="font-size:14px;">6 部位外骨骼锻造</strong>
+                </div>
+                <button id="btn-forge-best" class="btn-mini gold-btn">⚡ 一键平衡锻造</button>
+              </div>
+              <div id="gear-grid" class="tech-grid-2"></div>
+            </div>
+
+            <div id="panel-tech" class="hidden">
+              <div class="section-card base-banner" style="margin-bottom:8px;">
+                <div>
+                  <div class="brand-kicker">BASE RESEARCH // 消耗 🪙 金币</div>
+                  <strong style="font-size:14px;">基地防线永久科技</strong>
+                </div>
+                <button id="btn-buy-all-meta" class="btn-mini gold-btn">⚡ 一键最划算升级</button>
+              </div>
+              <div id="shop-grid" class="tech-grid-2"></div>
+            </div>
           </section>
 
           <!-- TAB 4: REWARDS (BATTLE PASS, BOUNTIES, RELICS & CODEX) -->
@@ -208,6 +227,10 @@
                 <div class="muted-xs">每天免费领取 💎 200 钻石 + 🪙 500 金币</div>
               </div>
               <span id="daily-supply-cta" class="patrol-cta">立即领取</span>
+            </button>
+
+            <button id="btn-claim-all-rewards" class="btn-primary hidden" style="padding:9px 14px;font-size:13px;">
+              ✨ 一键领取全部可领战令 & 悬赏
             </button>
 
             <div class="mode-strip">
