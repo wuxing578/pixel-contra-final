@@ -59,6 +59,7 @@ const gameoverModal = $<HTMLDivElement>('gameover-modal');
 let currentUpgradeChoices: UpgradeDef[] = [];
 let activeTab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
 let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
+let activeGemSubtab: 'bag' | 'market' = 'bag';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
 let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
@@ -872,7 +873,68 @@ function showGachaModal(pulled: GemItem[]): void {
   gachaModal.classList.remove('hidden');
 }
 
+const MARKET_OFFERS = [
+  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 3,200 金币', badge: '5折', currency: 'dia' as const, cost: 90, grant: () => { save.gold += 3200; } },
+  { id: 'mk_fire', icon: '🔥', name: '熔炼炉火罐', desc: '熔炼炉充能 +45 炉火', badge: '7折', currency: 'gold' as const, cost: 1400, grant: () => { save.smeltCharge = (save.smeltCharge || 0) + 45; } },
+  { id: 'mk_pass', icon: '🎖️', name: '战令加速包', desc: '赛季战令经验 +650 XP', badge: '7折', currency: 'dia' as const, cost: 110, grant: () => { save.passXp += 650; } },
+  { id: 'mk_epic', icon: '💜', name: '黑市·史诗核心', desc: '随机直购 1 颗史诗宝石', badge: '5折', currency: 'gold' as const, cost: 1800, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_leg', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '7折', currency: 'dia' as const, cost: 260, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_mythic', icon: '❤️', name: '黑市特供·神话', desc: '限量直购 1 颗神话红宝石', badge: '5折', currency: 'dia' as const, cost: 680, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
+];
+
+function renderMarket(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  if (save.marketDate !== today) {
+    save.marketDate = today;
+    save.marketBought = [];
+    persistSave(save);
+  }
+  const grid = $('market-grid');
+  grid.innerHTML = '';
+  for (const item of MARKET_OFFERS) {
+    const sold = save.marketBought.includes(item.id);
+    const canAfford = item.currency === 'dia' ? save.credits >= item.cost : save.gold >= item.cost;
+    const card = document.createElement('div');
+    card.className = `tech-card ${item.id === 'mk_mythic' ? 'rarity-mythic' : item.id === 'mk_leg' ? 'rarity-legendary' : item.id === 'mk_epic' ? 'rarity-epic' : ''}`;
+    card.style.position = 'relative';
+    card.innerHTML = `
+      <span class="sale-badge">${item.badge}</span>
+      <div>
+        <div class="tech-head"><span>${item.icon} ${item.name}</span></div>
+        <div class="tech-desc" style="min-height:22px;color:#e2e8f0;margin-top:3px;">${item.desc}</div>
+      </div>
+      <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${sold || !canAfford ? 'disabled' : ''}>
+        ${sold ? '✅ 已售罄' : `购买 · ${item.currency === 'dia' ? '💎' : '💰'}${item.cost.toLocaleString()}`}
+      </button>
+    `;
+    card.querySelector('button')!.addEventListener('click', () => {
+      if (sold || !canAfford) return;
+      if (item.currency === 'dia') save.credits -= item.cost;
+      else save.gold -= item.cost;
+      save.marketBought.push(item.id);
+      item.grant();
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderMarket();
+      updateTopBarAndDots();
+      showToast(`🛒 购买成功：${item.name}！`);
+    });
+    grid.appendChild(card);
+  }
+}
+
 function renderGems(): void {
+  $('subtab-gem-bag').classList.toggle('active', activeGemSubtab === 'bag');
+  $('subtab-market').classList.toggle('active', activeGemSubtab === 'market');
+  $('panel-gem-bag').classList.toggle('hidden', activeGemSubtab !== 'bag');
+  $('panel-market').classList.toggle('hidden', activeGemSubtab !== 'market');
+  if (activeGemSubtab === 'market') {
+    renderMarket();
+    return;
+  }
+
   $<HTMLButtonElement>('btn-draw-gem').disabled = save.credits < GEM_DRAW_COST;
   $<HTMLButtonElement>('btn-draw10-gem').disabled = save.credits < GEM_DRAW10_COST;
   $('gacha-pity-text').textContent = `距离保底神话红宝石：${save.gachaPity} / ${GACHA_PITY_MAX} 抽`;
@@ -922,7 +984,11 @@ function renderGems(): void {
       (save.equippedGemIds.includes(b.uid) ? 1 : 0) -
       (save.equippedGemIds.includes(a.uid) ? 1 : 0);
     if (eqDiff !== 0) return eqDiff;
-    return rarityOrder[b.rarity] - rarityOrder[a.rarity];
+    const rDiff = rarityOrder[b.rarity] - rarityOrder[a.rarity];
+    if (rDiff !== 0) return rDiff;
+    const sDiff = (b.stars || 0) - (a.stars || 0);
+    if (sDiff !== 0) return sDiff;
+    return a.stat.localeCompare(b.stat);
   });
 
   $('gem-bag-count').textContent = String(save.gems.length);
@@ -1359,6 +1425,29 @@ $('nav-battle').addEventListener('click', () => switchTab('battle'));
 $('nav-gems').addEventListener('click', () => switchTab('gems'));
 $('nav-base').addEventListener('click', () => switchTab('base'));
 $('nav-rewards').addEventListener('click', () => switchTab('rewards'));
+
+$('subtab-gem-bag').addEventListener('click', () => {
+  activeGemSubtab = 'bag';
+  renderGems();
+});
+$('subtab-market').addEventListener('click', () => {
+  activeGemSubtab = 'market';
+  renderGems();
+});
+$('btn-refresh-market').addEventListener('click', () => {
+  if (save.credits < 50) {
+    showToast('钻石不足，刷新黑市需要 💎50', true);
+    return;
+  }
+  save.credits -= 50;
+  save.marketBought = [];
+  persistSave(save);
+  sound.unlock();
+  sound.playPickup(1.3);
+  renderMarket();
+  updateTopBarAndDots();
+  showToast('🔄 黑市商品已全部补货刷新！');
+});
 
 $('subtab-gear').addEventListener('click', () => {
   activeBaseSubtab = 'gear';

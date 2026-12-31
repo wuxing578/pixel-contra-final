@@ -182,8 +182,14 @@
             <button id="btn-play" class="btn-primary launch-cta">🔫 开始守卫防线</button>
           </section>
 
-          <!-- TAB 2: CORE GEMS (3-SLOT TRAY + PITY + 4-COL GRID) -->
+          <!-- TAB 2: CORE GEMS & DAILY BLACK MARKET -->
           <section id="view-gems" class="app-view hidden">
+            <div class="mode-strip" style="grid-template-columns:1fr 1fr;">
+              <button id="subtab-gem-bag" class="mode-pill active">💎 核心宝石</button>
+              <button id="subtab-market" class="mode-pill">🛒 每日黑市 (5折起)</button>
+            </div>
+
+            <div id="panel-gem-bag" style="display:flex;flex-direction:column;gap:9px;">
             <div class="section-card">
               <div class="section-head">
                 <span>💎 已镶嵌核心槽 (最多 3 颗)</span>
@@ -225,6 +231,18 @@
               <button id="gf-epic" class="gf-pill">💜史诗</button>
             </div>
             <div id="gems-grid" class="gem-grid-4"></div>
+            </div>
+
+            <div id="panel-market" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="section-card base-banner">
+                <div>
+                  <div class="brand-kicker" style="color:#fb7185;">BLACK MARKET // 每日 0 点自动刷新</div>
+                  <strong style="font-size:14px;">🛒 战地黑市特惠补给</strong>
+                </div>
+                <button id="btn-refresh-market" class="btn-mini sky-tool">🔄 刷新 💎50</button>
+              </div>
+              <div id="market-grid" class="tech-grid-2"></div>
+            </div>
           </section>
 
           <!-- TAB 3: BASE (6-SLOT GEAR + SKILL MASTERY + TALENTS + BASE TECH) -->

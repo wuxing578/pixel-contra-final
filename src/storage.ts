@@ -75,6 +75,7 @@ export function createDefaultSave(): SaveData {
     lockedGemIds: [],
     claimedBounties: [],
     doubleClaimLeft: 3,
+    marketBought: [],
     meta: { ...DEFAULT_META },
     leaderboard: [],
     settings: {
@@ -181,6 +182,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       typeof parsed.doubleClaimLeft === 'number' && Number.isFinite(parsed.doubleClaimLeft)
         ? Math.max(0, Math.min(3, Math.round(parsed.doubleClaimLeft)))
         : 3,
+    marketDate: typeof parsed.marketDate === 'string' ? parsed.marketDate : undefined,
+    marketBought: Array.isArray(parsed.marketBought) ? parsed.marketBought : [],
     meta: { ...def.meta, ...(parsed.meta || {}) },
     leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
     settings: { ...def.settings, ...(parsed.settings || {}) }

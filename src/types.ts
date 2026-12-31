@@ -250,6 +250,8 @@ export interface SaveData {
   lastDailyDate?: string;
   doubleClaimDate?: string;
   doubleClaimLeft: number;
+  marketDate?: string;
+  marketBought: string[];
   meta: Record<MetaUpgradeId, number>;
   leaderboard: LeaderboardEntry[];
   settings: {
