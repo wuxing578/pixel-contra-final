@@ -22,9 +22,9 @@ export const STAGE_W = 540;
 export const STAGE_H = 960;
 const ROAD_LEFT = 46;
 const ROAD_RIGHT = STAGE_W - 46;
-const WALL_Y = 758;
+const WALL_Y = 780;
 const HERO_X = STAGE_W / 2;
-const HERO_Y = 814;
+const HERO_Y = 834;
 
 interface Bullet {
   x: number;
@@ -2221,10 +2221,19 @@ export class CanvasEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // 1. Hand-Painted Highway Background (Full-bleed 9:16!)
+    // 1. Hand-Painted Highway Background (Zoomed-out 0.82x tactical camera feel, seamless top mirror!)
     const bg = this.images.highway;
     if (bg && bg.complete && bg.naturalWidth > 0) {
-      ctx.drawImage(bg, 0, 0, STAGE_W, STAGE_H);
+      const segH = Math.round(STAGE_H * 0.82);
+      const topGap = STAGE_H - segH;
+      // Seamless mirrored extension for the upper horizon
+      ctx.save();
+      ctx.translate(0, topGap);
+      ctx.scale(1, -1);
+      ctx.drawImage(bg, 0, 0, STAGE_W, segH);
+      ctx.restore();
+      // Main highway segment
+      ctx.drawImage(bg, 0, topGap, STAGE_W, segH);
     } else {
       ctx.fillStyle = '#334155';
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);

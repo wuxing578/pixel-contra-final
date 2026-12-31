@@ -480,7 +480,7 @@ body {
 
 .banner-toast {
   position: absolute;
-  top: 74px;
+  top: 122px;
   left: 50%;
   transform: translateX(-50%);
   max-width: 92%;
