@@ -1,5 +1,6 @@
 import {
   BATTLE_PASS_TIERS,
+  BOSS_ROSTER_16,
   BOUNTIES,
   CHAPTERS,
   createGemByRarity,
@@ -16,6 +17,7 @@ import {
   getGearSetTier,
   getGearUpgradeCost,
   getMetaUpgradeCost,
+  getPetGearUpgradeCost,
   getPetUpgradeCost,
   getSkillMasteryCost,
   getStageClearKey,
@@ -24,7 +26,11 @@ import {
   HERO_SKINS,
   LOGIN_REWARDS_7D,
   META_UPGRADES,
+  PET_ENCHANT_COST,
+  PET_GEAR_MAX_LEVEL,
+  PET_GEAR_SLOTS,
   PET_MAX_LEVEL,
+  PET_TALENTS,
   PETS,
   RELICS,
   rollGearEnchant,
@@ -32,7 +38,8 @@ import {
   SKILL_MASTERY_LIST,
   SKILL_MASTERY_MAX,
   STAGES,
-  TALENTS
+  TALENTS,
+  WEAPONS
 } from './constants';
 import { SoundEngine } from './audio/SoundEngine';
 import { CanvasEngine } from './game/CanvasEngine';
@@ -545,8 +552,9 @@ function renderBattleView(): void {
   const activeHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
   const activeSkin = HERO_SKINS.find((s) => s.id === save.equippedSkin) || HERO_SKINS[0];
   const activePet = PETS.find((p) => p.id === save.equippedPet) || PETS[0];
+  const activeWep = WEAPONS.find((w) => w.id === save.equippedWeapon) || WEAPONS[0];
   $('home-hero-name').textContent = `${activeHero.icon} ${activeHero.name}`;
-  $('home-hero-sub').textContent = `${activeHero.title} · ${activeSkin.name} · 🐾${activePet.name}`;
+  $('home-hero-sub').textContent = `${activeHero.title} · ${activeWep.icon}${activeWep.name} · 🐾${activePet.name}`;
   $('hero-passive-hint').textContent = `${activeHero.icon} ${activeHero.passiveDesc}`;
   const auraColor = activeSkin.id !== 'default' ? activeSkin.haloColor : `#${activeHero.ringColor.toString(16).padStart(6, '0')}`;
   const portraitAura = $('hero-portrait-aura');
@@ -554,11 +562,13 @@ function renderBattleView(): void {
   portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
   const portraitImg = document.getElementById('hero-portrait-img') as HTMLImageElement | null;
   if (portraitImg) {
-    portraitImg.style.filter =
-      activeSkin.id !== 'default' ? activeSkin.cssFilter : HERO_DEFAULT_FILTERS[activeHero.id] || 'none';
+    portraitImg.src = `./${activeHero.sprite}`;
+    portraitImg.style.filter = activeSkin.id !== 'default' ? activeSkin.cssFilter : 'none';
   }
   const petBadge = $('home-pet-badge');
-  petBadge.textContent = activePet.icon;
+  petBadge.innerHTML = activePet.sprite
+    ? `<img src="./${activePet.sprite}" alt="${activePet.name}" style="width:100%;height:100%;object-fit:contain;${activePet.id === 'pet_mechadragon' ? 'filter:hue-rotate(255deg) saturate(1.7);' : ''}" />`
+    : activePet.icon;
   petBadge.style.borderColor = activePet.color;
 
   const stageBox = $('stage-selector');
@@ -568,7 +578,23 @@ function renderBattleView(): void {
   const totalStars = getTotalStars();
   const chObj = CHAPTERS[activeChapter - 1] || CHAPTERS[0];
   $('chapter-title').textContent = chObj.name;
-  $('stage-unlock-hint').textContent = `总星 ★${totalStars}/${STAGES.length * 9} · ${DIFFICULTIES[diff].name}`;
+  $('stage-unlock-hint').textContent = `★${totalStars}/${STAGES.length * 9} · ${DIFFICULTIES[diff].name}`;
+
+  // 3-Star Stage Quick Sweep button
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (save.sweepDate !== todayStr) {
+    save.sweepDate = todayStr;
+    save.sweepLeft = 5;
+  }
+  const curStageStars = save.clearedStages[getStageClearKey(save.selectedStage, diff)] || 0;
+  const sweepBtn = $<HTMLButtonElement>('btn-sweep-stage');
+  if (save.selectedMode === 'campaign' && curStageStars >= 3) {
+    sweepBtn.classList.remove('hidden');
+    sweepBtn.disabled = save.sweepLeft <= 0;
+    sweepBtn.textContent = save.sweepLeft > 0 ? `⚡扫荡(${save.sweepLeft}/5)` : '今日已扫完';
+  } else {
+    sweepBtn.classList.add('hidden');
+  }
   const chapterStages = STAGES.slice((activeChapter - 1) * 8, activeChapter * 8);
 
   // S-Curve coordinates (4 top L->R, curve down right, 4 bottom R->L)
@@ -644,6 +670,48 @@ function renderBattleView(): void {
 }
 
 function renderGear(): void {
+  // 4-Weapon Tactical Armory (losslessly inherits weapon slot level & enchant!)
+  const armory = $('weapon-armory');
+  armory.innerHTML = '';
+  for (const w of WEAPONS) {
+    const owned = save.unlockedWeapons.includes(w.id);
+    const eq = save.equippedWeapon === w.id;
+    const canBuy = w.costDiamonds > 0 ? save.credits >= w.costDiamonds : save.gold >= w.costGold;
+    const priceLabel = w.costDiamonds > 0 ? `解锁 💎${w.costDiamonds}` : `解锁 💰${w.costGold.toLocaleString()}`;
+    const card = document.createElement('div');
+    card.className = `tech-card ${eq ? 'rarity-legendary' : owned ? 'rarity-rare' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div class="tech-head">
+          <span>${w.icon} ${w.name}</span>
+          <span class="gold" style="font-size:10px;">${w.tag}</span>
+        </div>
+        <div class="tech-desc" style="min-height:24px;color:#cbd5e1;margin-top:2px;">${w.desc}</div>
+      </div>
+      <button class="shop-buy-btn" style="padding:5px 6px;font-size:10px;margin:0;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
+        ${eq ? '✅ 已装备' : owned ? '切换装备' : priceLabel}
+      </button>
+    `;
+    card.querySelector('button')!.addEventListener('click', () => {
+      if (eq) return;
+      if (!owned) {
+        if (!canBuy) return;
+        if (w.costDiamonds > 0) save.credits -= w.costDiamonds;
+        else save.gold -= w.costGold;
+        save.unlockedWeapons.push(w.id);
+        showToast(`🔫 解锁并装备新主武器：${w.name}（永久全伤 +4%）`);
+      }
+      save.equippedWeapon = w.id;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderShop();
+      refreshAllLobbyViews();
+    });
+    armory.appendChild(card);
+  }
+
   const tier = getGearSetTier(save.gear);
   const banner = $('gear-set-banner');
   if (tier === 5) banner.textContent = '🌟 至尊共鸣 (Lv.40+)：全伤 +100% · 暴击 +25% · 防线 +1200';
@@ -653,6 +721,7 @@ function renderGear(): void {
   else if (tier === 1) banner.textContent = '💜 初阶共鸣 (Lv.5+)：全伤 +15%（全套Lv.10升二阶）';
   else banner.textContent = '套装共鸣：6 部位全达 Lv.5 激活全伤 +15%';
 
+  const activeWep = WEAPONS.find((w) => w.id === save.equippedWeapon) || WEAPONS[0];
   const grid = $('gear-grid');
   grid.innerHTML = '';
   for (const g of GEAR_SLOTS) {
@@ -661,6 +730,8 @@ function renderGear(): void {
     const cost = getGearUpgradeCost(lv);
     const rarity = getGearRarity(lv);
     const ench = save.gearEnchants?.[g.id];
+    const slotIcon = g.id === 'weapon' ? activeWep.icon : g.icon;
+    const slotName = g.id === 'weapon' ? activeWep.name : g.name;
     const enchBadge = ench
       ? `<div class="muted-xs" style="color:${ench.rarity === 'legendary' ? '#ffd43b' : ench.rarity === 'epic' ? '#e879f9' : '#7dd3fc'};font-weight:900;">✨${ench.icon}${ench.name} ${ench.desc}</div>`
       : `<div class="muted-xs" style="opacity:0.6;">未附魔</div>`;
@@ -669,7 +740,7 @@ function renderGear(): void {
     card.innerHTML = `
       <div>
         <div class="tech-head">
-          <span>${g.icon} ${g.name}</span>
+          <span>${slotIcon} ${slotName}</span>
           <span class="gold">Lv.${lv}</span>
         </div>
         <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
@@ -1364,15 +1435,27 @@ function renderGuide(): void {
     { icon: '🌌⚡', name: '虚空雷暴', req: '黑洞奇点 + 电磁雷击', fx: '黑洞坍缩瞬间向周围 5 名僵尸轰出连锁暗紫天雷' }
   ];
   const zombies = [
-    { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、旋风加农和装甲车清场' },
-    { img: './assets/zombie_bucket.png', name: '铁桶防爆盾尸', tip: '高血量重甲前排，建议用穿甲弹、高能射线与卫星离子炮击破' },
-    { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸', tip: '贴近防线会引爆造成高额伤害，建议干冰冰冻或按住屏幕优先集火' },
-    { img: './assets/zombie_spitter.png', name: '紫衣酸液喷射尸', tip: '在中距离停下远程喷酸，优先点杀或用电磁雷击麻痹' },
-    { img: './assets/zombie_boss.png', name: '暴君尸王 / 狂暴屠夫', tip: '每 3 波降临，会投掷可击落火球并蓄力砸墙；镶嵌弑君紫宝石效果极佳' }
+    { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
+    { img: './assets/zombie_bucket.png', name: '铁桶重甲尸 / 防爆盾尸 🛡️', tip: '防爆盾尸正面减免 45% 主枪普攻，用爆炸、雷电或轨道穿甲狙克制' },
+    { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸 / 极寒冰尸 🧊', tip: '冰尸受火焰/陨石伤害 +35%；胖尸贴近自爆需优先集火或冰封' },
+    { img: './assets/zombie_spitter.png', name: '酸液喷射尸 / 瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满会群体回血，死灵会持续召唤小怪，务必优先点杀！' },
+    { img: './assets/zombie_walker.png', name: '幽影刺客 ⚡ / 泰坦重装兵 🦾', tip: '幽影刺客极速侧向闪现突进；泰坦重装兵免疫击退并自带高能护盾' },
+    { img: './assets/zombie_boss.png', name: '32 位章节尸王 Boss 👑', tip: '8 大章节共 32 位差异化尸王，首次击杀永久激活图鉴全伤 +2% 与防线 +40！' }
   ];
 
+  const bossCount = save.defeatedBosses?.length || 0;
+  const wepCount = save.unlockedWeapons?.length || 1;
+  const codexDmgPct = bossCount * 2 + Math.max(0, wepCount - 1) * 4;
+  const codexWallHp = bossCount * 40;
   const unlockedRelicsCount = RELICS.filter((r) => r.isUnlocked(save)).length;
   $('guide-content').innerHTML =
+    `<div class="section-card" style="border-color:#38bdf8;margin-bottom:4px;">
+      <div class="section-head" style="margin-bottom:3px;">
+        <span>📖 图鉴收集永久属性</span>
+        <span class="gold" style="font-size:11px;">全伤 +${codexDmgPct}% · 防线 +${codexWallHp}</span>
+      </div>
+      <div class="muted-xs">已击杀独立尸王：${bossCount}/${BOSS_ROSTER_16.length} · 已收集主武器：${wepCount}/${WEAPONS.length}</div>
+    </div>` +
     `<div class="modal-tag" style="margin-top:2px;">🏺 末日神秘遗物 (${unlockedRelicsCount}/${RELICS.length} · 解锁即永久生效)</div>` +
     RELICS.map((r) => {
       const ok = r.isUnlocked(save);
@@ -1661,6 +1744,27 @@ $('btn-next-chapter').addEventListener('click', () => {
   renderBattleView();
 });
 
+$('btn-sweep-stage').addEventListener('click', () => {
+  const diff = save.selectedDifficulty;
+  const stars = save.clearedStages[getStageClearKey(save.selectedStage, diff)] || 0;
+  if (stars < 3 || save.sweepLeft <= 0) return;
+  const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
+  const diffMult = DIFFICULTIES[diff].rewardMult;
+  const goldGain = Math.round((420 + stage.index * 95) * diffMult);
+  const diaGain = Math.round((28 + stage.index * 6) * diffMult);
+  save.sweepLeft--;
+  save.gold += goldGain;
+  save.credits += diaGain;
+  save.passXp += 160;
+  save.dailyQuests.runs = (save.dailyQuests.runs || 0) + 1;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  refreshAllLobbyViews();
+  showToast(`⚡ 三星扫荡【${stage.name}】：💰+${goldGain.toLocaleString()} · 💎+${diaGain} · +160XP`);
+});
+
 $('mode-campaign').addEventListener('click', () => {
   save.selectedMode = 'campaign';
   persistSave(save);
@@ -1934,7 +2038,7 @@ function renderWardrobe(): void {
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-          <img src="./assets/hero.png" style="width:40px;height:40px;object-fit:contain;filter:${HERO_DEFAULT_FILTERS[h.id] || 'none'};border-radius:9px;border:2px solid ${ringHex};background:#0f172e;flex-shrink:0;" />
+          <img src="./${h.sprite}" style="width:46px;height:46px;object-fit:contain;border-radius:10px;border:2px solid ${ringHex};background:#0f172e;flex-shrink:0;" />
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:900;">${h.icon} ${h.name} <span class="muted-xs">· ${h.title}</span></div>
             <div class="muted-xs">${h.passiveDesc}</div>
@@ -1969,6 +2073,7 @@ function renderWardrobe(): void {
   }
 
   if (activeWardrobeTab === 'skins') {
+    const curHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
     for (const sk of HERO_SKINS) {
       const owned = save.unlockedSkins.includes(sk.id);
       const eq = save.equippedSkin === sk.id;
@@ -1976,7 +2081,7 @@ function renderWardrobe(): void {
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;">
-          <img src="./assets/hero.png" style="width:38px;height:38px;object-fit:contain;filter:${sk.cssFilter};border-radius:8px;border:2px solid ${sk.haloColor};background:#0f172e;" />
+          <img src="./${curHero.sprite}" style="width:42px;height:42px;object-fit:contain;filter:${sk.cssFilter};border-radius:8px;border:2px solid ${sk.haloColor};background:#0f172e;" />
           <div>
             <div style="font-size:12px;font-weight:900;">${sk.icon} ${sk.name}</div>
             <div class="muted-xs">${sk.bonusDesc}</div>
@@ -2017,10 +2122,12 @@ function renderWardrobe(): void {
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-          <div class="pass-tier-badge" style="border-color:${p.color};font-size:18px;">${p.icon}</div>
+          <div class="pass-tier-badge" style="border-color:${p.color};width:46px;height:46px;padding:2px;overflow:hidden;flex-shrink:0;">
+            ${p.sprite ? `<img src="./${p.sprite}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;${p.id === 'pet_mechadragon' ? 'filter:hue-rotate(255deg) saturate(1.7);' : ''}" />` : `<span style="font-size:20px;">${p.icon}</span>`}
+          </div>
           <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:900;">${p.name} ${owned ? `<span class="gold">Lv.${lv}</span>` : ''}</div>
-            <div class="muted-xs">${p.skillDesc}</div>
+            <div style="font-size:12px;font-weight:900;">${p.name} ${owned ? `<span class="gold">技能 Lv.${lv}/${PET_MAX_LEVEL}</span>` : ''}</div>
+            <div class="muted-xs" style="color:#fef08a;">技能【${p.skillName}】：${p.skillDesc}</div>
             <div class="muted-xs" style="color:#7dd3fc;">光环：${p.bonusDesc}</div>
           </div>
         </div>
@@ -2028,7 +2135,7 @@ function renderWardrobe(): void {
           <button class="btn-mini btn-pet-eq ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" ${eq ? 'disabled' : ''}>
             ${eq ? '出战中' : owned ? '出战' : `💎${p.cost}`}
           </button>
-          ${owned && lv < PET_MAX_LEVEL ? `<button class="btn-mini gold-btn btn-pet-up" ${save.gold < upCost ? 'disabled' : ''}>升级💰${upCost}</button>` : ''}
+          ${owned && lv < PET_MAX_LEVEL ? `<button class="btn-mini gold-btn btn-pet-up" ${save.gold < upCost ? 'disabled' : ''}>升技💰${upCost.toLocaleString()}</button>` : ''}
         </div>
       `;
       row.querySelector('.btn-pet-eq')!.addEventListener('click', () => {
@@ -2067,6 +2174,113 @@ function renderWardrobe(): void {
       }
       list.appendChild(row);
     }
+
+    // Pet Equipment & Enchanting (3 Slots, Lv.1..30 + Enchant!)
+    const petGearHead = document.createElement('div');
+    petGearHead.className = 'modal-tag';
+    petGearHead.style.marginTop = '8px';
+    petGearHead.textContent = '🐾 宠物装备锻造 & 附魔 (全宠物共享生效)';
+    list.appendChild(petGearHead);
+
+    const petGearGrid = document.createElement('div');
+    petGearGrid.className = 'tech-grid-2';
+    for (const pg of PET_GEAR_SLOTS) {
+      const lv = save.petGear?.[pg.id] || 1;
+      const maxed = lv >= PET_GEAR_MAX_LEVEL;
+      const cost = getPetGearUpgradeCost(lv);
+      const ench = save.petGearEnchants?.[pg.id];
+      const card = document.createElement('div');
+      card.className = `tech-card rarity-${getGearRarity(lv)}`;
+      card.innerHTML = `
+        <div>
+          <div class="tech-head">
+            <span>${pg.icon} ${pg.name}</span>
+            <span class="gold">Lv.${lv}</span>
+          </div>
+          <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;margin-top:2px;">${pg.statLabel(lv)}</div>
+          <div class="muted-xs" style="color:${ench ? '#ffd43b' : '#64748b'};font-weight:800;">
+            ${ench ? `✨${ench.icon}${ench.name} ${ench.desc}` : '未附魔'}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:4px;">
+          <button class="shop-buy-btn btn-pg-up" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+            ${maxed ? 'MAX' : `锻造💰${cost.toLocaleString()}`}
+          </button>
+          <button class="btn-mini sky-tool btn-pg-ench" style="padding:5px 4px;font-size:10px;" ${save.gold < PET_ENCHANT_COST ? 'disabled' : ''}>
+            ✨附魔💰${PET_ENCHANT_COST}
+          </button>
+        </div>
+      `;
+      card.querySelector('.btn-pg-up')!.addEventListener('click', () => {
+        if (maxed || save.gold < cost) return;
+        save.gold -= cost;
+        save.petGear[pg.id] = lv + 1;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playLevelUp();
+        renderWardrobe();
+        updateTopBarAndDots();
+      });
+      card.querySelector('.btn-pg-ench')!.addEventListener('click', () => {
+        if (save.gold < PET_ENCHANT_COST) return;
+        save.gold -= PET_ENCHANT_COST;
+        const rolled = rollGearEnchant();
+        save.petGearEnchants[pg.id] = rolled;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        updateTopBarAndDots();
+        showToast(`✨ ${pg.name}附魔：${rolled.icon}${rolled.name}（${rolled.desc}）`);
+      });
+      petGearGrid.appendChild(card);
+    }
+    list.appendChild(petGearGrid);
+
+    // Pet Talents (4 Talents, Lv.0..10)
+    const petTalHead = document.createElement('div');
+    petTalHead.className = 'modal-tag';
+    petTalHead.style.marginTop = '8px';
+    petTalHead.textContent = '🧬 战宠专属天赋树 (Lv.10)';
+    list.appendChild(petTalHead);
+
+    const petTalGrid = document.createElement('div');
+    petTalGrid.className = 'tech-grid-2';
+    for (const pt of PET_TALENTS) {
+      const lv = save.petTalents?.[pt.id] || 0;
+      const maxed = lv >= pt.maxLevel;
+      const cost = pt.baseCost + lv * pt.costStep;
+      const card = document.createElement('div');
+      card.className = `tech-card ${lv > 0 ? 'rarity-epic' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="tech-head">
+            <span>${pt.icon} ${pt.name}</span>
+            <span class="gold">Lv.${lv}/${pt.maxLevel}</span>
+          </div>
+          <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / pt.maxLevel) * 100).toFixed(0)}%"></div></div>
+          <div class="tech-desc" style="min-height:24px;color:#e2e8f0;">${pt.desc(Math.max(1, lv))}</div>
+        </div>
+        <button class="shop-buy-btn" style="padding:5px 6px;font-size:10px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+          ${maxed ? '已满级 MAX' : `升级 💰${cost.toLocaleString()}`}
+        </button>
+      `;
+      card.querySelector('button')!.addEventListener('click', () => {
+        if (maxed || save.gold < cost) return;
+        save.gold -= cost;
+        save.petTalents[pt.id] = lv + 1;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playLevelUp();
+        renderWardrobe();
+        updateTopBarAndDots();
+      });
+      petTalGrid.appendChild(card);
+    }
+    list.appendChild(petTalGrid);
   }
 }
 

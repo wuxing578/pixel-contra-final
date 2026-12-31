@@ -110,33 +110,33 @@
           <!-- TAB 1: BATTLE HOME -->
           <section id="view-battle" class="app-view">
             <div class="hero-stage-card">
-              <div class="hero-stage-top">
-                <div>
-                  <div class="brand-kicker">BANG BANG SURVIVOR // 商业进阶版</div>
-                  <h1 class="brand-title">向僵尸开炮 <span>EX</span></h1>
+              <div class="hero-stage-top" style="align-items:center;margin-bottom:8px;">
+                <div style="display:flex;align-items:baseline;gap:6px;">
+                  <h1 class="brand-title" style="font-size:20px;">向僵尸开炮 <span>EX</span></h1>
                 </div>
-                <div class="mini-record">
+                <div class="mini-record" style="flex-direction:row;gap:8px;background:rgba(15,23,46,0.75);padding:4px 9px;border-radius:999px;border:1px solid rgba(148,163,184,0.22);">
                   <span>最高 <strong id="menu-best-score">0</strong></span>
-                  <span>波次 <strong>第<span id="menu-best-wave">1</span>波</strong></span>
+                  <span style="opacity:0.35;">|</span>
+                  <span>第<strong id="menu-best-wave">1</strong>波</span>
                 </div>
               </div>
 
-              <div class="hero-showcase-row" style="align-items:center;gap:12px;">
+              <div class="hero-showcase-row" style="align-items:center;gap:10px;">
                 <div style="position:relative;flex-shrink:0;">
-                  <div id="hero-portrait-aura" class="hero-portrait-box" style="width:82px;height:82px;">
-                    <img id="hero-portrait-img" src="./assets/hero.png" alt="Hero" class="hero-portrait-img" style="width:72px;height:72px;" />
+                  <div id="hero-portrait-aura" class="hero-portrait-box" style="width:76px;height:76px;">
+                    <img id="hero-portrait-img" src="./assets/hero.png" alt="Hero" class="hero-portrait-img" style="width:68px;height:68px;" />
                   </div>
-                  <div id="home-pet-badge" class="home-pet-badge" title="当前出战宠物">🐶</div>
+                  <div id="home-pet-badge" class="home-pet-badge" title="当前出战宠物" style="overflow:hidden;padding:2px;">🐶</div>
                 </div>
-                <div class="hero-showcase-info" style="display:flex;flex-direction:column;gap:5px;">
+                <div class="hero-showcase-info" style="display:flex;flex-direction:column;gap:4px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <div>
-                      <div id="home-hero-name" style="font-size:15px;font-weight:900;">🛡️ 雷霆先锋</div>
-                      <div id="home-hero-sub" class="muted-xs">全能突击 · 经典防线蓝</div>
+                    <div style="min-width:0;">
+                      <div id="home-hero-name" style="font-size:14px;font-weight:900;">🛡️ 雷霆先锋</div>
+                      <div id="home-hero-sub" class="muted-xs">全能突击 · 🔫脉冲步枪</div>
                     </div>
-                    <button id="btn-open-wardrobe" class="btn-mini sky-tool" style="padding:6px 10px;font-size:11px;">🦸 英雄/皮肤/宠物</button>
+                    <button id="btn-open-wardrobe" class="btn-mini sky-tool" style="padding:5px 9px;font-size:11px;flex-shrink:0;">🦸 更换</button>
                   </div>
-                  <div id="hero-passive-hint" class="passive-hint" style="margin-top:0;"></div>
+                  <div id="hero-passive-hint" class="passive-hint" style="margin-top:0;padding:4px 8px;font-size:11px;"></div>
                 </div>
               </div>
             </div>
@@ -150,13 +150,16 @@
             <div id="daily-mod-banner" class="daily-mod-card hidden"></div>
 
             <div class="section-card">
-              <div class="section-head" style="margin-bottom:5px;">
-                <div style="display:flex;align-items:center;gap:5px;">
-                  <button id="btn-prev-chapter" class="btn-mini ghost-tool" style="padding:2px 6px;font-size:10px;">◀</button>
-                  <span id="chapter-title">第1章 · 废土防线</span>
-                  <button id="btn-next-chapter" class="btn-mini ghost-tool" style="padding:2px 6px;font-size:10px;">▶</button>
+              <div class="section-head" style="margin-bottom:6px;background:rgba(15,23,46,0.65);padding:5px 8px;border-radius:10px;border:1px solid rgba(148,163,184,0.18);">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button id="btn-prev-chapter" class="btn-mini ghost-tool" style="padding:2px 7px;font-size:10px;">◀</button>
+                  <span id="chapter-title" style="font-size:12px;">第1章 · 废土防线</span>
+                  <button id="btn-next-chapter" class="btn-mini ghost-tool" style="padding:2px 7px;font-size:10px;">▶</button>
                 </div>
-                <span id="stage-unlock-hint" class="gold"></span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button id="btn-sweep-stage" class="btn-mini gold-btn hidden" style="padding:2px 7px;font-size:10px;">⚡扫荡</button>
+                  <span id="stage-unlock-hint" class="gold" style="font-size:11px;"></span>
+                </div>
               </div>
               <div id="diff-strip" class="gem-filter-bar" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px;">
                 <button id="diff-normal" class="gf-pill active">🟢 普通 1x</button>
@@ -259,6 +262,13 @@
             </div>
 
             <div id="panel-gear">
+              <div class="section-card" style="margin-bottom:8px;">
+                <div class="section-head" style="margin-bottom:6px;">
+                  <span>🔫 战术主武器库</span>
+                  <span class="muted-xs">强化等级与附魔无损继承</span>
+                </div>
+                <div id="weapon-armory" class="tech-grid-2"></div>
+              </div>
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
                   <div id="gear-set-banner" class="brand-kicker" style="color:#ffd43b;">套装共鸣：全套 Lv.5 解锁全伤 +15%</div>
@@ -273,7 +283,7 @@
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
                   <div class="brand-kicker">SKILL MASTERY // 每级永久 +10% 技能伤害</div>
-                  <strong style="font-size:14px;">10 大核心技能专精</strong>
+                  <strong style="font-size:14px;">12 大核心技能专精</strong>
                 </div>
               </div>
               <div id="mastery-grid" class="tech-grid-2"></div>

@@ -14,11 +14,14 @@ import type {
   LoginRewardDef,
   MetaUpgradeDef,
   PetDef,
+  PetGearDef,
+  PetTalentDef,
   RelicDef,
   StageDef,
   TalentDef,
   UpgradeDef,
-  UpgradeRarity
+  UpgradeRarity,
+  WeaponDef
 } from './types';
 
 // Highway battlefield dimensions (X: lane width, Z: -24 spawn top -> +15 fortress wall bottom)
@@ -33,6 +36,7 @@ export const HEROES: HeroDef[] = [
     name: '雷霆先锋',
     title: '全能突击',
     icon: '🛡️',
+    sprite: 'assets/hero.png',
     startSkill: 'gun_volley',
     passiveDesc: '开局自带【枪械齐射 Lv.1】，防线最大血量 +150',
     tintHex: 0xffffff,
@@ -42,9 +46,10 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'pyro',
-    name: '烈焰重炮',
+    name: '烈焰行者',
     title: '爆破专家',
     icon: '🔥',
+    sprite: 'assets/hero_pyro.png',
     startSkill: 'skill_thermobaric',
     passiveDesc: '开局自带【温压燃烧弹 Lv.1】，火焰与爆炸伤害 +25%',
     tintHex: 0xffd1b3,
@@ -54,9 +59,10 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'frost',
-    name: '极寒狙击',
+    name: '极寒魅影',
     title: '控场大师',
     icon: '❄️',
+    sprite: 'assets/hero_frost.png',
     startSkill: 'skill_cryo',
     passiveDesc: '开局自带【干冰急冻弹 Lv.1】，暴击率 +12%，冰冻延长 35%',
     tintHex: 0xc2f0ff,
@@ -69,6 +75,7 @@ export const HEROES: HeroDef[] = [
     name: '虚空游侠',
     title: '激光统帅',
     icon: '🌌',
+    sprite: 'assets/hero_void.png',
     startSkill: 'skill_beam',
     passiveDesc: '开局自带【高能射线 Lv.1】，全技能冷却 -12%，暴击伤害 +35%',
     tintHex: 0xe9d5ff,
@@ -205,10 +212,14 @@ export const CHAPTERS = [
   { id: 1, name: '第1章 · 废土防线', theme: 'highway' },
   { id: 2, name: '第2章 · 极寒炼狱', theme: 'frostland' },
   { id: 3, name: '第3章 · 生化深渊', theme: 'toxic' },
-  { id: 4, name: '第4章 · 星际虚空', theme: 'voidrift' }
+  { id: 4, name: '第4章 · 星际虚空', theme: 'voidrift' },
+  { id: 5, name: '第5章 · 机械废墟', theme: 'cybercity' },
+  { id: 6, name: '第6章 · 创世星穹', theme: 'apocalypse' },
+  { id: 7, name: '第7章 · 熔岩地心', theme: 'sunset' },
+  { id: 8, name: '第8章 · 维度终极', theme: 'bloodmoon' }
 ] as const;
 
-// Auto-generate Chapters 2..4 (Stages 9..32) cleanly with distinct names, icons & scaling!
+// Auto-generate Chapters 2..6 (Stages 9..48) cleanly with distinct names, icons & scaling!
 const EXTRA_STAGE_SPECS: [string, string, string][] = [
   ['ch2_1', '9·冰封大桥', '❄️'],
   ['ch2_2', '10·雪崩隧道', '🏔️'],
@@ -233,7 +244,39 @@ const EXTRA_STAGE_SPECS: [string, string, string][] = [
   ['ch4_5', '29·陨石长廊', '☄️'],
   ['ch4_6', '30·星门遗址', '🌀'],
   ['ch4_7', '31·虚空神殿', '🏛️'],
-  ['ch4_8', '32·终焉古神', '🔥']
+  ['ch4_8', '32·终焉古神', '🔥'],
+  ['ch5_1', '33·铁锈船坞', '⚙️'],
+  ['ch5_2', '34·熔炉车间', '🔥'],
+  ['ch5_3', '35·超导隧道', '🔋'],
+  ['ch5_4', '36·机甲坟场', '🤖'],
+  ['ch5_5', '37·磁暴高塔', '🌩️'],
+  ['ch5_6', '38·核心反应堆', '☢️'],
+  ['ch5_7', '39·天网中枢', '🖥️'],
+  ['ch5_8', '40·机械主宰', '🦾'],
+  ['ch6_1', '41·星云长桥', '✨'],
+  ['ch6_2', '42·碎星裂谷', '🌠'],
+  ['ch6_3', '43·脉冲灯塔', '🔭'],
+  ['ch6_4', '44·时空回廊', '⏳'],
+  ['ch6_5', '45·黑洞视界', '🕳️'],
+  ['ch6_6', '46·太阳圣殿', '☀️'],
+  ['ch6_7', '47·创世之门', '⛩️'],
+  ['ch6_8', '48·星穹原初神', '👑'],
+  ['ch7_1', '49·地热裂谷', '🌋'],
+  ['ch7_2', '50·黑曜石桥', '🪨'],
+  ['ch7_3', '51·岩浆海湾', '🔥'],
+  ['ch7_4', '52·地心锻炉', '⚒️'],
+  ['ch7_5', '53·硫磺火山口', '💨'],
+  ['ch7_6', '54·炽焰祭坛', '🕯️'],
+  ['ch7_7', '55·地核通道', '💥'],
+  ['ch7_8', '56·炎魔古皇', '👹'],
+  ['ch8_1', '57·镜像走廊', '🪞'],
+  ['ch8_2', '58·量子海潮', '🌊'],
+  ['ch8_3', '59·因果断层', '⚡'],
+  ['ch8_4', '60·熵寂废土', '🌑'],
+  ['ch8_5', '61·超维方尖碑', '🗿'],
+  ['ch8_6', '62·永恒星环', '💫'],
+  ['ch8_7', '63·宇宙尽头', '🌌'],
+  ['ch8_8', '64·多元吞噬者', '👑']
 ];
 
 EXTRA_STAGE_SPECS.forEach(([id, name, icon], i) => {
@@ -272,7 +315,23 @@ export const BOSS_ROSTER_16 = [
   { name: '🌑 暗星收割者 · 弱雷电', trait: 'elec_weak', shield: 0.3, orbs: 3, spd: 250 },
   { name: '🌀 虚空行者 · 高能护盾', trait: 'shield', shield: 0.48, orbs: 3, spd: 245 },
   { name: '🤖 灭世机神 · 四连弹幕', trait: 'shield', shield: 0.4, orbs: 4, spd: 255 },
-  { name: '🌌 终焉古神 · 灭世之主', trait: 'none', shield: 0.5, orbs: 4, spd: 260 }
+  { name: '🌌 终焉古神 · 灭世之主', trait: 'none', shield: 0.5, orbs: 4, spd: 260 },
+  { name: '⚙️ 炼狱锻造者 · 火抗35%', trait: 'fire_res', shield: 0.42, orbs: 3, spd: 235 },
+  { name: '🌩️ 磁暴巨神 · 高能护盾', trait: 'shield', shield: 0.55, orbs: 4, spd: 250 },
+  { name: '🖥️ 天网核心 · 弱雷电', trait: 'elec_weak', shield: 0.45, orbs: 4, spd: 265 },
+  { name: '🦾 机械霸主 · 装甲狂潮', trait: 'shield', shield: 0.52, orbs: 4, spd: 245 },
+  { name: '🌠 碎星魔龙 · 冰抗35%', trait: 'ice_res', shield: 0.48, orbs: 4, spd: 255 },
+  { name: '🕳️ 奇点吞噬者 · 虚空弹幕', trait: 'none', shield: 0.55, orbs: 5, spd: 265 },
+  { name: '☀️ 烈阳裁决者 · 火抗35%', trait: 'fire_res', shield: 0.58, orbs: 5, spd: 260 },
+  { name: '👑 星穹原初神 · 创世终焉', trait: 'shield', shield: 0.65, orbs: 5, spd: 275 },
+  { name: '🌋 熔岩泰坦 · 火抗35%', trait: 'fire_res', shield: 0.55, orbs: 4, spd: 240 },
+  { name: '⚒️ 地核铁匠 · 高能护盾', trait: 'shield', shield: 0.6, orbs: 4, spd: 245 },
+  { name: '🔥 炼狱炎龙 · 双倍弹幕', trait: 'fire_res', shield: 0.52, orbs: 5, spd: 260 },
+  { name: '👹 炎魔古皇 · 终极焚灭', trait: 'fire_res', shield: 0.62, orbs: 5, spd: 265 },
+  { name: '🪞 镜像幻影 · 弱雷电', trait: 'elec_weak', shield: 0.58, orbs: 5, spd: 275 },
+  { name: '🗿 方尖碑守卫 · 绝对护盾', trait: 'shield', shield: 0.7, orbs: 5, spd: 250 },
+  { name: '💫 永恒星皇 · 冰抗35%', trait: 'ice_res', shield: 0.65, orbs: 5, spd: 275 },
+  { name: '👑 多元吞噬者 · 维度霸主', trait: 'shield', shield: 0.72, orbs: 6, spd: 285 }
 ] as const;
 
 export const GEAR_SLOTS: GearDef[] = [
@@ -335,7 +394,9 @@ export const SKILL_MASTERY_LIST = [
   { id: 'skill_orbital', name: '卫星离子炮', icon: '🛰️', label: '🛰️ 卫星离子炮' },
   { id: 'skill_mines', name: '集束地雷阵', icon: '💣', label: '💣 集束地雷阵' },
   { id: 'skill_sawblade', name: '回旋锯刃', icon: '🪃', label: '🪃 回旋锯刃' },
-  { id: 'skill_blackhole', name: '黑洞奇点', icon: '🌌', label: '🌌 黑洞奇点' }
+  { id: 'skill_blackhole', name: '黑洞奇点', icon: '🌌', label: '🌌 黑洞奇点' },
+  { id: 'skill_meteor', name: '天火陨石雨', icon: '☄️', label: '☄️ 天火陨石雨' },
+  { id: 'skill_chainblade', name: '链式光刃', icon: '⚡', label: '⚡ 链式光刃' }
 ] as const;
 
 export const SKILL_MASTERY_MAX = 25;
@@ -515,13 +576,90 @@ export const HERO_SKINS: HeroSkinDef[] = [
   }
 ];
 
+export const WEAPONS: WeaponDef[] = [
+  {
+    id: 'rifle',
+    name: '脉冲步枪',
+    icon: '🔫',
+    costGold: 0,
+    costDiamonds: 0,
+    tag: '全能均衡',
+    desc: '经典高稳等离子步枪，射速均衡，精准连发',
+    fireRateMult: 1.0,
+    dmgMult: 1.0,
+    pellets: 1,
+    spread: 0.08,
+    pierceBonus: 0,
+    critBonus: 0,
+    knockback: 0,
+    color: '#38bdf8',
+    recommendedHero: 'vanguard'
+  },
+  {
+    id: 'shotgun',
+    name: '爆裂霰弹炮',
+    icon: '💥',
+    costGold: 1800,
+    costDiamonds: 0,
+    tag: '扇形清潮·击退',
+    desc: '每次喷射 5 发炽热散弹并强力击退僵尸，贴脸清潮极爽',
+    fireRateMult: 0.62,
+    dmgMult: 0.44,
+    pellets: 5,
+    spread: 0.36,
+    pierceBonus: 0,
+    critBonus: 0.04,
+    knockback: 26,
+    color: '#fb923c',
+    recommendedHero: 'pyro'
+  },
+  {
+    id: 'gatling',
+    name: '电磁加特林',
+    icon: '⚙️',
+    costGold: 0,
+    costDiamonds: 450,
+    tag: '超高速弹幕',
+    desc: '三管旋转机枪，射速 +135% 倾泻密集弹雨，压制力拉满',
+    fireRateMult: 2.35,
+    dmgMult: 0.52,
+    pellets: 1,
+    spread: 0.16,
+    pierceBonus: 1,
+    critBonus: 0.02,
+    knockback: 4,
+    color: '#22d3ee',
+    recommendedHero: 'void'
+  },
+  {
+    id: 'sniper',
+    name: '轨道穿甲狙',
+    icon: '🎯',
+    costGold: 0,
+    costDiamonds: 800,
+    tag: '高暴贯穿·秒王',
+    desc: '发射磁轨贯穿光弹，单发伤害 2.85x，暴击 +18%，自带 +4 穿透',
+    fireRateMult: 0.45,
+    dmgMult: 2.85,
+    pellets: 1,
+    spread: 0.02,
+    pierceBonus: 4,
+    critBonus: 0.18,
+    knockback: 18,
+    color: '#c084fc',
+    recommendedHero: 'frost'
+  }
+];
+
 export const PETS: PetDef[] = [
   {
     id: 'drone_spark',
     name: '雷霆猎犬',
     icon: '🐶',
+    sprite: 'assets/pet_spark.png',
     cost: 0,
     color: '#38bdf8',
+    skillName: '高压电弧',
     skillDesc: '每 2.4 秒发射高压电弧攻击最近僵尸',
     bonusDesc: '全伤 +4%',
     dmgBonus: 0.04,
@@ -531,8 +669,10 @@ export const PETS: PetDef[] = [
     id: 'pet_phoenix',
     name: '烈焰雏凤',
     icon: '🐦‍🔥',
+    sprite: 'assets/pet_phoenix.png',
     cost: 500,
     color: '#ff7b00',
+    skillName: '炽炎爆裂球',
     skillDesc: '每 2.6 秒发射爆裂火球灼烧成群尸潮',
     bonusDesc: '全伤 +10%',
     dmgBonus: 0.1,
@@ -542,8 +682,10 @@ export const PETS: PetDef[] = [
     id: 'pet_frostowl',
     name: '极寒雪鸮',
     icon: '🦉',
+    sprite: 'assets/pet_frostowl.png',
     cost: 800,
     color: '#7dd3fc',
+    skillName: '冰霜羽箭',
     skillDesc: '每 2.8 秒发射冰霜羽箭冰冻前排僵尸 1.8 秒',
     bonusDesc: '暴击率 +6%',
     dmgBonus: 0.05,
@@ -553,8 +695,10 @@ export const PETS: PetDef[] = [
     id: 'pet_mechadragon',
     name: '虚空机甲龙',
     icon: '🐉',
+    sprite: 'assets/pet_phoenix.png',
     cost: 1400,
     color: '#c084fc',
+    skillName: '虚空双雷炮',
     skillDesc: '每 2.1 秒喷射双发虚空雷电穿透清场',
     bonusDesc: '全伤 +16% · 暴击 +4%',
     dmgBonus: 0.16,
@@ -564,8 +708,10 @@ export const PETS: PetDef[] = [
     id: 'pet_titanbot',
     name: '泰坦炮塔机',
     icon: '🤖',
+    sprite: 'assets/pet_titanbot.png',
     cost: 1100,
     color: '#f59e0b',
+    skillName: '高爆重炮',
     skillDesc: '每 2.3 秒轰射高爆炮弹范围重击尸潮',
     bonusDesc: '全伤 +12% · 防线更坚固',
     dmgBonus: 0.12,
@@ -575,8 +721,10 @@ export const PETS: PetDef[] = [
     id: 'pet_celestial',
     name: '九尾星狐',
     icon: '🦊',
+    sprite: 'assets/pet_celestial.png',
     cost: 1800,
     color: '#fb7185',
+    skillName: '九尾星辰雷',
     skillDesc: '每 1.9 秒释放 3 道星辰雷电精准锁敌',
     bonusDesc: '全伤 +22% · 暴击 +8%',
     dmgBonus: 0.22,
@@ -584,11 +732,63 @@ export const PETS: PetDef[] = [
   }
 ];
 
-export const PET_MAX_LEVEL = 10;
+export const PET_MAX_LEVEL = 20;
 
 export function getPetUpgradeCost(lv: number): number {
-  return 260 + lv * 240;
+  return 240 + lv * 220 + lv * lv * 12;
 }
+
+export const PET_GEAR_SLOTS: PetGearDef[] = [
+  { id: 'collar', name: '星灵项圈', icon: '📿', statLabel: (lv) => `宠物技伤 +${lv * 14}%` },
+  { id: 'core', name: '聚能灵核', icon: '🔮', statLabel: (lv) => `宠攻速 +${lv * 3}% · 主暴伤 +${lv * 6}%` },
+  { id: 'wing', name: '苍穹羽翼', icon: '🪽', statLabel: (lv) => `主全伤 +${lv * 5}% · 防线 +${lv * 50}` }
+];
+
+export const PET_GEAR_MAX_LEVEL = 30;
+export const PET_ENCHANT_COST = 240;
+
+export function getPetGearUpgradeCost(lv: number): number {
+  return 160 + lv * 130 + lv * lv * 14;
+}
+
+export const PET_TALENTS: PetTalentDef[] = [
+  {
+    id: 'pt_frenzy',
+    name: '狂暴连击',
+    icon: '⚡',
+    maxLevel: 10,
+    baseCost: 300,
+    costStep: 260,
+    desc: (lv) => `宠物攻击有 ${12 + lv * 5}% 概率触发双倍连发`
+  },
+  {
+    id: 'pt_crit',
+    name: '灵兽暴击',
+    icon: '🎯',
+    maxLevel: 10,
+    baseCost: 300,
+    costStep: 260,
+    desc: (lv) => `宠物技能伤害可暴击，且主角暴击率 +${(lv * 1.2).toFixed(1)}%`
+  },
+  {
+    id: 'pt_resonance',
+    name: '主宠共鸣',
+    icon: '💚',
+    maxLevel: 10,
+    baseCost: 320,
+    costStep: 280,
+    desc: (lv) => `宠物每次出击回复防线 +${lv * 4} 血并充能轰炸`
+  },
+  {
+    id: 'pt_overload',
+    name: '星灵超频',
+    icon: '🔥',
+    maxLevel: 10,
+    baseCost: 350,
+    costStep: 300,
+    desc: (lv) => `宠物技能基础伤害 +${lv * 16}%，攻速 +${(lv * 2.5).toFixed(1)}%`
+  }
+];
 
 export const DIFFICULTIES: Record<
   DifficultyId,
@@ -955,6 +1155,30 @@ export const UPGRADE_POOL: UpgradeDef[] = [
       lv === 1
         ? '在尸潮中心撕裂引力黑洞，强力聚怪碾压并在坍缩时引爆虚空冲击！'
         : `黑洞引力范围、持续时间与坍缩爆炸伤害大幅飙升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_meteor',
+    name: '天火陨石雨',
+    category: 'skill',
+    rarity: 'legendary',
+    icon: '☄️',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '召唤 3 颗炽热天火陨石砸向尸潮，造成超大范围轰炸并留下烈焰陨坑！'
+        : `陨石数量 +1，范围轰炸伤害与灼烧时长大幅提升（Lv.${lv}）`
+  },
+  {
+    id: 'skill_chainblade',
+    name: '链式光刃',
+    category: 'skill',
+    rarity: 'epic',
+    icon: '⚡',
+    maxLevel: 5,
+    desc: (lv) =>
+      lv === 1
+        ? '释放高速弹射的等离子光刃，在 4 名僵尸之间极速连环斩击！'
+        : `弹射次数 +1，每次斩击伤害大幅提升并附带麻痹减速（Lv.${lv}）`
   },
   {
     id: 'wall_repair',

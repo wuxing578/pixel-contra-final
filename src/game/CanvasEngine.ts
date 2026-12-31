@@ -9,7 +9,8 @@ import {
   PETS,
   RELICS,
   STAGES,
-  UPGRADE_POOL
+  UPGRADE_POOL,
+  WEAPONS
 } from '../constants';
 import type {
   EnchantKind,
@@ -22,6 +23,7 @@ import type {
   SaveData,
   StageDef,
   UpgradeDef,
+  WeaponDef,
   ZombieKind
 } from '../types';
 import { SoundEngine } from '../audio/SoundEngine';
@@ -49,6 +51,8 @@ interface Bullet {
   aoeRadius?: number;
   freezeDuration?: number;
   incendiary?: boolean;
+  knockback?: number;
+  weaponColor?: string;
   angle: number;
 }
 
@@ -198,6 +202,14 @@ type AssetKey =
   | 'highway'
   | 'wall'
   | 'hero'
+  | 'hero_pyro'
+  | 'hero_frost'
+  | 'hero_void'
+  | 'pet_spark'
+  | 'pet_phoenix'
+  | 'pet_frostowl'
+  | 'pet_titanbot'
+  | 'pet_celestial'
   | 'walker'
   | 'bucket'
   | 'boomer'
@@ -276,6 +288,10 @@ export class CanvasEngine {
   private sawMaxCd = 4.6;
   private bhTimer = 4.8;
   private bhMaxCd = 7.6;
+  private meteorTimer = 4.4;
+  private meteorMaxCd = 6.8;
+  private chainTimer = 2.6;
+  private chainMaxCd = 3.8;
   private crateTimer = 15;
   private eliteTimer = 16;
   private droneTimer = 1.4;
@@ -420,6 +436,14 @@ export class CanvasEngine {
       highway: './assets/highway_bg.jpg',
       wall: './assets/wall_tex.jpg',
       hero: './assets/hero.png',
+      hero_pyro: './assets/hero_pyro.png',
+      hero_frost: './assets/hero_frost.png',
+      hero_void: './assets/hero_void.png',
+      pet_spark: './assets/pet_spark.png',
+      pet_phoenix: './assets/pet_phoenix.png',
+      pet_frostowl: './assets/pet_frostowl.png',
+      pet_titanbot: './assets/pet_titanbot.png',
+      pet_celestial: './assets/pet_celestial.png',
       walker: './assets/zombie_walker.png',
       bucket: './assets/zombie_bucket.png',
       boomer: './assets/zombie_boomer.png',
@@ -512,6 +536,8 @@ export class CanvasEngine {
     const meta = this.save.meta;
 
     const armorBonus = (this.save.gear?.armor || 0) * 90;
+    const petWingWall = (this.save.petGear?.wing || 0) * 50;
+    const codexWall = (this.save.defeatedBosses?.length || 0) * 40;
     const setTier = getGearSetTier(this.save.gear);
     const skin = this.getCurrentSkin();
     const setWallBonus =
@@ -520,6 +546,8 @@ export class CanvasEngine {
       1000 +
       meta.wallHp * 120 +
       armorBonus +
+      petWingWall +
+      codexWall +
       skin.wallBonus +
       setWallBonus +
       (hero.id === 'vanguard' ? 150 : 0);
@@ -575,6 +603,8 @@ export class CanvasEngine {
     this.mineTimer = 2.8;
     this.sawTimer = 2.4;
     this.bhTimer = 4.2;
+    this.meteorTimer = 3.6;
+    this.chainTimer = 2.2;
     this.crateTimer = this.hasRelic('golden_compass') ? 10 : 14;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
@@ -707,7 +737,15 @@ export class CanvasEngine {
     for (const e of Object.values(ench)) {
       if (e && e.kind === kind) sum += e.value;
     }
+    const petEnch = this.save.petGearEnchants || {};
+    for (const e of Object.values(petEnch)) {
+      if (e && e.kind === kind) sum += e.value;
+    }
     return sum;
+  }
+
+  private getCurrentWeapon(): WeaponDef {
+    return WEAPONS.find((w) => w.id === this.save.equippedWeapon) || WEAPONS[0];
   }
 
   private getCurrentSkin(): HeroSkinDef {
@@ -722,6 +760,9 @@ export class CanvasEngine {
     const metaDmg = 1 + this.save.meta.gunDmg * 0.12;
     const talentDmg = 1 + (this.save.talents?.t_overkill || 0) * 0.08;
     const gearDmg = 1 + (this.save.gear?.weapon || 0) * 0.06;
+    const petWingDmg = 1 + (this.save.petGear?.wing || 0) * 0.05;
+    const codexDmg =
+      1 + (this.save.defeatedBosses?.length || 0) * 0.02 + Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04;
     const enchantDmg = 1 + (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
     const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
     const petDmg = 1 + this.getCurrentPet().dmgBonus;
@@ -733,6 +774,8 @@ export class CanvasEngine {
     return (
       metaDmg *
       talentDmg *
+      petWingDmg *
+      codexDmg *
       gearDmg *
       enchantDmg *
       skinDmg *
@@ -915,12 +958,13 @@ export class CanvasEngine {
 
     const cdFactor = this.getCooldownFactor();
 
-    // 1. Primary Rifle (boosted by Supply Frenzy!)
+    // 1. Primary Weapon (Rifle / Shotgun / Gatling / Rail Sniper + Supply Frenzy!)
     this.fireTimer -= dt;
     if ((hasTarget || this.zombies.length > 0) && this.fireTimer <= 0) {
       const rapidLv = this.upgrades.gun_rapid || 0;
       const frenzyMult = this.frenzyTimer > 0 ? 1.55 : 1;
-      this.fireTimer = Math.max(0.06, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult));
+      const wep = this.getCurrentWeapon();
+      this.fireTimer = Math.max(0.045, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult * wep.fireRateMult));
       this.firePrimaryGun();
     }
 
@@ -1072,18 +1116,103 @@ export class CanvasEngine {
         this.castBlackhole(bhLv);
       }
     }
+
+    // 12. 天火陨石雨
+    const meteorLv = this.upgrades.skill_meteor || 0;
+    if (meteorLv > 0 && this.zombies.length > 0) {
+      this.meteorTimer -= dt;
+      if (this.meteorTimer <= 0) {
+        this.meteorMaxCd = Math.max(3.0, (6.8 - meteorLv * 0.55) * this.getCooldownFactor());
+        this.meteorTimer = this.meteorMaxCd;
+        this.castMeteor(meteorLv);
+      }
+    }
+
+    // 13. 链式光刃
+    const chainLv = this.upgrades.skill_chainblade || 0;
+    if (chainLv > 0 && this.zombies.length > 0) {
+      this.chainTimer -= dt;
+      if (this.chainTimer <= 0) {
+        this.chainMaxCd = Math.max(1.6, (3.8 - chainLv * 0.32) * this.getCooldownFactor());
+        this.chainTimer = this.chainMaxCd;
+        this.castChainBlade(chainLv);
+      }
+    }
+  }
+
+  private castMeteor(lv: number): void {
+    const count = 2 + lv;
+    const dmg = (105 + lv * 42) * this.getDamageMultiplier();
+    const radius = 84 + lv * 10;
+    const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
+    for (let i = 0; i < count; i++) {
+      const target = sorted[i % sorted.length];
+      const tx = target ? target.x + (Math.random() - 0.5) * 40 : ROAD_LEFT + 60 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 120);
+      const ty = target ? target.y + (Math.random() - 0.5) * 30 : 220 + Math.random() * 380;
+      this.spawnExplosionVfx(tx, ty, radius, '#ff5500');
+      this.spawnLightningBolt(tx + 90, 0, tx, ty, '#ff9f1c');
+      this.fireZones.push({
+        x: tx,
+        y: ty,
+        radius: radius * 0.72,
+        dps: (24 + lv * 12) * this.getDamageMultiplier(),
+        life: 3.2,
+        maxLife: 3.2,
+        tickTimer: 0.3
+      });
+      for (let j = this.zombies.length - 1; j >= 0; j--) {
+        const z = this.zombies[j];
+        if (Math.hypot(z.x - tx, z.y - ty) <= radius + z.radius) {
+          z.burnTimer = Math.max(z.burnTimer, 2.5);
+          z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
+          this.damageZombie(z, dmg, i === 0, '#ff7b00', '☄️ 天火陨石雨');
+        }
+      }
+    }
+    this.shake = Math.max(this.shake, 10);
+    this.sound.playExplosion(true);
+  }
+
+  private castChainBlade(lv: number): void {
+    const bounces = 3 + lv;
+    const dmg = (68 + lv * 28) * this.getDamageMultiplier();
+    const hitSet = new Set<number>();
+    let curX = this.muzzleX;
+    let curY = this.muzzleY;
+    for (let step = 0; step < bounces; step++) {
+      let best: Zombie | null = null;
+      let bestDist = Infinity;
+      for (const z of this.zombies) {
+        if (z.hp <= 0 || hitSet.has(z.id)) continue;
+        const d = Math.hypot(z.x - curX, z.y - curY);
+        if (d < bestDist) {
+          bestDist = d;
+          best = z;
+        }
+      }
+      if (!best) break;
+      hitSet.add(best.id);
+      this.spawnLightningBolt(curX, curY, best.x, best.y, '#e879f9');
+      this.spawnRing(best.x, best.y, '#c084fc', 38, 0.22);
+      best.stunTimer = Math.max(best.stunTimer, 0.4);
+      this.damageZombie(best, dmg, step === 0, '#e879f9', '⚡ 链式光刃');
+      curX = best.x;
+      curY = best.y;
+    }
+    if (hitSet.size > 0) this.sound.playLightning();
   }
 
   private firePrimaryGun(): void {
+    const wep = this.getCurrentWeapon();
     const volleyLv = this.upgrades.gun_volley || 0;
-    const pierceLv = (this.upgrades.gun_pierce || 0) + this.getGemStatSum('startPierce');
+    const pierceLv = (this.upgrades.gun_pierce || 0) + this.getGemStatSum('startPierce') + wep.pierceBonus;
     const incendiary = (this.upgrades.skill_thermobaric || 0) > 0 && volleyLv > 0;
-    const count = 1 + volleyLv;
-    const speed = 780;
-    const dmg = 24 * this.getDamageMultiplier() * (incendiary ? 1.15 : 1);
+    const totalCount = wep.pellets + volleyLv;
+    const speed = wep.id === 'sniper' ? 1120 : wep.id === 'gatling' ? 880 : wep.id === 'shotgun' ? 680 : 780;
+    const dmg = 24 * wep.dmgMult * this.getDamageMultiplier() * (incendiary ? 1.15 : 1);
 
-    this.heroRecoil = 1;
-    this.muzzleFlashTimer = 0.08;
+    this.heroRecoil = wep.id === 'shotgun' || wep.id === 'sniper' ? 1.35 : 0.85;
+    this.muzzleFlashTimer = wep.id === 'gatling' ? 0.05 : 0.09;
 
     // Eject brass shell casing!
     this.particles.push({
@@ -1104,25 +1233,30 @@ export class CanvasEngine {
     const perpX = -Math.sin(this.aimAngle);
     const perpY = Math.cos(this.aimAngle);
 
-    for (let i = 0; i < count; i++) {
-      const off = (i - (count - 1) / 2) * 14;
-      const a = this.aimAngle + (i - (count - 1) / 2) * 0.035;
+    for (let i = 0; i < totalCount; i++) {
+      const ratio = totalCount === 1 ? 0 : i - (totalCount - 1) / 2;
+      const off = wep.id === 'shotgun' ? ratio * 5 : ratio * 12;
+      const jitter = wep.id === 'gatling' ? (Math.random() - 0.5) * 0.14 : 0;
+      const a = this.aimAngle + ratio * (wep.id === 'shotgun' ? 0.095 : 0.035) + jitter;
       this.bullets.push({
         x: this.muzzleX + perpX * off,
         y: this.muzzleY + perpY * off,
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
         damage: dmg,
-        radius: 10,
-        life: 1.4,
+        radius: wep.id === 'sniper' ? 13 : wep.id === 'shotgun' ? 8 : 10,
+        life: wep.id === 'shotgun' ? 0.95 : 1.45,
         pierce: pierceLv,
         hitIds: new Set(),
         kind: 'normal',
         incendiary,
+        knockback: wep.knockback,
+        weaponColor: wep.color,
         angle: a
       });
     }
-    this.sound.playShoot(0.95 + Math.random() * 0.12);
+    const pitch = wep.id === 'sniper' ? 0.65 : wep.id === 'shotgun' ? 0.78 : wep.id === 'gatling' ? 1.25 : 0.95;
+    this.sound.playShoot(pitch + Math.random() * 0.1);
   }
 
   private castThermobaric(lv: number): void {
@@ -1588,7 +1722,8 @@ export class CanvasEngine {
       this.eliteTimer -= dt;
       if (this.eliteTimer <= 0) {
         this.eliteTimer = 19;
-        this.spawnZombie(Math.random() > 0.5 ? 'bucket' : 'boomer', true);
+        const elitePool: ZombieKind[] = ['bucket', 'boomer', 'shieldbearer', 'juggernaut'];
+        this.spawnZombie(elitePool[Math.floor(Math.random() * elitePool.length)], true);
         this.showBanner('👑 精英突变体来袭！击杀掉落大量金币与经验！', 2.0);
       }
     }
@@ -1622,10 +1757,16 @@ export class CanvasEngine {
     const r = Math.random();
     let kind: ZombieKind = forced || 'walker';
     if (!forced) {
-      if (this.wave >= 2 && r > 0.62 && r <= 0.8) kind = 'runner';
-      else if (this.wave >= 2 && r > 0.8 && r <= 0.91) kind = 'bucket';
-      else if (this.wave >= 3 && r > 0.91 && r <= 0.96) kind = 'boomer';
-      else if (this.wave >= 3 && r > 0.96) kind = 'spitter';
+      if (this.wave >= 2 && r > 0.46 && r <= 0.61) kind = 'runner';
+      else if (this.wave >= 2 && r > 0.61 && r <= 0.71) kind = 'bucket';
+      else if (this.wave >= 2 && r > 0.71 && r <= 0.78) kind = 'shieldbearer';
+      else if (this.wave >= 2 && r > 0.78 && r <= 0.84) kind = 'frostling';
+      else if (this.wave >= 3 && r > 0.84 && r <= 0.89) kind = 'boomer';
+      else if (this.wave >= 3 && r > 0.89 && r <= 0.93) kind = 'spitter';
+      else if (this.wave >= 3 && r > 0.93 && r <= 0.96) kind = 'healer';
+      else if (this.wave >= 4 && r > 0.96 && r <= 0.98) kind = 'assassin';
+      else if (this.wave >= 4 && r > 0.98 && r <= 0.992) kind = 'necro';
+      else if (this.wave >= 4 && r > 0.992) kind = 'juggernaut';
     }
 
     // Balanced exponential scaling past wave 10 so high waves are genuinely challenging!
@@ -1651,12 +1792,18 @@ export class CanvasEngine {
       runner: { hp: 46, spd: 104, rad: 22, size: 70, dmg: 16, xp: 13, score: 35, cred: 0.6 },
       bucket: { hp: 175, spd: 44, rad: 28, size: 92, dmg: 26, xp: 24, score: 65, cred: 1.2 },
       boomer: { hp: 135, spd: 52, rad: 32, size: 104, dmg: 78, xp: 28, score: 80, cred: 1.5 },
-      spitter: { hp: 74, spd: 48, rad: 24, size: 82, dmg: 20, xp: 20, score: 55, cred: 1.2 }
+      spitter: { hp: 74, spd: 48, rad: 24, size: 82, dmg: 20, xp: 20, score: 55, cred: 1.2 },
+      shieldbearer: { hp: 190, spd: 46, rad: 28, size: 92, dmg: 24, xp: 26, score: 72, cred: 1.4 },
+      healer: { hp: 96, spd: 46, rad: 25, size: 84, dmg: 16, xp: 30, score: 85, cred: 1.6 },
+      assassin: { hp: 68, spd: 118, rad: 21, size: 74, dmg: 28, xp: 26, score: 78, cred: 1.4 },
+      juggernaut: { hp: 320, spd: 38, rad: 34, size: 112, dmg: 40, xp: 45, score: 130, cred: 2.5 },
+      frostling: { hp: 115, spd: 62, rad: 24, size: 82, dmg: 22, xp: 22, score: 62, cred: 1.2 },
+      necro: { hp: 140, spd: 42, rad: 26, size: 88, dmg: 20, xp: 38, score: 110, cred: 2.0 }
     };
     const st = cfg[kind as Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>];
 
     const baseHp = Math.round(st.hp * scale);
-    const shieldMax = isElite ? Math.round(baseHp * 0.38) : 0;
+    const shieldMax = isElite || kind === 'juggernaut' ? Math.round(baseHp * 0.38) : 0;
     this.zombies.push({
       id: this.nextId++,
       kind,
@@ -1673,15 +1820,15 @@ export class CanvasEngine {
       xpValue: st.xp * (isElite ? 3 : 1),
       scoreValue: st.score * (isElite ? 3 : 1),
       creditValue: st.cred * (isElite ? 4 : 1),
-      attackTimer: 0.9,
+      attackTimer: kind === 'healer' ? 3.2 : 0.9,
       flashTimer: 0,
       freezeTimer: 0,
       burnTimer: 0,
       burnDps: 0,
       stunTimer: 0,
-      blinkTimer: isElite ? 3.2 : undefined,
+      blinkTimer: isElite || kind === 'assassin' ? (kind === 'assassin' ? 2.4 : 3.2) : undefined,
       isBoss: false,
-      isElite
+      isElite: isElite || kind === 'juggernaut'
     });
   }
 
@@ -1831,7 +1978,7 @@ export class CanvasEngine {
         }
       }
 
-      const stopY = z.kind === 'spitter' ? 490 : WALL_Y - 18 - z.radius * 0.45;
+      const stopY = z.kind === 'spitter' ? 490 : z.kind === 'healer' || z.kind === 'necro' ? 430 : WALL_Y - 18 - z.radius * 0.45;
       if (z.y < stopY) {
         const burnSlow = z.burnTimer > 0 ? 0.72 : 1;
         const weatherSpd =
@@ -1840,7 +1987,24 @@ export class CanvasEngine {
       } else {
         z.attackTimer -= dt;
         if (z.attackTimer <= 0) {
-          if (z.kind === 'boomer') {
+          if (z.kind === 'necro') {
+            z.attackTimer = 4.5;
+            this.spawnRing(z.x, z.y, '#a855f7', 95, 0.4);
+            if (this.zombies.length < 58) {
+              this.spawnZombie('runner');
+              this.spawnZombie('runner');
+            }
+            this.spawnDamageText(z.x, z.y - 26, '☠️ 死灵召唤', '#c084fc', false);
+          } else if (z.kind === 'healer') {
+            z.attackTimer = 3.5;
+            this.spawnRing(z.x, z.y, '#4ade80', 130, 0.45);
+            for (const ally of this.zombies) {
+              if (ally.hp > 0 && Math.hypot(ally.x - z.x, ally.y - z.y) <= 135) {
+                ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * 0.08));
+              }
+            }
+            this.spawnDamageText(z.x, z.y - 26, '💚 群体治愈', '#4ade80', false);
+          } else if (z.kind === 'boomer') {
             this.spawnExplosionVfx(z.x, WALL_Y - 10, 105, '#84cc16');
             this.sound.playExplosion(true);
             this.damageWall(z.wallDamage);
@@ -2042,9 +2206,18 @@ export class CanvasEngine {
               z.burnTimer = Math.max(z.burnTimer, 2.4);
               z.burnDps = 20 * this.getDamageMultiplier();
             }
+            if (b.knockback && !z.isBoss && z.kind !== 'juggernaut') {
+              z.y = Math.max(40, z.y - b.knockback);
+            }
           }
 
-          this.damageZombie(z, b.damage, false, b.incendiary ? '#ff7b00' : '#38bdf8');
+          this.damageZombie(
+            z,
+            b.damage,
+            false,
+            b.incendiary ? '#ff7b00' : b.weaponColor || '#38bdf8',
+            b.kind === 'cryo' ? '❄️ 干冰急冻弹' : '🔫 主枪射击'
+          );
           if (b.pierce > 0) {
             b.pierce--;
           } else {
@@ -2273,7 +2446,11 @@ export class CanvasEngine {
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
     const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
     const gearCrit = (this.save.gear?.gloves || 0) * 0.02 + this.getEnchantSum('crit') / 100;
-    const skinPetCrit = this.getCurrentSkin().critBonus + this.getCurrentPet().critBonus;
+    const skinPetCrit =
+      this.getCurrentSkin().critBonus +
+      this.getCurrentPet().critBonus +
+      this.getCurrentWeapon().critBonus +
+      (this.save.petTalents?.pt_crit || 0) * 0.012;
     const setTier = getGearSetTier(this.save.gear);
     const setCrit = setTier >= 5 ? 0.25 : setTier >= 4 ? 0.2 : setTier >= 3 ? 0.15 : setTier >= 2 ? 0.1 : 0;
     const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
@@ -2291,7 +2468,8 @@ export class CanvasEngine {
       dailyCrit;
     const isCrit = forceCrit || Math.random() < critChance;
     const heroCritDmg = this.save.selectedHero === 'void' ? 0.35 : 0;
-    const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1 + heroCritDmg;
+    const petCoreCritDmg = (this.save.petGear?.core || 0) * 0.06;
+    const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1 + heroCritDmg + petCoreCritDmg;
     const coreBossBonus = (this.save.gear?.core || 0) * 0.08 + this.getEnchantSum('execute') / 100;
     const bossMult =
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
@@ -2314,7 +2492,9 @@ export class CanvasEngine {
       ['地雷', 'skill_mines'],
       ['锯', 'skill_sawblade'],
       ['黑洞', 'skill_blackhole'],
-      ['虚空雷暴', 'skill_blackhole']
+      ['虚空雷暴', 'skill_blackhole'],
+      ['陨石', 'skill_meteor'],
+      ['光刃', 'skill_chainblade']
     ];
     let masteryMult = 1;
     if (this.save.skillMastery) {
@@ -2325,13 +2505,20 @@ export class CanvasEngine {
         }
       }
     }
-    // Per-Boss unique elemental traits (resistance, never frustrating 100% immunity!)
+    // Per-Boss unique elemental traits + Shieldbearer ballistic shield reduction!
     let bossTraitMult = 1;
+    if (z.kind === 'shieldbearer' && sourceLabel === '🔫 主枪射击') {
+      bossTraitMult = 0.55;
+    } else if (z.kind === 'frostling' && (sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石'))) {
+      bossTraitMult = 1.35;
+    }
     if (z.isBoss && z.bossName) {
       const isFire = sourceLabel.includes('温压') || sourceLabel.includes('烈焰');
+      const isIce = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
       const isElec = sourceLabel.includes('电磁') || sourceLabel.includes('射线') || sourceLabel.includes('离子');
-      if (z.bossName.includes('暴君') && isFire) bossTraitMult = 0.65;
-      else if (z.bossName.includes('屠夫') && isElec) bossTraitMult = 1.25;
+      if (z.bossName.includes('火抗') && isFire) bossTraitMult = 0.65;
+      else if (z.bossName.includes('冰抗') && isIce) bossTraitMult = 0.65;
+      else if (z.bossName.includes('弱雷电') && isElec) bossTraitMult = 1.25;
     }
     const pyroTalentMult =
       (sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('地雷')) &&
@@ -2420,6 +2607,15 @@ export class CanvasEngine {
       this.sound.playExplosion(true);
       this.sound.setIntensity(0);
       this.shake = 16;
+
+      // Record unique Boss defeated in Codex for permanent collection stats!
+      if (z.bossName) {
+        const cleanBoss = z.bossName.replace(/^👑 关底·/, '').split(' · ')[0].trim();
+        if (!this.save.defeatedBosses) this.save.defeatedBosses = [];
+        if (cleanBoss && !this.save.defeatedBosses.includes(cleanBoss)) {
+          this.save.defeatedBosses.push(cleanBoss);
+        }
+      }
 
       // Campaign Mode Wave 10 Final Boss Defeated => VICTORY!
       if (this.save.selectedMode === 'campaign' && this.wave >= 10) {
@@ -3277,12 +3473,61 @@ export class CanvasEngine {
       ctx.filter = 'sepia(0.6) saturate(2.5) hue-rotate(-25deg)';
     } else if (z.kind === 'runner') {
       ctx.filter = 'hue-rotate(-40deg) saturate(1.4)';
+    } else if (z.kind === 'frostling') {
+      ctx.filter = 'hue-rotate(155deg) saturate(1.5) brightness(1.18)';
+    } else if (z.kind === 'necro') {
+      ctx.filter = 'hue-rotate(245deg) saturate(1.8) brightness(0.95)';
+    } else if (z.kind === 'assassin') {
+      ctx.globalAlpha = 0.78;
+      ctx.filter = 'hue-rotate(215deg) saturate(2.0)';
+    } else if (z.kind === 'healer') {
+      ctx.filter = 'hue-rotate(75deg) saturate(1.8) brightness(1.12)';
     }
 
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -z.size / 2, -z.size * 0.62, z.size, z.size);
     }
     ctx.restore();
+
+    // Distinct visual overlays for new mob/elite archetypes!
+    if (z.kind === 'shieldbearer') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-24, z.size * 0.08, 48, 16, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (z.kind === 'healer') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, z.size * 0.3, 28, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(-3, -z.size * 0.54, 6, 16);
+      ctx.fillRect(-8, -z.size * 0.54 + 5, 16, 6);
+      ctx.restore();
+    } else if (z.kind === 'necro') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, z.size * 0.44, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (z.kind === 'juggernaut') {
+      ctx.save();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(-z.size * 0.28, -z.size * 0.18, 8, 0, Math.PI * 2);
+      ctx.arc(z.size * 0.28, -z.size * 0.18, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Crystalline Frost Seal Overlay when frozen!
     if (z.freezeTimer > 0) {
@@ -3315,62 +3560,6 @@ export class CanvasEngine {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(-bw / 2, by - 4, bw * Math.max(0, z.shieldHp / z.shieldMaxHp), 3);
       }
-    }
-
-    // Orbital Ion Pillars from Sky!
-    for (const op of this.orbitalPillars) {
-      const a = op.life / op.maxLife;
-      const w = op.radius * (0.45 + a * 0.45);
-      const grad = ctx.createLinearGradient(op.x - w, 0, op.x + w, 0);
-      grad.addColorStop(0, 'rgba(168, 85, 247, 0)');
-      grad.addColorStop(0.3, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.95 * a})`);
-      grad.addColorStop(0.7, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(op.x - w, 0, w * 2, op.y + 20);
-
-      ctx.strokeStyle = `rgba(232, 121, 249, ${a})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
-    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
-      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
-      ctx.save();
-      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
-      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
-      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
-      ctx.fillStyle = bGrad;
-      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
-      ctx.restore();
-    }
-
-    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
-    if (this.frenzyTimer > 0) {
-      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
-      ctx.save();
-      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
-      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
-      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
-      ctx.fillStyle = leftG;
-      ctx.fillRect(0, 0, 42, STAGE_H);
-
-      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
-      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
-      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
-      ctx.fillStyle = rightG;
-      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
-
-      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     }
 
     ctx.restore();
@@ -3452,56 +3641,76 @@ export class CanvasEngine {
     if (this.zombies.length === 0) return;
     const pet = this.getCurrentPet();
     const petLv = this.save.petLevels?.[pet.id] || 1;
+    const collarLv = this.save.petGear?.collar || 1;
+    const coreLv = this.save.petGear?.core || 1;
+    const tFrenzy = this.save.petTalents?.pt_frenzy || 0;
+    const tCrit = this.save.petTalents?.pt_crit || 0;
+    const tRes = this.save.petTalents?.pt_resonance || 0;
+    const tOver = this.save.petTalents?.pt_overload || 0;
+
     this.petTimer -= dt;
     if (this.petTimer > 0) return;
 
     const cdBase =
-      pet.id === 'pet_mechadragon' ? 2.1 : pet.id === 'drone_spark' ? 2.4 : pet.id === 'pet_phoenix' ? 2.6 : 2.8;
-    this.petTimer = Math.max(0.9, cdBase * this.getCooldownFactor());
+      pet.id === 'pet_celestial' ? 1.9 : pet.id === 'pet_mechadragon' ? 2.1 : pet.id === 'drone_spark' ? 2.4 : pet.id === 'pet_phoenix' ? 2.6 : 2.8;
+    const spdFactor = 1 + coreLv * 0.03 + tOver * 0.025;
+    this.petTimer = Math.max(0.55, (cdBase / spdFactor) * this.getCooldownFactor());
 
     const petX = HERO_X + 68;
     const petY = HERO_Y - 18;
-    const dmg = (42 + petLv * 18) * this.getDamageMultiplier();
+    const petDmgMult = (1 + collarLv * 0.14) * (1 + tOver * 0.16);
+    const dmg = (42 + petLv * 20) * petDmgMult * this.getDamageMultiplier();
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     const target = sorted[0];
     if (!target) return;
 
-    if (pet.id === 'drone_spark') {
-      this.spawnLightningBolt(petX, petY, target.x, target.y, '#38bdf8');
-      this.damageZombie(target, dmg, false, '#38bdf8', `🐾 ${pet.name}`);
-    } else if (pet.id === 'pet_phoenix') {
-      this.spawnExplosionVfx(target.x, target.y, 75, '#ff7b00');
-      for (let i = this.zombies.length - 1; i >= 0; i--) {
-        const z = this.zombies[i];
-        if (Math.hypot(z.x - target.x, z.y - target.y) <= 75 + z.radius) {
-          z.burnTimer = Math.max(z.burnTimer, 2.5);
-          z.burnDps = 18 * this.getDamageMultiplier();
-          this.damageZombie(z, dmg, false, '#ff7b00', `🐾 ${pet.name}`);
+    // Pet Talent: Resonance heals wall & charges airstrike on every pet attack!
+    if (tRes > 0) {
+      this.wallHp = Math.min(this.wallMaxHp, this.wallHp + tRes * 4);
+      this.airstrikeCharge = Math.min(100, this.airstrikeCharge + 1);
+    }
+
+    const strikes = Math.random() < (12 + tFrenzy * 5) / 100 ? 2 : 1;
+    const forcePetCrit = tCrit > 0 && Math.random() < 0.25 + tCrit * 0.04;
+
+    for (let s = 0; s < strikes; s++) {
+      if (pet.id === 'drone_spark') {
+        this.spawnLightningBolt(petX, petY, target.x, target.y, '#38bdf8');
+        this.damageZombie(target, dmg, forcePetCrit, '#38bdf8', `🐾 ${pet.name}`);
+      } else if (pet.id === 'pet_phoenix') {
+        this.spawnExplosionVfx(target.x, target.y, 75, '#ff7b00');
+        for (let i = this.zombies.length - 1; i >= 0; i--) {
+          const z = this.zombies[i];
+          if (Math.hypot(z.x - target.x, z.y - target.y) <= 75 + z.radius) {
+            z.burnTimer = Math.max(z.burnTimer, 2.5);
+            z.burnDps = 18 * this.getDamageMultiplier();
+            this.damageZombie(z, dmg, forcePetCrit, '#ff7b00', `🐾 ${pet.name}`);
+          }
         }
-      }
-    } else if (pet.id === 'pet_frostowl') {
-      this.spawnFrostBurst(target.x, target.y, 68);
-      target.freezeTimer = Math.max(target.freezeTimer, target.isBoss ? 0.7 : 1.8);
-      this.damageZombie(target, dmg * 1.15, true, '#bae6fd', `🐾 ${pet.name}`);
-    } else if (pet.id === 'pet_titanbot') {
-      this.spawnExplosionVfx(target.x, target.y, 88, '#f59e0b');
-      for (let i = this.zombies.length - 1; i >= 0; i--) {
-        const z = this.zombies[i];
-        if (Math.hypot(z.x - target.x, z.y - target.y) <= 88 + z.radius) {
-          this.damageZombie(z, dmg * 1.2, false, '#ffd43b', `🐾 ${pet.name}`);
+      } else if (pet.id === 'pet_frostowl') {
+        this.spawnFrostBurst(target.x, target.y, 68);
+        target.freezeTimer = Math.max(target.freezeTimer, target.isBoss ? 0.7 : 1.8);
+        this.damageZombie(target, dmg * 1.15, true, '#bae6fd', `🐾 ${pet.name}`);
+      } else if (pet.id === 'pet_titanbot') {
+        this.spawnExplosionVfx(target.x, target.y, 88, '#f59e0b');
+        for (let i = this.zombies.length - 1; i >= 0; i--) {
+          const z = this.zombies[i];
+          if (Math.hypot(z.x - target.x, z.y - target.y) <= 88 + z.radius) {
+            this.damageZombie(z, dmg * 1.2, forcePetCrit, '#ffd43b', `🐾 ${pet.name}`);
+          }
         }
-      }
-    } else if (pet.id === 'pet_celestial') {
-      const targets = sorted.slice(0, 3);
-      for (const t of targets) {
-        this.spawnLightningBolt(petX, petY, t.x, t.y, '#fb7185');
-        this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🐾 ${pet.name}`);
-      }
-    } else {
-      const targets = sorted.slice(0, 2);
-      for (const t of targets) {
-        this.spawnLightningBolt(petX, petY, t.x, t.y, '#c084fc');
-        this.damageZombie(t, dmg * 1.25, true, '#e879f9', `🐾 ${pet.name}`);
+      } else if (pet.id === 'pet_celestial') {
+        const targets = sorted.slice(0, 3);
+        for (const t of targets) {
+          this.spawnLightningBolt(petX, petY, t.x, t.y, '#fb7185');
+          this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🐾 ${pet.name}`);
+        }
+      } else {
+        const targets = sorted.slice(0, 2);
+        for (const t of targets) {
+          this.spawnLightningBolt(petX, petY, t.x, t.y, '#c084fc');
+          this.damageZombie(t, dmg * 1.25, true, '#e879f9', `🐾 ${pet.name}`);
+        }
       }
     }
   }
@@ -3510,7 +3719,10 @@ export class CanvasEngine {
     const hero = this.getCurrentHero();
     const skin = this.getCurrentSkin();
     const pet = this.getCurrentPet();
-    const img = this.images.hero;
+    const wep = this.getCurrentWeapon();
+    const heroKey: AssetKey =
+      hero.id === 'pyro' ? 'hero_pyro' : hero.id === 'frost' ? 'hero_frost' : hero.id === 'void' ? 'hero_void' : 'hero';
+    const img = this.images[heroKey] || this.images.hero;
     const recoilY = this.heroRecoil * 6;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
     const tilt = Math.max(-0.35, Math.min(0.35, (this.aimAngle + Math.PI / 2) * 0.45));
@@ -3533,7 +3745,40 @@ export class CanvasEngine {
     if (facingLeft) ctx.scale(-1, 1);
     if (skin.cssFilter !== 'none') ctx.filter = skin.cssFilter;
     if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, -56, -68, 112, 112);
+      ctx.drawImage(img, -58, -70, 116, 116);
+    }
+    ctx.restore();
+
+    // Dynamic Primary Weapon Barrel / Muzzle Module rotating along aimAngle!
+    ctx.save();
+    ctx.translate(0, -12);
+    ctx.rotate(this.aimAngle);
+    if (wep.id === 'shotgun') {
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 2;
+      ctx.fillRect(24, -8, 26, 6);
+      ctx.fillRect(24, 2, 26, 6);
+      ctx.strokeRect(24, -8, 26, 16);
+    } else if (wep.id === 'gatling') {
+      const spin = Math.sin(this.elapsed * 32) * 3;
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(22, -9, 32, 18);
+      ctx.strokeRect(22, -9, 32, 18);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(26, -6 + spin * 0.4, 26, 2.5);
+      ctx.fillRect(26, 0, 26, 2.5);
+      ctx.fillRect(26, 4 - spin * 0.4, 26, 2.5);
+    } else if (wep.id === 'sniper') {
+      ctx.fillStyle = '#1e1b4b';
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 2;
+      ctx.fillRect(22, -4, 44, 8);
+      ctx.strokeRect(22, -4, 44, 8);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(36, -1.5, 28, 3);
     }
     ctx.restore();
 
@@ -3556,20 +3801,46 @@ export class CanvasEngine {
     ctx.fill();
     ctx.restore();
 
+    // Anime Painted Hovering Battle Pet Sprite!
     const petBob = Math.cos(this.elapsed * 4.8) * 6;
+    const petKey: AssetKey =
+      pet.id === 'pet_phoenix'
+        ? 'pet_phoenix'
+        : pet.id === 'pet_frostowl'
+          ? 'pet_frostowl'
+          : pet.id === 'pet_titanbot'
+            ? 'pet_titanbot'
+            : pet.id === 'pet_celestial'
+              ? 'pet_celestial'
+              : pet.id === 'pet_mechadragon'
+                ? 'pet_phoenix'
+                : 'pet_spark';
+    const petImg = this.images[petKey];
     ctx.save();
-    ctx.translate(68, -18 + petBob);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.translate(72, -20 + petBob);
     ctx.strokeStyle = pet.color;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.72;
     ctx.beginPath();
-    ctx.arc(0, 0, 17, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.ellipse(0, 22, 22, 8, 0, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.font = '18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(pet.icon, 0, 1);
+    ctx.globalAlpha = 1;
+    if (petImg && petImg.complete && petImg.naturalWidth > 0) {
+      if (pet.id === 'pet_mechadragon') {
+        ctx.filter = 'hue-rotate(255deg) saturate(1.7) contrast(1.1)';
+      }
+      ctx.drawImage(petImg, -30, -32, 60, 60);
+    } else {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pet.icon, 0, 1);
+    }
     ctx.restore();
 
     ctx.restore();
@@ -3770,7 +4041,7 @@ export class CanvasEngine {
         ctx.closePath();
         ctx.fill();
       } else {
-        const outerCol = b.incendiary ? '#ff5500' : skin.id !== 'default' ? skin.bulletColor : '#38bdf8';
+        const outerCol = b.incendiary ? '#ff5500' : b.weaponColor || (skin.id !== 'default' ? skin.bulletColor : '#38bdf8');
         const grad = ctx.createLinearGradient(-26, 0, 12, 0);
         grad.addColorStop(0, 'rgba(0,0,0,0)');
         grad.addColorStop(0.6, outerCol);
@@ -3845,61 +4116,6 @@ export class CanvasEngine {
       ctx.fill();
       ctx.stroke();
     }
-    // Orbital Ion Pillars from Sky!
-    for (const op of this.orbitalPillars) {
-      const a = op.life / op.maxLife;
-      const w = op.radius * (0.45 + a * 0.45);
-      const grad = ctx.createLinearGradient(op.x - w, 0, op.x + w, 0);
-      grad.addColorStop(0, 'rgba(168, 85, 247, 0)');
-      grad.addColorStop(0.3, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.95 * a})`);
-      grad.addColorStop(0.7, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(op.x - w, 0, w * 2, op.y + 20);
-
-      ctx.strokeStyle = `rgba(232, 121, 249, ${a})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
-    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
-      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
-      ctx.save();
-      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
-      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
-      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
-      ctx.fillStyle = bGrad;
-      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
-      ctx.restore();
-    }
-
-    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
-    if (this.frenzyTimer > 0) {
-      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
-      ctx.save();
-      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
-      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
-      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
-      ctx.fillStyle = leftG;
-      ctx.fillRect(0, 0, 42, STAGE_H);
-
-      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
-      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
-      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
-      ctx.fillStyle = rightG;
-      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
-
-      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
 
     ctx.restore();
   }
@@ -3943,62 +4159,6 @@ export class CanvasEngine {
       ctx.globalAlpha = a;
       ctx.lineWidth = 3;
       ctx.stroke();
-    }
-
-    // Orbital Ion Pillars from Sky!
-    for (const op of this.orbitalPillars) {
-      const a = op.life / op.maxLife;
-      const w = op.radius * (0.45 + a * 0.45);
-      const grad = ctx.createLinearGradient(op.x - w, 0, op.x + w, 0);
-      grad.addColorStop(0, 'rgba(168, 85, 247, 0)');
-      grad.addColorStop(0.3, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.95 * a})`);
-      grad.addColorStop(0.7, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(op.x - w, 0, w * 2, op.y + 20);
-
-      ctx.strokeStyle = `rgba(232, 121, 249, ${a})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Low-HP Fortress Wall Crimson Danger Alert Vignette!
-    if (this.state === 'playing' && this.wallHp > 0 && this.wallHp / this.wallMaxHp < 0.25) {
-      const alertPulse = 0.16 + 0.14 * Math.sin(this.elapsed * 9);
-      ctx.save();
-      const bGrad = ctx.createLinearGradient(0, STAGE_H, 0, WALL_Y - 120);
-      bGrad.addColorStop(0, `rgba(255, 30, 60, ${alertPulse})`);
-      bGrad.addColorStop(1, 'rgba(255, 30, 60, 0)');
-      ctx.fillStyle = bGrad;
-      ctx.fillRect(0, WALL_Y - 120, STAGE_W, STAGE_H - (WALL_Y - 120));
-      ctx.restore();
-    }
-
-    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
-    if (this.frenzyTimer > 0) {
-      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
-      ctx.save();
-      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
-      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
-      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
-      ctx.fillStyle = leftG;
-      ctx.fillRect(0, 0, 42, STAGE_H);
-
-      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
-      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
-      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
-      ctx.fillStyle = rightG;
-      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
-
-      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
     }
 
     ctx.restore();
@@ -4061,7 +4221,9 @@ export class CanvasEngine {
       skill_orbital: { cur: this.orbitalTimer, max: this.orbitalMaxCd },
       skill_mines: { cur: this.mineTimer, max: this.mineMaxCd },
       skill_sawblade: { cur: this.sawTimer, max: this.sawMaxCd },
-      skill_blackhole: { cur: this.bhTimer, max: this.bhMaxCd }
+      skill_blackhole: { cur: this.bhTimer, max: this.bhMaxCd },
+      skill_meteor: { cur: this.meteorTimer, max: this.meteorMaxCd },
+      skill_chainblade: { cur: this.chainTimer, max: this.chainMaxCd }
     };
 
     const activeSkills = UPGRADE_POOL.filter((u) => (this.upgrades[u.id] || 0) > 0).map((u) => {

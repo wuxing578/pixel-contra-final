@@ -1,4 +1,13 @@
-import type { DailyQuestState, DifficultyId, GearSlotId, LeaderboardEntry, MetaUpgradeId, SaveData } from './types';
+import type {
+  DailyQuestState,
+  DifficultyId,
+  GearSlotId,
+  LeaderboardEntry,
+  MetaUpgradeId,
+  PetGearSlotId,
+  SaveData,
+  WeaponId
+} from './types';
 
 function createFreshDailyQuests(): DailyQuestState {
   return {
@@ -31,6 +40,12 @@ const DEFAULT_GEAR: Record<GearSlotId, number> = {
   core: 1
 };
 
+const DEFAULT_PET_GEAR: Record<PetGearSlotId, number> = {
+  collar: 1,
+  core: 1,
+  wing: 1
+};
+
 export function createDefaultSave(): SaveData {
   return {
     gold: 600,
@@ -49,6 +64,13 @@ export function createDefaultSave(): SaveData {
     unlockedPets: ['drone_spark'],
     equippedPet: 'drone_spark',
     petLevels: { drone_spark: 1 },
+    petGear: { ...DEFAULT_PET_GEAR },
+    petGearEnchants: {},
+    petTalents: {},
+    unlockedWeapons: ['rifle'],
+    equippedWeapon: 'rifle',
+    sweepLeft: 5,
+    defeatedBosses: [],
     bestScore: 0,
     bestWave: 1,
     totalKills: 0,
@@ -139,6 +161,29 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       parsed.petLevels && typeof parsed.petLevels === 'object'
         ? { drone_spark: 1, ...parsed.petLevels }
         : { drone_spark: 1 },
+    petGear: { ...DEFAULT_PET_GEAR, ...(parsed.petGear || {}) },
+    petGearEnchants:
+      parsed.petGearEnchants && typeof parsed.petGearEnchants === 'object'
+        ? { ...parsed.petGearEnchants }
+        : {},
+    petTalents:
+      parsed.petTalents && typeof parsed.petTalents === 'object' ? { ...parsed.petTalents } : {},
+    unlockedWeapons:
+      Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length > 0
+        ? (parsed.unlockedWeapons as WeaponId[])
+        : ['rifle'],
+    equippedWeapon:
+      parsed.equippedWeapon === 'shotgun' ||
+      parsed.equippedWeapon === 'gatling' ||
+      parsed.equippedWeapon === 'sniper'
+        ? parsed.equippedWeapon
+        : 'rifle',
+    sweepDate: typeof parsed.sweepDate === 'string' ? parsed.sweepDate : undefined,
+    sweepLeft:
+      typeof parsed.sweepLeft === 'number' && Number.isFinite(parsed.sweepLeft)
+        ? Math.max(0, Math.min(5, Math.round(parsed.sweepLeft)))
+        : 5,
+    defeatedBosses: Array.isArray(parsed.defeatedBosses) ? parsed.defeatedBosses : [],
     bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
     bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
     totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,

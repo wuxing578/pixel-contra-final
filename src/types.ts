@@ -6,12 +6,20 @@ export type ZombieKind =
   | 'bucket'
   | 'boomer'
   | 'spitter'
+  | 'shieldbearer'
+  | 'healer'
+  | 'assassin'
+  | 'juggernaut'
+  | 'frostling'
+  | 'necro'
   | 'boss_tyrant'
   | 'boss_butcher';
 
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void';
+export type WeaponId = 'rifle' | 'shotgun' | 'gatling' | 'sniper';
+export type PetGearSlotId = 'collar' | 'core' | 'wing';
 export type StageId = string;
 export type GameMode = 'campaign' | 'endless' | 'daily' | 'bossrush';
 export type DifficultyId = 'normal' | 'hard' | 'nightmare';
@@ -60,6 +68,7 @@ export interface HeroDef {
   name: string;
   title: string;
   icon: string;
+  sprite: string;
   startSkill: string;
   passiveDesc: string;
   tintHex: number;
@@ -194,12 +203,50 @@ export interface HeroSkinDef {
   wallBonus: number;
 }
 
+export interface WeaponDef {
+  id: WeaponId;
+  name: string;
+  icon: string;
+  costGold: number;
+  costDiamonds: number;
+  tag: string;
+  desc: string;
+  fireRateMult: number;
+  dmgMult: number;
+  pellets: number;
+  spread: number;
+  pierceBonus: number;
+  critBonus: number;
+  knockback: number;
+  color: string;
+  recommendedHero: HeroId;
+}
+
+export interface PetGearDef {
+  id: PetGearSlotId;
+  name: string;
+  icon: string;
+  statLabel: (lv: number) => string;
+}
+
+export interface PetTalentDef {
+  id: string;
+  name: string;
+  icon: string;
+  maxLevel: number;
+  baseCost: number;
+  costStep: number;
+  desc: (lv: number) => string;
+}
+
 export interface PetDef {
   id: string;
   name: string;
   icon: string;
+  sprite?: string;
   cost: number;
   color: string;
+  skillName: string;
   skillDesc: string;
   bonusDesc: string;
   dmgBonus: number;
@@ -223,6 +270,14 @@ export interface SaveData {
   unlockedPets: string[];
   equippedPet: string;
   petLevels: Record<string, number>;
+  petGear: Record<PetGearSlotId, number>;
+  petGearEnchants: Partial<Record<PetGearSlotId, GearEnchant>>;
+  petTalents: Record<string, number>;
+  unlockedWeapons: WeaponId[];
+  equippedWeapon: WeaponId;
+  sweepDate?: string;
+  sweepLeft: number;
+  defeatedBosses: string[];
   bestScore: number;
   bestWave: number;
   totalKills: number;
