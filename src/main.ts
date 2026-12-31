@@ -46,7 +46,15 @@ import {
 } from './constants';
 import { SoundEngine } from './audio/SoundEngine';
 import { CanvasEngine } from './game/CanvasEngine';
-import { loadSave, persistSave, recordRunResult, sanitizeSave } from './storage';
+import {
+  addCommanderXp,
+  COMMANDER_MAX_LEVEL,
+  getCommanderXpNeeded,
+  loadSave,
+  persistSave,
+  recordRunResult,
+  sanitizeSave
+} from './storage';
 import type { DifficultyId, GemItem, GemStatType, HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -467,7 +475,14 @@ function updateTopBarAndDots(): void {
                         : power >= 450
                           ? '先锋少尉'
                           : '防线新兵';
-  $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · ${power.toLocaleString()}`;
+  const cmdLv = save.commanderLevel || 1;
+  const cmdNeed = getCommanderXpNeeded(cmdLv);
+  const rankBadge = $('menu-rank-badge');
+  rankBadge.textContent = `Lv.${cmdLv} ${rankTitle} · ${power.toLocaleString()}`;
+  rankBadge.title =
+    cmdLv >= COMMANDER_MAX_LEVEL
+      ? `指挥官已满级 Lv.${COMMANDER_MAX_LEVEL}（装备上限 Lv.${COMMANDER_MAX_LEVEL}）`
+      : `指挥官经验：${save.commanderXp || 0}/${cmdNeed}（装备锻造上限 Lv.${cmdLv}）`;
 
   // Toggles sync
   const autoAirOn = !!save.settings.autoAirstrike;
@@ -509,7 +524,8 @@ function updateTopBarAndDots(): void {
   });
   const canAffordGear = GEAR_SLOTS.some((g) => {
     const lv = save.gear[g.id] || 1;
-    return lv < GEAR_MAX_LEVEL && save.gold >= getGearUpgradeCost(lv);
+    const cap = Math.min(GEAR_MAX_LEVEL, save.commanderLevel || 1);
+    return lv < cap && save.gold >= getGearUpgradeCost(lv);
   });
   const canAffordMastery = SKILL_MASTERY_LIST.some((sk) => {
     const lv = save.skillMastery[sk.id] || 0;
@@ -748,11 +764,13 @@ function renderGear(): void {
   else banner.textContent = '套装共鸣：6 部位全达 Lv.5 激活全伤 +15%';
 
   const activeWep = WEAPONS.find((w) => w.id === save.equippedWeapon) || WEAPONS[0];
+  const cmdCap = Math.min(GEAR_MAX_LEVEL, save.commanderLevel || 1);
   const grid = $('gear-grid');
   grid.innerHTML = '';
   for (const g of GEAR_SLOTS) {
     const lv = save.gear[g.id] || 1;
     const maxed = lv >= GEAR_MAX_LEVEL;
+    const cappedByCmd = !maxed && lv >= cmdCap;
     const cost = getGearUpgradeCost(lv);
     const rarity = getGearRarity(lv);
     const ench = save.gearEnchants?.[g.id];
@@ -767,15 +785,15 @@ function renderGear(): void {
       <div>
         <div class="tech-head">
           <span>${slotIcon} ${slotName}</span>
-          <span class="gold">Lv.${lv}</span>
+          <span class="gold">Lv.${lv}/${cmdCap}</span>
         </div>
         <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
         <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
         ${enchBadge}
       </div>
       <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:4px;">
-        <button class="shop-buy-btn btn-forge-one" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-          ${maxed ? 'MAX' : `锻造💰${cost.toLocaleString()}`}
+        <button class="shop-buy-btn btn-forge-one" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || cappedByCmd || save.gold < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAX' : cappedByCmd ? `需指挥官Lv.${lv + 1}` : `锻造💰${cost.toLocaleString()}`}
         </button>
         <button class="btn-mini sky-tool btn-ench-one" style="padding:5px 4px;font-size:10px;" ${save.gold < GEAR_ENCHANT_COST ? 'disabled' : ''}>
           ✨附魔💰${GEAR_ENCHANT_COST}
@@ -783,7 +801,7 @@ function renderGear(): void {
       </div>
     `;
     card.querySelector('.btn-forge-one')!.addEventListener('click', () => {
-      if (maxed || save.gold < cost) return;
+      if (maxed || cappedByCmd || save.gold < cost) return;
       save.gold -= cost;
       save.gear[g.id] = lv + 1;
       save.dailyQuests.upgrades = (save.dailyQuests.upgrades || 0) + 1;
@@ -1741,12 +1759,13 @@ $('subtab-tech').addEventListener('click', () => {
 
 $('btn-forge-best').addEventListener('click', () => {
   let forged = 0;
+  const cmdCap = Math.min(GEAR_MAX_LEVEL, save.commanderLevel || 1);
   for (let guard = 0; guard < 80; guard++) {
     let pickId: (typeof GEAR_SLOTS)[number]['id'] | null = null;
     let lowestLv = Infinity;
     for (const g of GEAR_SLOTS) {
       const lv = save.gear[g.id] || 1;
-      if (lv >= GEAR_MAX_LEVEL) continue;
+      if (lv >= cmdCap) continue;
       if (lv < lowestLv && save.gold >= getGearUpgradeCost(lv)) {
         lowestLv = lv;
         pickId = g.id;
@@ -1764,6 +1783,8 @@ $('btn-forge-best').addEventListener('click', () => {
     sound.playOverdrive();
     renderShop();
     updateTopBarAndDots();
+  } else {
+    showToast(`当前装备均已达指挥官等级上限 Lv.${cmdCap}，或金币不足`, true);
   }
 });
 
@@ -1948,13 +1969,18 @@ $('btn-sweep-stage').addEventListener('click', () => {
   save.sweepLeft--;
   save.gold += goldGain;
   save.passXp += 160;
+  const cmdUp = addCommanderXp(save, 180);
   save.dailyQuests.runs = (save.dailyQuests.runs || 0) + 1;
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();
   sound.playOverdrive();
   refreshAllLobbyViews();
-  showToast(`⚡ 三星扫荡【${stage.name}】：💰+${goldGain.toLocaleString()} · +160XP`);
+  showToast(
+    cmdUp.leveledUp > 0
+      ? `🎉 指挥官升级至 Lv.${save.commanderLevel}！💰+${(goldGain + cmdUp.bonusGold).toLocaleString()} · 💎+${cmdUp.bonusDia}`
+      : `⚡ 三星扫荡【${stage.name}】：💰+${goldGain.toLocaleString()} · +180 指挥官XP`
+  );
 });
 
 $('mode-campaign').addEventListener('click', () => {
@@ -2440,9 +2466,11 @@ function renderWardrobe(): void {
 
     const petGearGrid = document.createElement('div');
     petGearGrid.className = 'tech-grid-2';
+  const petCmdCap = Math.min(PET_GEAR_MAX_LEVEL, save.commanderLevel || 1);
     for (const pg of PET_GEAR_SLOTS) {
       const lv = save.petGear?.[pg.id] || 1;
       const maxed = lv >= PET_GEAR_MAX_LEVEL;
+      const cappedByCmd = !maxed && lv >= petCmdCap;
       const cost = getPetGearUpgradeCost(lv);
       const ench = save.petGearEnchants?.[pg.id];
       const card = document.createElement('div');
@@ -2451,7 +2479,7 @@ function renderWardrobe(): void {
         <div>
           <div class="tech-head">
             <span>${pg.icon} ${pg.name}</span>
-            <span class="gold">Lv.${lv}</span>
+            <span class="gold">Lv.${lv}/${petCmdCap}</span>
           </div>
           <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;margin-top:2px;">${pg.statLabel(lv)}</div>
           <div class="muted-xs" style="color:${ench ? '#ffd43b' : '#64748b'};font-weight:800;">
@@ -2459,8 +2487,8 @@ function renderWardrobe(): void {
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:4px;">
-          <button class="shop-buy-btn btn-pg-up" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-            ${maxed ? 'MAX' : `锻造💰${cost.toLocaleString()}`}
+          <button class="shop-buy-btn btn-pg-up" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || cappedByCmd || save.gold < cost ? 'disabled' : ''}>
+            ${maxed ? 'MAX' : cappedByCmd ? `需Lv.${lv + 1}` : `锻造💰${cost.toLocaleString()}`}
           </button>
           <button class="btn-mini sky-tool btn-pg-ench" style="padding:5px 4px;font-size:10px;" ${save.gold < PET_ENCHANT_COST ? 'disabled' : ''}>
             ✨附魔💰${PET_ENCHANT_COST}
@@ -2468,7 +2496,7 @@ function renderWardrobe(): void {
         </div>
       `;
       card.querySelector('.btn-pg-up')!.addEventListener('click', () => {
-        if (maxed || save.gold < cost) return;
+        if (maxed || cappedByCmd || save.gold < cost) return;
         save.gold -= cost;
         save.petGear[pg.id] = lv + 1;
         persistSave(save);

@@ -269,6 +269,8 @@ export interface PetDef {
 }
 
 export interface SaveData {
+  commanderLevel: number;
+  commanderXp: number;
   gold: number;
   credits: number;
   gachaPity: number;

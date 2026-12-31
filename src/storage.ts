@@ -47,8 +47,44 @@ const DEFAULT_PET_GEAR: Record<PetGearSlotId, number> = {
   wing: 1
 };
 
+export const COMMANDER_MAX_LEVEL = 50;
+
+export function getCommanderXpNeeded(lv: number): number {
+  return 120 + lv * 95 + lv * lv * 10;
+}
+
+export function addCommanderXp(
+  data: SaveData,
+  xpGain: number
+): { leveledUp: number; bonusGold: number; bonusDia: number } {
+  let leveledUp = 0;
+  let bonusGold = 0;
+  let bonusDia = 0;
+  if (!data.commanderLevel || data.commanderLevel < 1) data.commanderLevel = 1;
+  if (!data.commanderXp || data.commanderXp < 0) data.commanderXp = 0;
+  if (data.commanderLevel >= COMMANDER_MAX_LEVEL) return { leveledUp, bonusGold, bonusDia };
+
+  data.commanderXp += Math.max(0, Math.round(xpGain));
+  while (data.commanderLevel < COMMANDER_MAX_LEVEL) {
+    const need = getCommanderXpNeeded(data.commanderLevel);
+    if (data.commanderXp < need) break;
+    data.commanderXp -= need;
+    data.commanderLevel++;
+    leveledUp++;
+    bonusGold += 500;
+    bonusDia += 15;
+  }
+  if (leveledUp > 0) {
+    data.gold += bonusGold;
+    data.credits += bonusDia;
+  }
+  return { leveledUp, bonusGold, bonusDia };
+}
+
 export function createDefaultSave(): SaveData {
   return {
+    commanderLevel: 1,
+    commanderXp: 0,
     gold: 600,
     credits: 150, // Starter diamonds so player can immediately try Gem Gacha!
     gachaPity: 0,
@@ -117,7 +153,21 @@ export function createDefaultSave(): SaveData {
 
 export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
   const def = createDefaultSave();
+  const mergedGear = { ...DEFAULT_GEAR, ...(parsed.gear || {}) };
+  const maxGearLv = Math.max(1, ...Object.values(mergedGear));
+  const inferredCmdLv = Math.min(
+    COMMANDER_MAX_LEVEL,
+    Math.max(1, maxGearLv, Math.floor(((parsed.bestWave || 1) as number) / 3) + 1)
+  );
   return {
+    commanderLevel:
+      typeof parsed.commanderLevel === 'number' && Number.isFinite(parsed.commanderLevel)
+        ? Math.max(1, Math.min(COMMANDER_MAX_LEVEL, Math.round(parsed.commanderLevel)))
+        : inferredCmdLv,
+    commanderXp:
+      typeof parsed.commanderXp === 'number' && Number.isFinite(parsed.commanderXp)
+        ? Math.max(0, Math.round(parsed.commanderXp))
+        : 0,
     gold:
       typeof parsed.gold === 'number' && Number.isFinite(parsed.gold)
         ? Math.max(0, Math.round(parsed.gold))
@@ -288,6 +338,7 @@ export function recordRunResult(
   data.credits += creditsEarned;
   data.totalKills += kills;
   data.passXp += Math.round(wave * 28 + kills * 0.15);
+  addCommanderXp(data, Math.round(wave * 32 + kills * 0.2));
   const today = new Date().toISOString().slice(0, 10);
   if (!data.dailyQuests || data.dailyQuests.date !== today) {
     data.dailyQuests = createFreshDailyQuests();

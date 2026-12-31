@@ -540,6 +540,7 @@ export class CanvasEngine {
     const meta = this.save.meta;
 
     const armorBonus = (this.save.gear?.armor || 0) * 90;
+    const cmdWallBonus = Math.max(0, (this.save.commanderLevel || 1) - 1) * 30;
     const petWingWall = (this.save.petGear?.wing || 0) * 50;
     const codexWall = (this.save.defeatedBosses?.length || 0) * 40;
     const setTier = getGearSetTier(this.save.gear);
@@ -550,6 +551,7 @@ export class CanvasEngine {
       1000 +
       meta.wallHp * 120 +
       armorBonus +
+      cmdWallBonus +
       petWingWall +
       codexWall +
       skin.wallBonus +
