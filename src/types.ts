@@ -176,6 +176,8 @@ export interface LoginRewardDef {
   label: string;
   gold?: number;
   diamonds?: number;
+  smeltFire?: number;
+  passXp?: number;
   gemRarity?: UpgradeRarity;
 }
 
@@ -194,6 +196,7 @@ export interface HeroSkinDef {
   id: string;
   name: string;
   icon: string;
+  sprite?: string;
   cost: number;
   bonusDesc: string;
   cssFilter: string;
@@ -272,6 +275,8 @@ export interface PetDef {
 }
 
 export interface SaveData {
+  schemaVersion: number;
+  updatedAt: number;
   commanderLevel: number;
   commanderXp: number;
   gold: number;
@@ -282,6 +287,7 @@ export interface SaveData {
   passXp: number;
   claimedPassTiers: number[];
   loginDaysClaimed: number;
+  monthlyLoginDay: number;
   gear: Record<GearSlotId, number>;
   gearEnchants: Partial<Record<GearSlotId, GearEnchant>>;
   skillMastery: Record<string, number>;

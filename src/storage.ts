@@ -194,6 +194,8 @@ export function addCommanderXp(
 
 export function createDefaultSave(): SaveData {
   return {
+    schemaVersion: 3,
+    updatedAt: Date.now(),
     commanderLevel: 1,
     commanderXp: 0,
     gold: 600,
@@ -204,6 +206,7 @@ export function createDefaultSave(): SaveData {
     passXp: 0,
     claimedPassTiers: [],
     loginDaysClaimed: 0,
+    monthlyLoginDay: 0,
     gear: { ...DEFAULT_GEAR },
     gearEnchants: {},
     skillMastery: {},
@@ -271,6 +274,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     Math.max(1, maxGearLv, Math.floor(((parsed.bestWave || 1) as number) / 3) + 1)
   );
   return {
+    schemaVersion: 3,
+    updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
     commanderLevel:
       typeof parsed.commanderLevel === 'number' && Number.isFinite(parsed.commanderLevel)
         ? Math.max(1, Math.min(COMMANDER_MAX_LEVEL, Math.round(parsed.commanderLevel)))
@@ -307,6 +312,10 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     loginDaysClaimed:
       typeof parsed.loginDaysClaimed === 'number' && Number.isFinite(parsed.loginDaysClaimed)
         ? Math.max(0, Math.min(7, Math.round(parsed.loginDaysClaimed)))
+        : 0,
+    monthlyLoginDay:
+      typeof parsed.monthlyLoginDay === 'number' && Number.isFinite(parsed.monthlyLoginDay)
+        ? Math.max(0, Math.min(28, Math.round(parsed.monthlyLoginDay)))
         : 0,
     gear: { ...DEFAULT_GEAR, ...(parsed.gear || {}) },
     gearEnchants:
@@ -430,6 +439,8 @@ export function loadSave(): SaveData {
 
 export function persistSave(data: SaveData): void {
   try {
+    data.schemaVersion = 3;
+    data.updatedAt = Date.now();
     localStorage.setItem(getSaveStorageKey(), JSON.stringify(data));
   } catch {
     // ignore

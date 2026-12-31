@@ -389,6 +389,18 @@ export const LOGIN_REWARDS_7D: LoginRewardDef[] = [
   { day: 7, icon: '❤️', label: '神话红宝', gemRarity: 'mythic' }
 ];
 
+export const LOGIN_REWARDS_28D: LoginRewardDef[] = Array.from({ length: 28 }, (_, idx) => {
+  const day = idx + 1;
+  if (day === 7) return { day, icon: '💜', label: '史诗+80钻', diamonds: 80, gemRarity: 'epic' };
+  if (day === 14) return { day, icon: '🧡', label: '传说+120钻', diamonds: 120, gemRarity: 'legendary' };
+  if (day === 21) return { day, icon: '🔥', label: '50炉+160钻', diamonds: 160, smeltFire: 50 };
+  if (day === 28) return { day, icon: '❤️', label: '神话+260钻', diamonds: 260, gemRarity: 'mythic' };
+  if (day % 4 === 1) return { day, icon: '💰', label: `${1200 + idx * 45}金`, gold: 1200 + idx * 45 };
+  if (day % 4 === 2) return { day, icon: '🔥', label: '20炉火', smeltFire: 20 };
+  if (day % 4 === 3) return { day, icon: '🎖️', label: '200战令', passXp: 200 };
+  return { day, icon: '💎', label: '25钻石', diamonds: 25 };
+});
+
 export const SKILL_MASTERY_LIST = [
   { id: 'skill_thermobaric', name: '温压燃烧弹', icon: '🔥', label: '🔥 温压燃烧弹' },
   { id: 'skill_cryo', name: '干冰急冻弹', icon: '❄️', label: '❄️ 干冰急冻弹' },
@@ -499,9 +511,10 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'golden_valkyrie',
     name: '黄金女武神',
     icon: '👑',
+    sprite: 'assets/skin_valkyrie.png',
     cost: 680,
     bonusDesc: '全武器与技能伤害 +12% · 黄金弹道',
-    cssFilter: 'sepia(0.85) saturate(2.6) hue-rotate(-8deg) brightness(1.12)',
+    cssFilter: 'none',
     haloColor: '#ffd43b',
     bulletColor: '#ffd43b',
     dmgBonus: 0.12,
@@ -513,9 +526,10 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'crimson_reaper',
     name: '猩红死神',
     icon: '🩸',
+    sprite: 'assets/skin_reaper.png',
     cost: 980,
     bonusDesc: '暴击率 +8% · 全伤 +8% · 猩红弹道',
-    cssFilter: 'hue-rotate(140deg) saturate(2.2) contrast(1.1)',
+    cssFilter: 'none',
     haloColor: '#ff2e4c',
     bulletColor: '#ff4757',
     dmgBonus: 0.08,
@@ -541,9 +555,10 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'void_emperor',
     name: '虚空机甲皇',
     icon: '🌌',
+    sprite: 'assets/skin_voidemperor.png',
     cost: 3880,
     bonusDesc: '全伤 +18% · 防线 +300 · 虚空紫金光环',
-    cssFilter: 'hue-rotate(255deg) saturate(2.4) contrast(1.15) brightness(1.08)',
+    cssFilter: 'none',
     haloColor: '#a855f7',
     bulletColor: '#c084fc',
     dmgBonus: 0.18,
@@ -555,9 +570,10 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'frost_queen',
     name: '极地冰皇',
     icon: '❄️',
+    sprite: 'assets/skin_frostqueen.png',
     cost: 2280,
     bonusDesc: '暴击率 +10% · 冷却 -8% · 极寒晶蓝光环',
-    cssFilter: 'hue-rotate(185deg) saturate(1.8) brightness(1.18)',
+    cssFilter: 'none',
     haloColor: '#7dd3fc',
     bulletColor: '#bae6fd',
     dmgBonus: 0.06,
@@ -769,7 +785,7 @@ export const PETS: PetDef[] = [
     id: 'pet_mechadragon',
     name: '虚空机甲龙',
     icon: '🐉',
-    sprite: 'assets/pet_phoenix.png',
+    sprite: 'assets/pet_mechadragon.png',
     cost: 2980,
     color: '#c084fc',
     skillName: '虚空双雷炮',
@@ -992,16 +1008,26 @@ export const GEM_DRAW10_COST = 900;
 export const GACHA_PITY_MAX = 30;
 
 export const BATTLE_PASS_TIERS: BattlePassTier[] = [
-  { tier: 1, xpRequired: 100, label: '💰 600 金币', gold: 600 },
-  { tier: 2, xpRequired: 250, label: '💎 80 钻石', diamonds: 80 },
-  { tier: 3, xpRequired: 450, label: '💰 1,200 金币', gold: 1200 },
-  { tier: 4, xpRequired: 700, label: '💎 随机史诗宝石', gemRarity: 'epic' },
-  { tier: 5, xpRequired: 1000, label: '💎 150 钻石', diamonds: 150 },
-  { tier: 6, xpRequired: 1400, label: '💰 2,200 金币', gold: 2200 },
-  { tier: 7, xpRequired: 1900, label: '💎 220 钻石', diamonds: 220 },
-  { tier: 8, xpRequired: 2500, label: '🧡 随机传说宝石', gemRarity: 'legendary' },
-  { tier: 9, xpRequired: 3200, label: '💰 4,000 金币 + 💎 250', gold: 4000, diamonds: 250 },
-  { tier: 10, xpRequired: 4000, label: '❤️ 保底神话红宝石', gemRarity: 'mythic' }
+  { tier: 1, xpRequired: 200, label: '💰 800 金币', gold: 800 },
+  { tier: 2, xpRequired: 500, label: '💎 30 钻石', diamonds: 30 },
+  { tier: 3, xpRequired: 900, label: '💰 1,200 金币', gold: 1200 },
+  { tier: 4, xpRequired: 1400, label: '💜 随机史诗宝石', gemRarity: 'epic' },
+  { tier: 5, xpRequired: 2000, label: '💎 40 钻石', diamonds: 40 },
+  { tier: 6, xpRequired: 2700, label: '💰 1,600 金币', gold: 1600 },
+  { tier: 7, xpRequired: 3500, label: '💎 50 钻石', diamonds: 50 },
+  { tier: 8, xpRequired: 4400, label: '💰 2,000 金币', gold: 2000 },
+  { tier: 9, xpRequired: 5400, label: '💎 60 钻石', diamonds: 60 },
+  { tier: 10, xpRequired: 6500, label: '💜 随机史诗宝石', gemRarity: 'epic' },
+  { tier: 11, xpRequired: 7600, label: '💰 2,400 金币', gold: 2400 },
+  { tier: 12, xpRequired: 8800, label: '💎 60 钻石', diamonds: 60 },
+  { tier: 13, xpRequired: 10000, label: '💰 2,800 金币', gold: 2800 },
+  { tier: 14, xpRequired: 11200, label: '💎 70 钻石', diamonds: 70 },
+  { tier: 15, xpRequired: 12400, label: '🧡 随机传说宝石', gemRarity: 'legendary' },
+  { tier: 16, xpRequired: 13600, label: '💰 3,200 金币', gold: 3200 },
+  { tier: 17, xpRequired: 14800, label: '💎 80 钻石', diamonds: 80 },
+  { tier: 18, xpRequired: 16000, label: '💰 4,000 金币', gold: 4000 },
+  { tier: 19, xpRequired: 17000, label: '💎 90 钻石', diamonds: 90 },
+  { tier: 20, xpRequired: 18000, label: '❤️ 赛季终极神话红宝', gemRarity: 'mythic' }
 ];
 
 export function createGemByRarity(rarity: UpgradeRarity): GemItem {
@@ -1388,49 +1414,84 @@ export const BOUNTIES: BountyDef[] = [
     id: 'kill_100',
     title: '初战告捷',
     desc: '累计击杀 100 只僵尸',
-    reward: 120,
+    reward: 30,
     check: (s) => ({ cur: s.totalKills, target: 100 })
   },
   {
     id: 'kill_1000',
     title: '尸潮收割者',
     desc: '累计击杀 1,000 只僵尸',
-    reward: 350,
+    reward: 60,
     check: (s) => ({ cur: s.totalKills, target: 1000 })
   },
   {
     id: 'kill_5000',
     title: '无双战神',
     desc: '累计击杀 5,000 只僵尸',
-    reward: 800,
+    reward: 100,
     check: (s) => ({ cur: s.totalKills, target: 5000 })
+  },
+  {
+    id: 'kill_25000',
+    title: '末日终结者',
+    desc: '累计击杀 25,000 只僵尸',
+    reward: 180,
+    check: (s) => ({ cur: s.totalKills, target: 25000 })
   },
   {
     id: 'wave_6',
     title: '防线守卫专家',
     desc: '单局守住第 6 波',
-    reward: 250,
+    reward: 40,
     check: (s) => ({ cur: s.bestWave, target: 6 })
   },
   {
     id: 'wave_15',
     title: '无尽征服者',
     desc: '单局守住第 15 波',
-    reward: 600,
+    reward: 100,
     check: (s) => ({ cur: s.bestWave, target: 15 })
+  },
+  {
+    id: 'cmd_lv10',
+    title: '王牌指挥官',
+    desc: '指挥官账号达到 Lv.10',
+    reward: 80,
+    check: (s) => ({ cur: s.commanderLevel || 1, target: 10 })
+  },
+  {
+    id: 'cmd_lv25',
+    title: '传奇元帅',
+    desc: '指挥官账号达到 Lv.25',
+    reward: 160,
+    check: (s) => ({ cur: s.commanderLevel || 1, target: 25 })
+  },
+  {
+    id: 'wep_3',
+    title: '军火收藏家',
+    desc: '累计解锁 3 把主武器',
+    reward: 120,
+    check: (s) => ({ cur: s.unlockedWeapons?.length || 1, target: 3 })
+  },
+  {
+    id: 'drone_3',
+    title: '空中编队统帅',
+    desc: '累计解锁 3 台战术无人机',
+    reward: 120,
+    check: (s) => ({ cur: s.unlockedDrones?.length || 1, target: 3 })
   },
   {
     id: 'gems_5',
     title: '宝石收藏家',
     desc: '拥有 5 颗核心宝石',
-    reward: 200,
+    reward: 50,
     check: (s) => ({ cur: s.gems.length, target: 5 })
   },
   {
     id: 'gem_mythic',
     title: '神话降临',
     desc: '合成或抽中 1 颗神话红宝石',
-    reward: 1000,
+    reward: 200,
     check: (s) => ({ cur: s.gems.filter((g) => g.rarity === 'mythic').length, target: 1 })
   }
 ];
@@ -1499,6 +1560,22 @@ export const RELICS: RelicDef[] = [
     clue: '拥有 1 颗神话红宝石解锁',
     effectDesc: '战中空投补给箱掉落频率提升 +35%',
     isUnlocked: (s) => s.gems.some((g) => g.rarity === 'mythic')
+  },
+  {
+    id: 'frost_dragon_heart',
+    name: '霜龙之心',
+    icon: '🐉',
+    clue: '通关第 16 关（霜龙王座）解锁',
+    effectDesc: '全武器与技能暴击伤害永久 +45%',
+    isUnlocked: (s) => (s.clearedStages.ch2_8 || 0) > 0
+  },
+  {
+    id: 'void_singularity_core',
+    name: '原初奇点核',
+    icon: '🌌',
+    clue: '通关第 32 关（终焉古神）解锁',
+    effectDesc: '全武器与技能基础伤害永久 +30%，防线最大血量 +600',
+    isUnlocked: (s) => (s.clearedStages.ch4_8 || 0) > 0
   }
 ];
 

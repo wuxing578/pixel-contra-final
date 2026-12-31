@@ -330,7 +330,7 @@
           <section id="view-rewards" class="app-view hidden">
             <div class="section-card login-7d-card">
               <div class="section-head" style="margin-bottom:6px;">
-                <span>📅 七日指挥官登录豪礼 (<span id="login-7d-prog">0</span>/7)</span>
+                <span id="login-cal-title">📅 七日指挥官登录豪礼 (<span id="login-7d-prog">0</span>/7)</span>
                 <button id="btn-daily" class="btn-mini gold-btn">🎁 今日签到</button>
               </div>
               <div id="login-7d-grid" class="login-7d-grid"></div>
@@ -479,32 +479,61 @@
         </div>
       </div>
 
-      <!-- LOCAL COMMANDER ACCOUNT CENTER MODAL (Ready for future cloud server sync!) -->
+      <!-- COMMERCIAL COMMANDER ACCOUNT CENTER MODAL (Login / Register / Profile + WeChat/Douyin/QQ/Phone OAuth Slots) -->
       <div id="account-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card compact" style="text-align:left;">
-          <div class="modal-tag">ACCOUNT // 本地指挥官账号中心</div>
-          <h2 class="modal-title" style="margin-bottom:8px;">👤 指挥官档案</h2>
-          <div class="section-card" style="margin-bottom:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <div>
-                <div id="acc-cur-name" style="font-size:14px;font-weight:900;">防线指挥官</div>
-                <div id="acc-cur-meta" class="muted-xs">UID: 10001 · Lv.1</div>
+        <div class="modal-card compact" style="text-align:left;padding:14px;">
+          <div class="modal-tag">ACCOUNT CENTER // 指挥官通行证</div>
+          <h2 class="modal-title" style="margin-bottom:8px;font-size:18px;">👤 指挥官账号中心</h2>
+
+          <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
+            <button id="acc-tab-profile" class="mode-pill active" style="font-size:11px;">👤 档案</button>
+            <button id="acc-tab-login" class="mode-pill" style="font-size:11px;">🔑 登录</button>
+            <button id="acc-tab-register" class="mode-pill" style="font-size:11px;">➕ 注册</button>
+          </div>
+
+          <div id="acc-panel-profile">
+            <div class="section-card" style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <div id="acc-cur-name" style="font-size:14px;font-weight:900;">防线指挥官</div>
+                  <div id="acc-cur-meta" class="muted-xs">UID: 10001 · Lv.1</div>
+                </div>
+                <button id="btn-acc-rename" class="btn-mini sky-tool">✏️ 改昵称</button>
               </div>
-              <button id="btn-acc-rename" class="btn-mini sky-tool">✏️ 改昵称</button>
+            </div>
+            <div class="section-card" style="margin-bottom:8px;">
+              <div class="section-head" style="margin-bottom:5px;">
+                <span>本机已登录通行证（点击秒切）</span>
+              </div>
+              <div id="acc-list" class="compact-list" style="margin:0;max-height:130px;overflow-y:auto;"></div>
             </div>
           </div>
-          <div class="section-card" style="margin-bottom:8px;">
-            <div class="section-head" style="margin-bottom:5px;">
-              <span>已保存本地账号（点击切换独立存档）</span>
+
+          <div id="acc-panel-login" class="hidden">
+            <div class="section-card" style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px;">
+              <input id="inp-login-user" class="acc-input" type="text" placeholder="请输入账号名" autocomplete="username" />
+              <input id="inp-login-pass" class="acc-input" type="password" placeholder="请输入密码（无密码可留空）" autocomplete="current-password" />
+              <button id="btn-acc-do-login" class="btn-primary" style="padding:9px;font-size:13px;">🔑 立即登录通行证</button>
             </div>
-            <div id="acc-list" class="compact-list" style="margin:0;max-height:140px;overflow-y:auto;"></div>
+            <div class="muted-xs" style="text-align:center;margin-bottom:6px;">—— 第三方快捷登录（云端服务接入后开放）——</div>
+            <div class="oauth-row">
+              <button class="oauth-btn" data-oauth="微信">💬 微信</button>
+              <button class="oauth-btn" data-oauth="抖音">🎵 抖音</button>
+              <button class="oauth-btn" data-oauth="QQ">🐧 QQ</button>
+              <button class="oauth-btn" data-oauth="手机号">📱 手机</button>
+            </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
-            <button id="btn-acc-register" class="btn-secondary" style="padding:8px;font-size:12px;">➕ 注册新账号</button>
-            <button id="btn-acc-login" class="btn-secondary" style="padding:8px;font-size:12px;background:linear-gradient(180deg,#10b981,#047857);">🔑 账号登录</button>
+
+          <div id="acc-panel-register" class="hidden">
+            <div class="section-card" style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px;">
+              <input id="inp-reg-user" class="acc-input" type="text" placeholder="设置账号名（至少 3 位字母/数字）" autocomplete="off" />
+              <input id="inp-reg-nick" class="acc-input" type="text" placeholder="设置游戏昵称（如：苍穹先锋）" autocomplete="off" />
+              <input id="inp-reg-pass" class="acc-input" type="password" placeholder="设置登录密码" autocomplete="new-password" />
+              <button id="btn-acc-do-register" class="btn-primary" style="padding:9px;font-size:13px;">✨ 注册并创建独立存档</button>
+            </div>
           </div>
-          <div class="muted-xs" style="margin-bottom:8px;text-align:center;opacity:0.75;">当前为本地多账号独立存档模式，后续接入服务器即可一键同步云端</div>
-          <button id="btn-acc-close" class="btn-ghost" style="width:100%;">关闭</button>
+
+          <button id="btn-acc-close" class="btn-ghost" style="width:100%;margin-top:6px;">返回大厅</button>
         </div>
       </div>
 

@@ -208,9 +208,14 @@ type AssetKey =
   | 'hero_pyro'
   | 'hero_frost'
   | 'hero_void'
+  | 'skin_valkyrie'
+  | 'skin_reaper'
+  | 'skin_voidemperor'
+  | 'skin_frostqueen'
   | 'pet_spark'
   | 'pet_phoenix'
   | 'pet_frostowl'
+  | 'pet_mechadragon'
   | 'pet_titanbot'
   | 'pet_celestial'
   | 'walker'
@@ -443,9 +448,14 @@ export class CanvasEngine {
       hero_pyro: './assets/hero_pyro.png',
       hero_frost: './assets/hero_frost.png',
       hero_void: './assets/hero_void.png',
+      skin_valkyrie: './assets/skin_valkyrie.png',
+      skin_reaper: './assets/skin_reaper.png',
+      skin_voidemperor: './assets/skin_voidemperor.png',
+      skin_frostqueen: './assets/skin_frostqueen.png',
       pet_spark: './assets/pet_spark.png',
       pet_phoenix: './assets/pet_phoenix.png',
       pet_frostowl: './assets/pet_frostowl.png',
+      pet_mechadragon: './assets/pet_mechadragon.png',
       pet_titanbot: './assets/pet_titanbot.png',
       pet_celestial: './assets/pet_celestial.png',
       walker: './assets/zombie_walker.png',
@@ -554,6 +564,7 @@ export class CanvasEngine {
       cmdWallBonus +
       petWingWall +
       codexWall +
+      (this.hasRelic('void_singularity_core') ? 600 : 0) +
       skin.wallBonus +
       setWallBonus +
       (hero.id === 'vanguard' ? 150 : 0);
@@ -791,7 +802,8 @@ export class CanvasEngine {
     const gearDmg = 1 + (this.save.gear?.weapon || 0) * 0.06;
     const petWingDmg = 1 + (this.save.petGear?.wing || 0) * 0.05;
     const codexDmg =
-      1 + (this.save.defeatedBosses?.length || 0) * 0.02 + Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04;
+      (1 + (this.save.defeatedBosses?.length || 0) * 0.02 + Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04) *
+      (this.hasRelic('void_singularity_core') ? 1.3 : 1);
     const enchantDmg = 1 + (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
     const skinDmg = 1 + this.getCurrentSkin().dmgBonus;
     const petDmg = 1 + this.getCurrentPet().dmgBonus;
@@ -2533,7 +2545,13 @@ export class CanvasEngine {
     const isCrit = forceCrit || Math.random() < critChance;
     const heroCritDmg = this.save.selectedHero === 'void' ? 0.35 : 0;
     const petCoreCritDmg = (this.save.petGear?.core || 0) * 0.06;
-    const critMult = 1.65 + this.save.meta.crit * 0.15 + (this.save.gear?.helmet || 0) * 0.1 + heroCritDmg + petCoreCritDmg;
+    const critMult =
+      1.65 +
+      this.save.meta.crit * 0.15 +
+      (this.save.gear?.helmet || 0) * 0.1 +
+      heroCritDmg +
+      petCoreCritDmg +
+      (this.hasRelic('frost_dragon_heart') ? 0.45 : 0);
     const coreBossBonus = (this.save.gear?.core || 0) * 0.08 + this.getEnchantSum('execute') / 100;
     const bossMult =
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
@@ -3790,8 +3808,15 @@ export class CanvasEngine {
     const skin = this.getCurrentSkin();
     const pet = this.getCurrentPet();
     const wep = this.getCurrentWeapon();
+    const skinAssetMap: Record<string, AssetKey> = {
+      golden_valkyrie: 'skin_valkyrie',
+      crimson_reaper: 'skin_reaper',
+      void_emperor: 'skin_voidemperor',
+      frost_queen: 'skin_frostqueen'
+    };
     const heroKey: AssetKey =
-      hero.id === 'pyro' ? 'hero_pyro' : hero.id === 'frost' ? 'hero_frost' : hero.id === 'void' ? 'hero_void' : 'hero';
+      skinAssetMap[skin.id] ||
+      (hero.id === 'pyro' ? 'hero_pyro' : hero.id === 'frost' ? 'hero_frost' : hero.id === 'void' ? 'hero_void' : 'hero');
     const img = this.images[heroKey] || this.images.hero;
     const recoilY = this.heroRecoil * 1.4;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
@@ -3920,7 +3945,7 @@ export class CanvasEngine {
             : pet.id === 'pet_celestial'
               ? 'pet_celestial'
               : pet.id === 'pet_mechadragon'
-                ? 'pet_phoenix'
+                ? 'pet_mechadragon'
                 : 'pet_spark';
     const petImg = this.images[petKey];
     ctx.save();
@@ -3933,9 +3958,6 @@ export class CanvasEngine {
     ctx.stroke();
     ctx.globalAlpha = 1;
     if (petImg && petImg.complete && petImg.naturalWidth > 0) {
-      if (pet.id === 'pet_mechadragon') {
-        ctx.filter = 'hue-rotate(255deg) saturate(1.7) contrast(1.1)';
-      }
       ctx.drawImage(petImg, -30, -32, 60, 60);
     } else {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';

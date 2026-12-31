@@ -27,6 +27,7 @@ import {
   getTodayDailyModifier,
   HEROES,
   HERO_SKINS,
+  LOGIN_REWARDS_28D,
   LOGIN_REWARDS_7D,
   META_UPGRADES,
   PET_ENCHANT_COST,
@@ -615,12 +616,12 @@ function renderBattleView(): void {
   portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
   const portraitImg = document.getElementById('hero-portrait-img') as HTMLImageElement | null;
   if (portraitImg) {
-    portraitImg.src = `./${activeHero.sprite}`;
-    portraitImg.style.filter = activeSkin.id !== 'default' ? activeSkin.cssFilter : 'none';
+    portraitImg.src = `./${activeSkin.sprite || activeHero.sprite}`;
+    portraitImg.style.filter = activeSkin.sprite ? 'none' : activeSkin.cssFilter;
   }
   const petBadge = $('home-pet-badge');
   petBadge.innerHTML = activePet.sprite
-    ? `<img src="./${activePet.sprite}" alt="${activePet.name}" style="width:100%;height:100%;object-fit:contain;${activePet.id === 'pet_mechadragon' ? 'filter:hue-rotate(255deg) saturate(1.7);' : ''}" />`
+    ? `<img src="./${activePet.sprite}" alt="${activePet.name}" style="width:100%;height:100%;object-fit:contain;" />`
     : activePet.icon;
   petBadge.style.borderColor = activePet.color;
 
@@ -1439,25 +1440,43 @@ function renderRewards(): void {
   const all7Done = save.loginDaysClaimed >= 7;
   const claimedToday = save.lastDailyDate === today;
   dailyBtn.disabled = claimedToday;
-  dailyBtn.textContent = claimedToday
-    ? '✅ 今日已签'
-    : all7Done
-      ? '🎁 领每日 +200💎'
-      : `🎁 领第${save.loginDaysClaimed + 1}天`;
 
-  $('login-7d-prog').textContent = String(Math.min(7, save.loginDaysClaimed));
   const loginGrid = $('login-7d-grid');
-  loginGrid.innerHTML = LOGIN_REWARDS_7D.map((r) => {
-    const done = r.day <= save.loginDaysClaimed;
-    const isNext = !claimedToday && r.day === save.loginDaysClaimed + 1;
-    const cls = `login-day-tile ${done ? 'claimed' : ''} ${isNext ? 'today' : ''} ${r.day === 7 ? 'day7' : ''}`;
-    return `
-      <div class="${cls}">
-        <span style="font-size:8px;">D${r.day}</span>
-        <span style="font-size:15px;line-height:1;">${done ? '✅' : r.icon}</span>
-        <span style="font-size:8px;white-space:nowrap;">${r.label}</span>
-      </div>`;
-  }).join('');
+  if (!all7Done) {
+    $('login-cal-title').innerHTML = `📅 新手七日豪礼 (<span id="login-7d-prog">${save.loginDaysClaimed}</span>/7)`;
+    dailyBtn.textContent = claimedToday ? '✅ 今日已签' : `🎁 领第${save.loginDaysClaimed + 1}天`;
+    loginGrid.innerHTML = LOGIN_REWARDS_7D.map((r) => {
+      const done = r.day <= save.loginDaysClaimed;
+      const isNext = !claimedToday && r.day === save.loginDaysClaimed + 1;
+      const cls = `login-day-tile ${done ? 'claimed' : ''} ${isNext ? 'today' : ''} ${r.day === 7 ? 'day7' : ''}`;
+      return `
+        <div class="${cls}">
+          <span style="font-size:8px;">D${r.day}</span>
+          <span style="font-size:15px;line-height:1;">${done ? '✅' : r.icon}</span>
+          <span style="font-size:8px;white-space:nowrap;">${r.label}</span>
+        </div>`;
+    }).join('');
+  } else {
+    const mDay = save.monthlyLoginDay || 0;
+    const weekIdx = Math.min(3, Math.floor(mDay / 7));
+    const weekSlice = LOGIN_REWARDS_28D.slice(weekIdx * 7, weekIdx * 7 + 7);
+    $('login-cal-title').innerHTML = `📅 28天月度循环签到 (<span id="login-7d-prog">${mDay}</span>/28)`;
+    dailyBtn.textContent = claimedToday ? '✅ 今日已签' : `🎁 签第${(mDay % 28) + 1}天`;
+    loginGrid.innerHTML = weekSlice
+      .map((r) => {
+        const done = r.day <= mDay;
+        const isNext = !claimedToday && r.day === mDay + 1;
+        const isMilestone = r.day % 7 === 0;
+        const cls = `login-day-tile ${done ? 'claimed' : ''} ${isNext ? 'today' : ''} ${isMilestone ? 'day7' : ''}`;
+        return `
+        <div class="${cls}">
+          <span style="font-size:8px;">D${r.day}</span>
+          <span style="font-size:15px;line-height:1;">${done ? '✅' : r.icon}</span>
+          <span style="font-size:8px;white-space:nowrap;">${r.label}</span>
+        </div>`;
+      })
+      .join('');
+  }
 
   const readyDailyQ = DAILY_QUEST_DEFS.filter(
     (q) => !save.dailyQuests.claimed.includes(q.id) && (save.dailyQuests[q.field] || 0) >= q.target
@@ -2401,7 +2420,7 @@ function renderWardrobe(): void {
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;">
-          <img src="./${curHero.sprite}" style="width:42px;height:42px;object-fit:contain;filter:${sk.cssFilter};border-radius:8px;border:2px solid ${sk.haloColor};background:#0f172e;" />
+          <img src="./${sk.sprite || curHero.sprite}" style="width:46px;height:46px;object-fit:contain;${sk.sprite ? '' : `filter:${sk.cssFilter};`}border-radius:9px;border:2px solid ${sk.haloColor};background:#0f172e;" />
           <div>
             <div style="font-size:12px;font-weight:900;">${sk.icon} ${sk.name}</div>
             <div class="muted-xs">${sk.bonusDesc}</div>
@@ -2443,7 +2462,7 @@ function renderWardrobe(): void {
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
           <div class="pass-tier-badge" style="border-color:${p.color};width:46px;height:46px;padding:2px;overflow:hidden;flex-shrink:0;">
-            ${p.sprite ? `<img src="./${p.sprite}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;${p.id === 'pet_mechadragon' ? 'filter:hue-rotate(255deg) saturate(1.7);' : ''}" />` : `<span style="font-size:20px;">${p.icon}</span>`}
+            ${p.sprite ? `<img src="./${p.sprite}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;" />` : `<span style="font-size:20px;">${p.icon}</span>`}
           </div>
           <div style="min-width:0;">
             <div style="font-size:12px;font-weight:900;">${p.name} ${owned ? `<span class="gold">技能 Lv.${lv}/${PET_MAX_LEVEL}</span>` : ''}</div>
@@ -2685,8 +2704,19 @@ $('btn-daily').addEventListener('click', () => {
       showGachaModal([g]);
     }
   } else {
-    save.credits += 25;
-    save.gold += 600;
+    const curM = save.monthlyLoginDay || 0;
+    const reward = LOGIN_REWARDS_28D[curM % 28];
+    save.monthlyLoginDay = curM + 1 >= 28 ? 0 : curM + 1;
+    if (reward.gold) save.gold += reward.gold;
+    if (reward.diamonds) save.credits += reward.diamonds;
+    if (reward.smeltFire) save.smeltCharge = (save.smeltCharge || 0) + reward.smeltFire;
+    if (reward.passXp) save.passXp += reward.passXp;
+    if (reward.gemRarity) {
+      const g = createGemByRarity(reward.gemRarity);
+      save.gems.unshift(g);
+      showGachaModal([g]);
+    }
+    showToast(`📅 月签第 ${reward.day} 天领取成功：${reward.icon} ${reward.label}！`);
   }
 
   persistSave(save);
@@ -2734,12 +2764,30 @@ function renderAccountModal(): void {
   }
 }
 
+let activeAccTab: 'profile' | 'login' | 'register' = 'profile';
+function syncAccTabs(): void {
+  $('acc-tab-profile').classList.toggle('active', activeAccTab === 'profile');
+  $('acc-tab-login').classList.toggle('active', activeAccTab === 'login');
+  $('acc-tab-register').classList.toggle('active', activeAccTab === 'register');
+  $('acc-panel-profile').classList.toggle('hidden', activeAccTab !== 'profile');
+  $('acc-panel-login').classList.toggle('hidden', activeAccTab !== 'login');
+  $('acc-panel-register').classList.toggle('hidden', activeAccTab !== 'register');
+}
+
+$('acc-tab-profile').addEventListener('click', () => { activeAccTab = 'profile'; syncAccTabs(); });
+$('acc-tab-login').addEventListener('click', () => { activeAccTab = 'login'; syncAccTabs(); });
+$('acc-tab-register').addEventListener('click', () => { activeAccTab = 'register'; syncAccTabs(); });
+
 $('menu-rank-badge').addEventListener('click', () => {
+  activeAccTab = 'profile';
+  syncAccTabs();
   renderAccountModal();
   accountModal.classList.remove('hidden');
 });
 $('btn-open-account').addEventListener('click', () => {
   settingsModal.classList.add('hidden');
+  activeAccTab = 'profile';
+  syncAccTabs();
   renderAccountModal();
   accountModal.classList.remove('hidden');
 });
@@ -2753,28 +2801,40 @@ $('btn-acc-rename').addEventListener('click', () => {
   updateTopBarAndDots();
   showToast(`✏️ 昵称已修改为【${next.trim().slice(0, 12)}】`);
 });
-$('btn-acc-register').addEventListener('click', () => {
-  const username = window.prompt('请输入新账号名（至少 3 位字母或数字）：');
-  if (!username) return;
-  const password = window.prompt('请设置登录密码（可留空）：') || '';
-  const nickname = window.prompt('请输入指挥官昵称（可留空）：') || '';
+$('btn-acc-do-register').addEventListener('click', () => {
+  const username = ($<HTMLInputElement>('inp-reg-user').value || '').trim();
+  const nickname = ($<HTMLInputElement>('inp-reg-nick').value || '').trim();
+  const password = ($<HTMLInputElement>('inp-reg-pass').value || '').trim();
   const res = registerLocalAccount(username, password, nickname);
   if (!res.ok) {
     showToast(`❌ ${res.error}`, true);
     return;
   }
+  $<HTMLInputElement>('inp-reg-user').value = '';
+  $<HTMLInputElement>('inp-reg-nick').value = '';
+  $<HTMLInputElement>('inp-reg-pass').value = '';
+  activeAccTab = 'profile';
+  syncAccTabs();
   switchActiveLocalAccount(res.account.id);
 });
-$('btn-acc-login').addEventListener('click', () => {
-  const username = window.prompt('请输入已有本地账号名：');
-  if (!username) return;
-  const password = window.prompt('请输入密码（无密码直接回车）：') || '';
+$('btn-acc-do-login').addEventListener('click', () => {
+  const username = ($<HTMLInputElement>('inp-login-user').value || '').trim();
+  const password = ($<HTMLInputElement>('inp-login-pass').value || '').trim();
   const res = loginLocalAccount(username, password);
   if (!res.ok) {
     showToast(`❌ ${res.error}`, true);
     return;
   }
+  $<HTMLInputElement>('inp-login-pass').value = '';
+  activeAccTab = 'profile';
+  syncAccTabs();
   switchActiveLocalAccount(res.account.id);
+});
+document.querySelectorAll<HTMLButtonElement>('.oauth-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const provider = btn.dataset.oauth || '第三方';
+    showToast(`🔗 ${provider}快捷登录已预留接口，接入云端服务器后即可启用！`);
+  });
 });
 
 // Settings, Rank & Save Export/Import
