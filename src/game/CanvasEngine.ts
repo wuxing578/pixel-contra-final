@@ -322,6 +322,7 @@ export class CanvasEngine {
   private petTimer = 1.8;
   private bossSummonTimer = 8;
   public rerollsLeft = 2;
+  private lastOfferedIds: string[] = [];
   private endlessBonusMult = 1;
   private runBuffDmgMult = 1;
   private frenzyTimer = 0;
@@ -701,14 +702,25 @@ export class CanvasEngine {
 
   public applyUpgrade(upgradeId: string): void {
     if (this.state !== 'levelup') return;
+    const beforeSyn = new Set(this.getActiveSynergies().map((s) => s.name));
     const nextLv = (this.upgrades[upgradeId] || 0) + 1;
     this.upgrades[upgradeId] = nextLv;
+    const newlyUnlockedSyn = this.getActiveSynergies().find((s) => !beforeSyn.has(s.name));
 
     const def = UPGRADE_POOL.find((u) => u.id === upgradeId);
     if (def && nextLv >= def.maxLevel && def.category === 'skill') {
       this.showBanner(`🌟 超武觉醒！${def.icon} ${def.name} MAX！`, 2.6);
+      this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 175, 0.55);
       this.sound.playOverdrive();
       this.screenFlash = 0.35;
+    } else if (newlyUnlockedSyn) {
+      this.showBanner(`✨ 羁绊激活！【${newlyUnlockedSyn.icon} ${newlyUnlockedSyn.name}】全面生效！`, 2.4);
+      this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 155, 0.5);
+      this.sound.playOverdrive();
+    } else if (def && nextLv === 3 && def.category === 'skill') {
+      this.showBanner(`⚡ 中阶质变！${def.icon} ${def.name} Lv.3 威力暴涨！`, 2.2);
+      this.spawnRing(HERO_X, HERO_Y, '#38bdf8', 135, 0.45);
+      this.sound.playLevelUp();
     }
 
     if (upgradeId === 'wall_repair') {
@@ -726,7 +738,7 @@ export class CanvasEngine {
     if (this.state !== 'levelup' || this.rerollsLeft <= 0) return false;
     this.rerollsLeft--;
     this.sound.playPickup(1.2);
-    this.triggerLevelUp();
+    this.triggerLevelUp(true);
     return true;
   }
 
@@ -3019,7 +3031,7 @@ export class CanvasEngine {
     }
   }
 
-  private triggerLevelUp(): void {
+  private triggerLevelUp(isReroll = false): void {
     const slotInfo = this.getActiveSkillSlotInfo();
     const skillSlotsFull = slotInfo.cur >= slotInfo.max;
     const avail = UPGRADE_POOL.filter((u) => {
@@ -3036,14 +3048,18 @@ export class CanvasEngine {
       this.sound.playLevelUp();
       return;
     }
-    const pool = [...avail];
+    const freshAvail = isReroll
+      ? avail.filter((u) => !this.lastOfferedIds.includes(u.id))
+      : avail;
+    const pool = [...(freshAvail.length >= 3 ? freshAvail : avail)];
     const choices: UpgradeDef[] = [];
     for (let i = 0; i < 3 && pool.length > 0; i++) {
       choices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     }
+    this.lastOfferedIds = choices.map((c) => c.id);
 
     // Smart AI Auto-Skill Pick (prioritizes emergency heal, Lv.6 awakening, Lv.3 evolution & active builds!)
-    if (this.save.settings.autoPick && choices.length > 0) {
+    if (!isReroll && this.save.settings.autoPick && choices.length > 0) {
       const rank: Record<string, number> = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
       const scoreCard = (u: UpgradeDef): number => {
         const curLv = this.upgrades[u.id] || 0;
@@ -3089,13 +3105,15 @@ export class CanvasEngine {
     const totalCredits = this.creditsEarned + firstClearBonus;
     const isNewBest = this.score > this.save.bestScore;
 
+    const baseGold = this.goldEarned + Math.round(350 * stage.creditMult * diffReward);
+    const flawlessMult = hpRatio >= 0.999 ? 1.25 : 1;
     this.emitHud();
     this.callbacks.onGameOver({
-      score: this.score,
+      score: this.score + (hpRatio >= 0.999 ? 5000 : 0),
       wave: this.wave,
       kills: this.kills,
       level: this.level,
-      goldEarned: this.goldEarned + Math.round(350 * stage.creditMult * diffReward),
+      goldEarned: Math.round(baseGold * flawlessMult),
       creditsEarned: totalCredits,
       isNewBest,
       victory: true,
@@ -4757,40 +4775,7 @@ export class CanvasEngine {
       };
     });
 
-    const activeSynergies: { icon: string; name: string }[] = [];
-    if ((this.upgrades.skill_thermobaric || 0) > 0 && (this.upgrades.gun_volley || 0) > 0) {
-      activeSynergies.push({ icon: '🔥', name: '火焰子弹' });
-    }
-    if ((this.upgrades.skill_cryo || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
-      activeSynergies.push({ icon: '⚡❄️', name: '超导冰雷' });
-    }
-    if ((this.upgrades.skill_truck || 0) >= 3) {
-      activeSynergies.push({ icon: '🚛', name: '双重装甲车' });
-    }
-    if ((this.upgrades.skill_orbital || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
-      activeSynergies.push({ icon: '🛰️⚡', name: '天基雷暴' });
-    }
-    if ((this.upgrades.skill_mines || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
-      activeSynergies.push({ icon: '💣🔥', name: '烈焰雷区' });
-    }
-    if ((this.upgrades.skill_tornado || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
-      activeSynergies.push({ icon: '🌪️🔥', name: '烈焰风暴' });
-    }
-    if ((this.upgrades.skill_beam || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
-      activeSynergies.push({ icon: '☄️❄️', name: '极寒射线' });
-    }
-    if ((this.upgrades.skill_sawblade || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
-      activeSynergies.push({ icon: '🌀🔥', name: '烈焰电锯' });
-    }
-    if ((this.upgrades.skill_blackhole || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
-      activeSynergies.push({ icon: '🌌⚡', name: '虚空雷暴' });
-    }
-    if ((this.upgrades.skill_meteor || 0) > 0 && (this.upgrades.skill_blackhole || 0) > 0) {
-      activeSynergies.push({ icon: '☄️🌌', name: '灭世陨星' });
-    }
-    if ((this.upgrades.skill_chainblade || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
-      activeSynergies.push({ icon: '⚡❄️', name: '极光瞬刃' });
-    }
+    const activeSynergies = this.getActiveSynergies();
 
     this.callbacks.onHudUpdate({
       state: this.state,
@@ -4825,6 +4810,44 @@ export class CanvasEngine {
       activeSynergies,
       bannerText: this.bannerText
     });
+  }
+
+  private getActiveSynergies(): { icon: string; name: string }[] {
+    const activeSynergies: { icon: string; name: string }[] = [];
+    if ((this.upgrades.skill_thermobaric || 0) > 0 && (this.upgrades.gun_volley || 0) > 0) {
+      activeSynergies.push({ icon: '🔥', name: '火焰子弹' });
+    }
+    if ((this.upgrades.skill_cryo || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
+      activeSynergies.push({ icon: '⚡❄️', name: '超导冰雷' });
+    }
+    if ((this.upgrades.skill_truck || 0) >= 3) {
+      activeSynergies.push({ icon: '🚛', name: '双重装甲车' });
+    }
+    if ((this.upgrades.skill_orbital || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
+      activeSynergies.push({ icon: '🛰️⚡', name: '天基雷暴' });
+    }
+    if ((this.upgrades.skill_mines || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
+      activeSynergies.push({ icon: '💣🔥', name: '烈焰雷区' });
+    }
+    if ((this.upgrades.skill_tornado || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
+      activeSynergies.push({ icon: '🌪️🔥', name: '烈焰风暴' });
+    }
+    if ((this.upgrades.skill_beam || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
+      activeSynergies.push({ icon: '☄️❄️', name: '极寒射线' });
+    }
+    if ((this.upgrades.skill_sawblade || 0) > 0 && (this.upgrades.skill_thermobaric || 0) > 0) {
+      activeSynergies.push({ icon: '🌀🔥', name: '烈焰电锯' });
+    }
+    if ((this.upgrades.skill_blackhole || 0) > 0 && (this.upgrades.skill_lightning || 0) > 0) {
+      activeSynergies.push({ icon: '🌌⚡', name: '虚空雷暴' });
+    }
+    if ((this.upgrades.skill_meteor || 0) > 0 && (this.upgrades.skill_blackhole || 0) > 0) {
+      activeSynergies.push({ icon: '☄️🌌', name: '灭世陨星' });
+    }
+    if ((this.upgrades.skill_chainblade || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
+      activeSynergies.push({ icon: '⚡❄️', name: '极光瞬刃' });
+    }
+    return activeSynergies;
   }
 
   public destroy(): void {
