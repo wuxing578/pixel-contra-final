@@ -2469,6 +2469,20 @@ body {
   color: #fecdd3;
 }
 
+/* Crisp mobile tactile press feedback on all interactive buttons */
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-ghost:active:not(:disabled),
+.btn-mini:active:not(:disabled),
+.btn-tool:active:not(:disabled),
+.mode-pill:active,
+.gf-pill:active,
+.nav-btn:active,
+.chip-btn:active {
+  transform: scale(0.96);
+  transition: transform 0.08s ease;
+}
+
 .gem-filter-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -118,11 +118,47 @@ function showToast(msg: string, warn = false): void {
   el.textContent = msg;
   el.classList.toggle('warn', warn);
   el.classList.remove('hidden');
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = '';
   if (toastTimer !== null) clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     el.classList.add('hidden');
     toastTimer = null;
   }, 2200);
+}
+
+let inputModalCallback: ((val: string) => void) | null = null;
+function openInputModal(opts: {
+  tag?: string;
+  title: string;
+  desc?: string;
+  placeholder?: string;
+  initialValue?: string;
+  confirmText?: string;
+  readOnly?: boolean;
+  onConfirm?: (val: string) => void;
+}): void {
+  const modal = $('input-modal');
+  const field = $<HTMLInputElement>('input-modal-field');
+  $('input-modal-tag').textContent = opts.tag || '指挥官终端';
+  $('input-modal-title').textContent = opts.title;
+  $('input-modal-desc').textContent = opts.desc || '';
+  field.placeholder = opts.placeholder || '';
+  field.value = opts.initialValue || '';
+  field.readOnly = !!opts.readOnly;
+  $('btn-input-confirm').textContent = opts.confirmText || '确认';
+  inputModalCallback = opts.onConfirm || null;
+  modal.classList.remove('hidden');
+  window.setTimeout(() => {
+    field.focus();
+    if (opts.readOnly || opts.initialValue) field.select();
+  }, 30);
+}
+
+function closeInputModal(): void {
+  $('input-modal').classList.add('hidden');
+  inputModalCallback = null;
 }
 
 const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v: number) => string }> = {
@@ -253,6 +289,8 @@ function switchTab(tab: 'hero' | 'battle' | 'gems' | 'base' | 'rewards'): void {
     $(`view-${t}`).classList.toggle('hidden', t !== tab);
     $(`nav-${t}`).classList.toggle('active', t === tab);
   });
+  const scrollArea = document.querySelector('.app-content');
+  if (scrollArea) scrollArea.scrollTop = 0;
   if (tab === 'hero') renderWardrobe();
   else if (tab === 'gems') renderGems();
   else if (tab === 'base') renderShop();
@@ -2990,12 +3028,21 @@ $('btn-open-account').addEventListener('click', () => {
 $('btn-acc-close').addEventListener('click', () => accountModal.classList.add('hidden'));
 $('btn-acc-rename').addEventListener('click', () => {
   const cur = getActiveAccount();
-  const next = window.prompt('请输入新的指挥官昵称（最多 12 字）：', cur.nickname);
-  if (!next || !next.trim()) return;
-  updateAccountNickname(cur.id, next);
-  renderAccountModal();
-  updateTopBarAndDots();
-  showToast(`✏️ 昵称已修改为【${next.trim().slice(0, 12)}】`);
+  openInputModal({
+    tag: '指挥官通行证',
+    title: '✏️ 修改指挥官昵称',
+    desc: '请输入新的指挥官昵称（最多 12 字）：',
+    placeholder: '如：苍穹先锋',
+    initialValue: cur.nickname,
+    confirmText: '保存昵称',
+    onConfirm: (next) => {
+      if (!next.trim()) return;
+      updateAccountNickname(cur.id, next);
+      renderAccountModal();
+      updateTopBarAndDots();
+      showToast(`✏️ 昵称已修改为【${next.trim().slice(0, 12)}】`);
+    }
+  });
 });
 $('btn-acc-do-register').addEventListener('click', () => {
   const username = ($<HTMLInputElement>('inp-reg-user').value || '').trim();
@@ -3048,26 +3095,34 @@ const REDEEM_CODES: Record<string, { label: string; apply: () => void }> = {
 };
 
 $('btn-redeem-code').addEventListener('click', () => {
-  const input = window.prompt('请输入礼包兑换码（可用：VIP666 / VIP888 / ZOMBIE2026 / BOSS999）：');
-  if (!input) return;
-  const code = input.trim().toUpperCase();
-  const def = REDEEM_CODES[code];
-  if (!def) {
-    showToast('❌ 无效兑换码，请检查拼写', true);
-    return;
-  }
-  if (save.redeemedCodes.includes(code)) {
-    showToast('该兑换码已领取过啦！', true);
-    return;
-  }
-  save.redeemedCodes.push(code);
-  def.apply();
-  persistSave(save);
-  engine.updateSaveRef(save);
-  sound.unlock();
-  sound.playOverdrive();
-  refreshAllLobbyViews();
-  showToast(`🎁 兑换成功：${def.label}`);
+  openInputModal({
+    tag: '福利兑换中心',
+    title: '🎁 输入礼包兑换码',
+    desc: '可用兑换码：VIP666 / VIP888 / ZOMBIE2026 / BOSS999',
+    placeholder: '请输入兑换码（不区分大小写）',
+    confirmText: '立即兑换',
+    onConfirm: (input) => {
+      const code = input.trim().toUpperCase();
+      if (!code) return;
+      const def = REDEEM_CODES[code];
+      if (!def) {
+        showToast('❌ 无效兑换码，请检查拼写', true);
+        return;
+      }
+      if (save.redeemedCodes.includes(code)) {
+        showToast('该兑换码已领取过啦！', true);
+        return;
+      }
+      save.redeemedCodes.push(code);
+      def.apply();
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      refreshAllLobbyViews();
+      showToast(`🎁 兑换成功：${def.label}`);
+    }
+  });
 });
 
 $('btn-rank').addEventListener('click', () => {
@@ -3140,28 +3195,67 @@ $('btn-fullscreen').addEventListener('click', () => {
 $('btn-export-save').addEventListener('click', () => {
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(save))));
   void navigator.clipboard?.writeText(encoded);
-  window.prompt('存档码已复制（也可手动全选复制备份）：', encoded);
+  openInputModal({
+    tag: '云端迁移备份',
+    title: '💾 导出本地存档码',
+    desc: '已自动复制到剪贴板，也可手动全选复制保存以便更换设备导入：',
+    initialValue: encoded,
+    confirmText: '复制并关闭',
+    readOnly: true,
+    onConfirm: (val) => {
+      void navigator.clipboard?.writeText(val);
+      showToast('💾 存档码已复制到剪贴板！');
+    }
+  });
 });
 $('btn-import-save').addEventListener('click', () => {
-  const raw = window.prompt('请粘贴之前导出的存档码：');
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
-    if (typeof parsed.credits === 'number' && parsed.meta) {
-      const normalized = sanitizeSave(parsed);
-      Object.assign(save, normalized);
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.setBgmEnabled(save.settings.bgm);
-      sound.setSfxEnabled(save.settings.sfx);
-      refreshAllLobbyViews();
-      showToast('✅ 存档导入成功！');
-    } else {
-      showToast('存档格式无效，请检查存档码', true);
+  openInputModal({
+    tag: '云端迁移恢复',
+    title: '📂 导入本地存档码',
+    desc: '请粘贴之前导出的存档码（将覆盖当前账号存档）：',
+    placeholder: '粘贴存档码...',
+    confirmText: '确认导入',
+    onConfirm: (raw) => {
+      if (!raw.trim()) return;
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+        if (typeof parsed.credits === 'number' && parsed.meta) {
+          const normalized = sanitizeSave(parsed);
+          Object.assign(save, normalized);
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.setBgmEnabled(save.settings.bgm);
+          sound.setSfxEnabled(save.settings.sfx);
+          refreshAllLobbyViews();
+          showToast('✅ 存档导入成功！');
+        } else {
+          showToast('存档格式无效，请检查存档码', true);
+        }
+      } catch {
+        showToast('存档码解析失败，请确认粘贴完整', true);
+      }
     }
-  } catch {
-    showToast('存档码解析失败，请确认粘贴完整', true);
-  }
+  });
+});
+
+// Input Modal controls & click-backdrop-to-close for all non-blocking lobby modals
+$('btn-input-cancel').addEventListener('click', closeInputModal);
+$('btn-input-confirm').addEventListener('click', () => {
+  const val = $<HTMLInputElement>('input-modal-field').value;
+  const cb = inputModalCallback;
+  closeInputModal();
+  if (cb) cb(val);
+});
+$('input-modal-field').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('btn-input-confirm').click();
+});
+[settingsModal, accountModal, smeltModal, rankModal, gachaModal, $('input-modal')].forEach((m) => {
+  m.addEventListener('click', (e) => {
+    if (e.target === m) {
+      if (m.id === 'input-modal') closeInputModal();
+      else m.classList.add('hidden');
+    }
+  });
 });
 
 // In-Game HUD & Modal buttons
@@ -3250,7 +3344,8 @@ $('btn-go-menu').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
+    if (!$('input-modal').classList.contains('hidden')) closeInputModal();
+    else if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
     else if (!accountModal.classList.contains('hidden')) accountModal.classList.add('hidden');
     else if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
     else if (!rankModal.classList.contains('hidden')) rankModal.classList.add('hidden');

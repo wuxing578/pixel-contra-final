@@ -645,6 +645,20 @@
           </div>
         </div>
       </div>
+
+      <!-- COMMERCIAL IN-APP INPUT MODAL (Replaces all ugly browser native window.prompt dialogs!) -->
+      <div id="input-modal" class="overlay stage-overlay hidden" style="z-index:60;">
+        <div class="modal-card compact" style="text-align:left;padding:16px 14px;">
+          <div id="input-modal-tag" class="modal-tag">指挥官终端</div>
+          <h2 id="input-modal-title" class="modal-title" style="font-size:17px;margin-bottom:6px;">请输入内容</h2>
+          <div id="input-modal-desc" class="muted-xs" style="margin-bottom:10px;line-height:1.45;"></div>
+          <input id="input-modal-field" class="acc-input" type="text" style="margin-bottom:12px;" autocomplete="off" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="btn-input-cancel" class="btn-ghost" style="padding:9px;font-size:13px;">取消</button>
+            <button id="btn-input-confirm" class="btn-primary" style="padding:9px;font-size:13px;">确认</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>
