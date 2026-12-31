@@ -404,8 +404,14 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     sweepDate: typeof parsed.sweepDate === 'string' ? parsed.sweepDate : undefined,
     sweepLeft:
       typeof parsed.sweepLeft === 'number' && Number.isFinite(parsed.sweepLeft)
-        ? Math.max(0, Math.min(5, Math.round(parsed.sweepLeft)))
+        ? Math.max(0, Math.min(10, Math.round(parsed.sweepLeft)))
         : 5,
+    monthlyCardExpiry:
+      typeof parsed.monthlyCardExpiry === 'number' && Number.isFinite(parsed.monthlyCardExpiry)
+        ? parsed.monthlyCardExpiry
+        : undefined,
+    monthlyCardLastClaim:
+      typeof parsed.monthlyCardLastClaim === 'string' ? parsed.monthlyCardLastClaim : undefined,
     defeatedBosses: Array.isArray(parsed.defeatedBosses) ? parsed.defeatedBosses : [],
     bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
     bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,

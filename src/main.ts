@@ -222,9 +222,10 @@ const engine = new CanvasEngine(canvas, sound, save, {
     $('go-gold').textContent = goldEarned.toLocaleString();
     $('go-credits').textContent = summary.creditsEarned.toLocaleString();
     const todayStr = new Date().toISOString().slice(0, 10);
+    const dblCap = getDailyDoubleCap();
     if (save.doubleClaimDate !== todayStr) {
       save.doubleClaimDate = todayStr;
-      save.doubleClaimLeft = 3;
+      save.doubleClaimLeft = dblCap;
       persistSave(save);
     }
     lastRunReward = { gold: goldEarned, credits: summary.creditsEarned, doubled: false };
@@ -233,7 +234,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
     dblBtn.disabled = !canDouble;
     dblBtn.textContent =
       save.doubleClaimLeft > 0
-        ? `⚡ 免费双倍战利品 (今日剩余 ${save.doubleClaimLeft}/3)`
+        ? `⚡ 免费双倍战利品 (今日剩余 ${save.doubleClaimLeft}/${dblCap})`
         : '✅ 今日双倍领取次数已用完';
     dblBtn.style.opacity = canDouble ? '1' : '0.5';
     const topSkill = engine.getDamageStats()[0];
@@ -645,16 +646,17 @@ function renderBattleView(): void {
 
   // 3-Star Stage Quick Sweep button
   const todayStr = new Date().toISOString().slice(0, 10);
+  const sweepCap = getDailySweepCap();
   if (save.sweepDate !== todayStr) {
     save.sweepDate = todayStr;
-    save.sweepLeft = 5;
+    save.sweepLeft = sweepCap;
   }
   const curStageStars = save.clearedStages[getStageClearKey(save.selectedStage, diff)] || 0;
   const sweepBtn = $<HTMLButtonElement>('btn-sweep-stage');
   if (save.selectedMode === 'campaign' && curStageStars >= 3) {
     sweepBtn.classList.remove('hidden');
     sweepBtn.disabled = save.sweepLeft <= 0;
-    sweepBtn.textContent = save.sweepLeft > 0 ? `⚡扫荡(${save.sweepLeft}/5)` : '今日已扫完';
+    sweepBtn.textContent = save.sweepLeft > 0 ? `⚡扫荡(${save.sweepLeft}/${sweepCap})` : '今日已扫完';
   } else {
     sweepBtn.classList.add('hidden');
   }
@@ -1171,9 +1173,109 @@ const COMMANDER_PACKS = [
   }
 ];
 
+function isMonthlyCardActive(): boolean {
+  return !!(save.monthlyCardExpiry && save.monthlyCardExpiry > Date.now());
+}
+
+function getMonthlyCardDaysLeft(): number {
+  return isMonthlyCardActive() ? Math.max(1, Math.ceil((save.monthlyCardExpiry! - Date.now()) / 86400000)) : 0;
+}
+
+function canUseSpeedBoost(): boolean {
+  return isMonthlyCardActive() || getTotalStars() >= 5;
+}
+
+function canUseAutoPick(): boolean {
+  return isMonthlyCardActive() || (save.commanderLevel || 1) >= 15;
+}
+
+function getDailySweepCap(): number {
+  return isMonthlyCardActive() ? 10 : 5;
+}
+
+function getDailyDoubleCap(): number {
+  return isMonthlyCardActive() ? 5 : 3;
+}
+
 function renderPacks(): void {
   const list = $('packs-grid');
   list.innerHTML = '';
+
+  // Commercial Commander Monthly Card Privilege Banner
+  const active = isMonthlyCardActive();
+  const daysLeft = getMonthlyCardDaysLeft();
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const claimedToday = save.monthlyCardLastClaim === todayStr;
+  const card = document.createElement('div');
+  card.className = 'section-card';
+  card.style.cssText =
+    'border-color:#ffd43b;background:linear-gradient(180deg,#2a2146,#181933);display:flex;flex-direction:column;gap:8px;';
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div>
+        <div style="font-size:14px;font-weight:900;color:#fef08a;">👑 指挥官至尊月卡 <span style="font-size:10px;background:#f59e0b;color:#141824;padding:1px 6px;border-radius:999px;margin-left:4px;">${active ? `生效中 · 剩${daysLeft}天` : '首推特权'}</span></div>
+        <div class="muted-xs" style="color:#fde68a;margin-top:2px;">商业标配效率特权 · 爽感免费，效率打包</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:11px;color:#e2e8f0;">
+      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">⚡ <strong>2x 极速战斗</strong>（立解锁）</div>
+      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">🤖 <strong>AI 自动选卡</strong>（挂机推图）</div>
+      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">💎 <strong>每日 100钻 + 2000金</strong></div>
+      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">⚡ <strong>扫荡10次 · 双倍5次</strong></div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      ${
+        active
+          ? `<button id="btn-mc-claim" class="btn-mini ${claimedToday ? 'ghost-tool' : 'gold-btn'}" style="flex:1;padding:7px;font-size:12px;" ${claimedToday ? 'disabled' : ''}>${claimedToday ? '✅ 今日俸禄已领' : '🎁 领取今日俸禄 (+100💎 +2000💰)'}</button>
+             <button id="btn-mc-toggle-test" class="btn-mini ghost-tool" style="padding:7px 9px;font-size:10px;" title="开发测试开关：随时切换免费/月卡视角">切回免费视角</button>`
+          : `<button id="btn-mc-activate" class="btn-mini gold-btn" style="flex:1;padding:8px;font-size:12px;">👑 激活月卡特权（测试期免费体验 30 天）</button>`
+      }
+    </div>
+  `;
+  list.appendChild(card);
+
+  const actBtn = card.querySelector('#btn-mc-activate');
+  if (actBtn) {
+    actBtn.addEventListener('click', () => {
+      save.monthlyCardExpiry = Date.now() + 30 * 86400000;
+      save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
+      save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      refreshAllLobbyViews();
+      showToast('👑 指挥官至尊月卡已激活！2x加速、自动选卡、扫荡翻倍全部解锁！');
+    });
+  }
+  const claimBtn = card.querySelector('#btn-mc-claim');
+  if (claimBtn && !claimedToday) {
+    claimBtn.addEventListener('click', () => {
+      save.monthlyCardLastClaim = todayStr;
+      save.credits += 100;
+      save.gold += 2000;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      refreshAllLobbyViews();
+      showToast('🎁 领取今日月卡俸禄：💎+100 · 💰+2,000！');
+    });
+  }
+  const testOffBtn = card.querySelector('#btn-mc-toggle-test');
+  if (testOffBtn) {
+    testOffBtn.addEventListener('click', () => {
+      save.monthlyCardExpiry = 0;
+      save.sweepLeft = Math.min(5, save.sweepLeft || 0);
+      save.doubleClaimLeft = Math.min(3, save.doubleClaimLeft || 0);
+      if (!canUseAutoPick()) save.settings.autoPick = false;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      refreshAllLobbyViews();
+      showToast('🔧 已切回【免费玩家视角】，可体验无月卡时的权限与引导');
+    });
+  }
+
   const stars = getTotalStars();
   for (const pk of COMMANDER_PACKS) {
     const claimed = save.claimedPacks.includes(pk.id);
@@ -2978,6 +3080,10 @@ $('toggle-autoair').addEventListener('click', () => {
   updateTopBarAndDots();
 });
 $('toggle-autopick').addEventListener('click', () => {
+  if (!save.settings.autoPick && !canUseAutoPick()) {
+    showToast('👑 开通「指挥官月卡」立享 AI 自动选卡（或指挥官 Lv.15 免费解锁）', true);
+    return;
+  }
   save.settings.autoPick = !save.settings.autoPick;
   persistSave(save);
   engine.updateSaveRef(save);
@@ -2990,6 +3096,10 @@ $('pause-toggle-autoair').addEventListener('click', () => {
   updateTopBarAndDots();
 });
 $('pause-toggle-autopick').addEventListener('click', () => {
+  if (!save.settings.autoPick && !canUseAutoPick()) {
+    showToast('👑 开通「指挥官月卡」立享 AI 自动选卡（或指挥官 Lv.15 免费解锁）', true);
+    return;
+  }
   save.settings.autoPick = !save.settings.autoPick;
   persistSave(save);
   engine.updateSaveRef(save);
@@ -3049,6 +3159,10 @@ $('btn-pause').addEventListener('click', (e) => {
 });
 $('btn-speed').addEventListener('click', (e) => {
   e.stopPropagation();
+  if (!canUseSpeedBoost()) {
+    showToast('👑 开通「指挥官月卡」立享 2x 极速战斗（或累计 5★ 免费解锁）', true);
+    return;
+  }
   engine.toggleSpeed();
 });
 $('btn-airstrike').addEventListener('click', (e) => {
@@ -3096,7 +3210,7 @@ $('btn-double-loot').addEventListener('click', () => {
   $('go-credits').textContent = (lastRunReward.credits * 2).toLocaleString();
   const dblBtn = $<HTMLButtonElement>('btn-double-loot');
   dblBtn.disabled = true;
-  dblBtn.textContent = `✅ 已领取双倍！(剩余 ${save.doubleClaimLeft}/3)`;
+  dblBtn.textContent = `✅ 已领取双倍！(剩余 ${save.doubleClaimLeft}/${getDailyDoubleCap()})`;
   dblBtn.style.opacity = '0.55';
   refreshAllLobbyViews();
   showToast(`⚡ 双倍成功！额外获得 💰+${lastRunReward.gold.toLocaleString()} · 💎+${lastRunReward.credits}`);

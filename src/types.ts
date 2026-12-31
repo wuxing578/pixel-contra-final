@@ -315,6 +315,8 @@ export interface SaveData {
   droneLevels: Record<string, number>;
   sweepDate?: string;
   sweepLeft: number;
+  monthlyCardExpiry?: number;
+  monthlyCardLastClaim?: string;
   defeatedBosses: string[];
   bestScore: number;
   bestWave: number;
