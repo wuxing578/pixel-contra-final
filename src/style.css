@@ -404,7 +404,8 @@ body {
 }
 
 .hud-vitals {
-  width: 148px;
+  width: fit-content;
+  min-width: 104px;
   padding: 0;
 }
 
@@ -567,9 +568,9 @@ body {
 }
 
 .hud-stats {
-  padding: 10px 14px;
+  padding: 0;
   text-align: right;
-  min-width: 190px;
+  min-width: 0;
 }
 
 .stat-row {
@@ -1591,10 +1592,10 @@ body {
     grid-template-columns: 1fr;
   }
   .hud-vitals {
-    width: 140px;
+    width: fit-content;
   }
   .hud-stats {
-    min-width: 140px;
+    min-width: 0;
   }
   .ability-bar {
     display: none;
