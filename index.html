@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>银翼防线 // SILVER WING</title>
+    <title>银翼防线</title>
     <link rel="icon" type="image/png" href="./assets/logo.png" />
     <link rel="apple-touch-icon" href="./assets/logo.png" />
     <link rel="manifest" href="./manifest.json" />
@@ -48,7 +48,7 @@
 
         <div id="boss-bar" class="hud-panel boss-bar hidden">
           <div class="boss-header">
-            <span id="boss-name">TYRANT // 暴君尸王</span>
+            <span id="boss-name">暴君尸王</span>
             <span id="boss-phase" class="boss-phase">尸王来袭</span>
           </div>
           <div class="bar-track boss-track">
@@ -258,7 +258,7 @@
             <div id="panel-market" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
               <div class="section-card base-banner">
                 <div>
-                  <div class="brand-kicker" style="color:#fb7185;">BLACK MARKET // 每日 0 点自动刷新</div>
+                  <div class="brand-kicker" style="color:#fb7185;">每日 0 点自动刷新 · 限时特惠</div>
                   <strong style="font-size:14px;">🛒 战地黑市特惠补给</strong>
                 </div>
                 <button id="btn-refresh-market" class="btn-mini sky-tool">🔄 刷新 💎50</button>
@@ -269,7 +269,7 @@
             <div id="panel-packs" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
               <div class="section-card base-banner">
                 <div>
-                  <div class="brand-kicker" style="color:#ffd43b;">COMMANDER SUPPLY // 商业特惠与成长基金</div>
+                  <div class="brand-kicker" style="color:#ffd43b;">商业特惠补给与成长基金</div>
                   <strong style="font-size:14px;">🎁 指挥官军备礼包</strong>
                 </div>
                 <span class="muted-xs" style="color:#7dd3fc;">充值接口已预留</span>
@@ -308,7 +308,7 @@
             <div id="panel-mastery" class="hidden">
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
-                  <div class="brand-kicker">SKILL MASTERY // 每级永久 +10% 技能伤害</div>
+                  <div class="brand-kicker">每级永久提升 +10% 核心技能伤害</div>
                   <strong style="font-size:14px;">12 大核心技能专精</strong>
                 </div>
                 <button id="btn-mastery-best" class="btn-mini gold-btn">⚡ 一键平衡专精</button>
@@ -319,7 +319,7 @@
             <div id="panel-talents" class="hidden">
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
-                  <div class="brand-kicker">TALENT TREE // 闯关拿星得天赋点 (1★ = 1点)</div>
+                  <div class="brand-kicker">闯关集星获天赋点（1★ = 1点）</div>
                   <strong style="font-size:14px;">剩余天赋点：<span id="talent-pts-left" class="gold">0</span></strong>
                 </div>
                 <button id="btn-reset-talents" class="btn-mini ghost-tool">🔄 免费洗点</button>
@@ -330,7 +330,7 @@
             <div id="panel-tech" class="hidden">
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
-                  <div class="brand-kicker">BASE RESEARCH // 消耗 💰 金币</div>
+                  <div class="brand-kicker">消耗 💰 金币永久强化防线</div>
                   <strong style="font-size:14px;">基地防线永久科技</strong>
                 </div>
                 <button id="btn-buy-all-meta" class="btn-mini gold-btn">⚡ 一键最划算升级</button>
@@ -419,7 +419,7 @@
       <!-- SMELTING FURNACE MODAL (Batch Sell + Targeted Mythic Forging) -->
       <div id="smelt-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact" style="text-align:left;">
-          <div class="modal-tag">FURNACE // 核心宝石熔炼炉</div>
+          <div class="modal-tag">核心宝石熔炼炉</div>
           <h2 class="modal-title" style="margin-bottom:10px;">🔥 熔炼回收 & 定向神话</h2>
 
           <div class="section-card" style="margin-bottom:10px;">
@@ -460,7 +460,7 @@
       <!-- GACHA PULL RESULT CELEBRATION MODAL -->
       <div id="gacha-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact">
-          <div class="modal-tag">SUPPLY DROP // 核心宝石开箱</div>
+          <div class="modal-tag">核心宝石补给开箱</div>
           <h2 id="gacha-modal-title" class="modal-title">✨ 补给箱开启！</h2>
           <div id="gacha-result-grid" class="gem-grid-4" style="margin-bottom:14px;"></div>
           <button id="btn-gacha-close" class="btn-primary" style="padding:11px;">收入背包</button>
@@ -470,7 +470,7 @@
       <!-- SETTINGS & ARCHIVES MODAL -->
       <div id="settings-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact">
-          <div class="modal-tag">SYSTEM // 系统设置与档案</div>
+          <div class="modal-tag">系统设置与存档</div>
           <h2 class="modal-title">指挥官设置</h2>
           <div class="menu-toggles" style="margin:0 0 14px;">
             <button id="toggle-bgm" class="chip-btn active">🎵 BGM: 开</button>
@@ -495,7 +495,7 @@
       <!-- COMMERCIAL COMMANDER ACCOUNT CENTER MODAL (Login / Register / Profile + WeChat/Douyin/QQ/Phone OAuth Slots) -->
       <div id="account-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact" style="text-align:left;padding:14px;">
-          <div class="modal-tag">ACCOUNT CENTER // 指挥官通行证</div>
+          <div class="modal-tag">指挥官通行证</div>
           <h2 class="modal-title" style="margin-bottom:8px;font-size:18px;">👤 指挥官账号中心</h2>
 
           <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
@@ -554,7 +554,7 @@
       <div id="levelup-modal" class="overlay stage-overlay hidden">
         <div class="modal-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <div class="modal-tag" style="margin:0;">SKILL UPGRADE // 技能强化</div>
+            <div class="modal-tag" style="margin:0;">战中技能强化</div>
             <span id="levelup-slot-badge" class="gold" style="font-size:11px;font-weight:900;background:#121b35;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,212,59,0.4);">大招槽 1/4</span>
           </div>
           <h2 class="modal-title" style="margin-bottom:10px;">选择一项技能强化 <span class="key-hint">(按 1/2/3)</span></h2>
@@ -568,7 +568,7 @@
       <!-- LEADERBOARD MODAL -->
       <div id="rank-modal" class="overlay stage-overlay hidden">
         <div class="modal-card">
-          <div class="modal-tag">ARCHIVES</div>
+          <div class="modal-tag">防线荣耀榜</div>
           <h2 class="modal-title">银翼防线榜 TOP 10</h2>
           <div id="rank-list" class="rank-list"></div>
           <div class="modal-footer">
@@ -580,7 +580,7 @@
       <!-- PAUSE MODAL -->
       <div id="pause-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact">
-          <div class="modal-tag">PAUSED</div>
+          <div class="modal-tag">战斗暂停</div>
           <h2 class="modal-title">防线已暂停</h2>
           <div class="menu-toggles pause-toggles-4" style="margin:0 0 10px;">
             <button id="pause-toggle-autoair" class="chip-btn">✈️ 自动轰炸</button>
@@ -605,7 +605,7 @@
       <!-- EMERGENCY REVIVE MODAL (1x/run IAA Ad-Ready Hook!) -->
       <div id="revive-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact">
-          <div class="modal-tag danger">WALL CRITICAL // 防线濒危</div>
+          <div class="modal-tag danger">防线濒危警报</div>
           <h2 class="modal-title" style="margin-bottom:6px;">⚡ 紧急防线抢修复活？</h2>
           <div class="passive-hint" style="margin:0 0 12px;text-align:center;line-height:1.5;">
             立即恢复 <strong class="gold">60% 防线血量</strong> + <strong>4 秒无敌护盾</strong> + 全屏震退清弹！（每局限 1 次）

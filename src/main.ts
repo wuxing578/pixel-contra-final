@@ -189,7 +189,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
       const dmg = summary.bossRushDamage;
       const grade =
         dmg >= 500000 ? 'SSS' : dmg >= 250000 ? 'SS' : dmg >= 120000 ? 'S' : dmg >= 60000 ? 'A' : dmg >= 25000 ? 'B' : 'C';
-      tag.textContent = `BOSS RUSH // 60秒尸王讨伐评级：${grade}`;
+      tag.textContent = `60秒尸王讨伐评级：${grade}`;
       tag.classList.remove('danger');
       title.textContent = `👹 总伤害 ${dmg.toLocaleString()} (${grade})`;
       starsEl.textContent = '★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars);
@@ -197,7 +197,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
       starsEl.classList.remove('hidden');
       fcEl.classList.add('hidden');
     } else if (summary.victory) {
-      tag.textContent = 'MISSION COMPLETE // 防线守卫成功';
+      tag.textContent = '防线守卫成功';
       tag.classList.remove('danger');
       title.textContent = '🏆 关卡胜利！';
       starsEl.textContent = '★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars);
@@ -210,7 +210,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
         fcEl.classList.add('hidden');
       }
     } else {
-      tag.textContent = 'WALL BREACHED // 防线失守';
+      tag.textContent = '防线失守';
       tag.classList.add('danger');
       title.textContent = '战斗结算';
       starsEl.classList.add('hidden');
@@ -1837,7 +1837,13 @@ $('btn-forge-best').addEventListener('click', () => {
     renderShop();
     updateTopBarAndDots();
   } else {
-    showToast(`当前装备均已达指挥官等级上限 Lv.${cmdCap}，或金币不足`, true);
+    const allCapped = GEAR_SLOTS.every((g) => (save.gear[g.id] || 1) >= cmdCap);
+    showToast(
+      allCapped
+        ? `装备已全部达到指挥官等级上限 Lv.${cmdCap}，升级指挥官后可继续锻造`
+        : '金币不足，无法继续锻造',
+      true
+    );
   }
 });
 
