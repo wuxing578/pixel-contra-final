@@ -306,13 +306,8 @@ function renderHud(hud: HudSnapshot): void {
   $('hud-kills').textContent = fmtCompact(hud.kills);
   $('hud-credits').textContent = fmtCompact(hud.creditsEarned);
 
-  const comboEl = $('hud-combo');
-  if (hud.combo >= 3) {
-    comboEl.classList.remove('hidden');
-    comboEl.textContent = `x${hud.combo}`;
-  } else {
-    comboEl.classList.add('hidden');
-  }
+  // Keep top-right clean (only 1x & Pause buttons); 100-combo FEVER still triggers in background!
+  $('hud-combo').classList.add('hidden');
 
   $('btn-speed').textContent = `${hud.speedMultiplier}x`;
   $('btn-speed').classList.toggle('active-speed', hud.speedMultiplier > 1);
