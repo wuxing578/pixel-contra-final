@@ -1,4 +1,5 @@
 import type {
+  BattlePassTier,
   BountyDef,
   DailyModifier,
   GemItem,
@@ -136,6 +137,20 @@ export const STAGES: StageDef[] = [
 
 export const GEM_DRAW_COST = 50;
 export const GEM_DRAW10_COST = 450;
+export const GACHA_PITY_MAX = 30;
+
+export const BATTLE_PASS_TIERS: BattlePassTier[] = [
+  { tier: 1, xpRequired: 100, label: '🪙 600 金币', gold: 600 },
+  { tier: 2, xpRequired: 250, label: '💎 80 钻石', diamonds: 80 },
+  { tier: 3, xpRequired: 450, label: '🪙 1,200 金币', gold: 1200 },
+  { tier: 4, xpRequired: 700, label: '💎 随机史诗宝石', gemRarity: 'epic' },
+  { tier: 5, xpRequired: 1000, label: '💎 150 钻石', diamonds: 150 },
+  { tier: 6, xpRequired: 1400, label: '🪙 2,200 金币', gold: 2200 },
+  { tier: 7, xpRequired: 1900, label: '💎 220 钻石', diamonds: 220 },
+  { tier: 8, xpRequired: 2500, label: '🧡 随机传说宝石', gemRarity: 'legendary' },
+  { tier: 9, xpRequired: 3200, label: '🪙 4,000 金币 + 💎 250', gold: 4000, diamonds: 250 },
+  { tier: 10, xpRequired: 4000, label: '❤️ 保底神话红宝石', gemRarity: 'mythic' }
+];
 
 export function createGemByRarity(rarity: UpgradeRarity): GemItem {
   const multMap: Record<UpgradeRarity, number> = {
@@ -417,7 +432,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
 ];
 
 export function getMetaUpgradeCost(def: MetaUpgradeDef, currentLevel: number): number {
-  return def.baseCost + currentLevel * def.costStep;
+  return (def.baseCost + currentLevel * def.costStep) * 3;
 }
 
 export const BOUNTIES: BountyDef[] = [

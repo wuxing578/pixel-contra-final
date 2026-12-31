@@ -1903,10 +1903,14 @@ export class CanvasEngine {
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
       const dailyCred = this.save.selectedMode === 'daily' ? getTodayDailyModifier().creditMult : 1;
+      const endlessDamp = this.wave > 10 ? 1 / (1 + (this.wave - 10) * 0.22) : 1;
       const stageCred =
-        this.getCurrentStage().creditMult * dailyCred * (this.weatherEvent === 'goldrush' ? 2.5 : 1);
-      const rawGold = z.creditValue * stageCred * (1 + this.save.meta.greed * 0.15);
-      // Fractional probabilistic drop for balanced economy
+        this.getCurrentStage().creditMult *
+        dailyCred *
+        endlessDamp *
+        (this.weatherEvent === 'goldrush' ? 2.2 : 1);
+      const rawGold = z.creditValue * 0.45 * stageCred * (1 + this.save.meta.greed * 0.1);
+      // Fractional probabilistic drop for balanced commercial diamond economy
       const whole = Math.floor(rawGold);
       const frac = rawGold - whole;
       this.creditsEarned += whole + (Math.random() < frac ? 1 : 0);

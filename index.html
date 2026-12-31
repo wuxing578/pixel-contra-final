@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="./assets/hero.png" />
     <link rel="apple-touch-icon" href="./assets/hero.png" />
     <link rel="manifest" href="./manifest.json" />
-    <meta name="theme-color" content="#161b2e" />
+    <meta name="theme-color" content="#10182d" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="stylesheet" href="/src/style.css" />
@@ -37,7 +37,7 @@
             </div>
             <div class="hud-actions">
               <span id="hud-combo" class="combo-pill hidden">x0</span>
-              <button id="btn-speed" class="hud-btn">1x 倍速</button>
+              <button id="btn-speed" class="hud-btn">1x</button>
               <button id="btn-pause" class="hud-btn">暂停</button>
             </div>
           </div>
@@ -76,69 +76,222 @@
         </div>
       </div>
 
-      <!-- MAIN MENU -->
-      <div id="menu-screen" class="overlay stage-overlay">
-        <div class="menu-box">
-          <div id="menu-rank-badge" class="menu-badge">🎖️ 防线新兵 · 战力 100</div>
-          <h1 class="menu-title">向僵尸开炮 <span>EX</span></h1>
-          <p class="menu-sub">温压弹 · 干冰弹 · 装甲车 · 旋风加农 · 核心宝石</p>
-
-          <div class="menu-summary">
-            <div class="sum-item">
-              <span class="sum-label">最高战绩</span>
-              <strong id="menu-best-score">0</strong>
+      <!-- COMMERCIAL MOBILE APP LOBBY SHELL -->
+      <div id="menu-screen" class="app-shell">
+        <!-- FIXED TOP RESOURCE BAR -->
+        <header class="app-topbar">
+          <div class="topbar-rank">
+            <span id="menu-rank-badge" class="rank-pill">🎖️ 防线新兵 · 100</span>
+          </div>
+          <div class="topbar-currencies">
+            <div class="curr-pill gold-pill" title="金币（用于基地永久强化）">
+              <span>🪙</span><strong id="top-gold">0</strong>
             </div>
-            <div class="sum-item">
-              <span class="sum-label">最高波次</span>
-              <strong>第<span id="menu-best-wave">1</span>波</strong>
+            <div class="curr-pill dia-pill" title="钻石（用于抽卡与解锁英雄）">
+              <span>💎</span><strong id="top-diamonds">0</strong>
             </div>
-            <div class="sum-item">
-              <span class="sum-label">基地金币</span>
-              <strong class="gold">💎 <span id="menu-credits">0</span></strong>
+            <button id="btn-open-settings" class="icon-circle-btn" title="设置 / 战绩榜 / 存档">⚙️</button>
+          </div>
+        </header>
+
+        <!-- MIDDLE VIEWPORT (4 TABS, ZERO UGLY SCROLLBARS) -->
+        <main class="app-content">
+          <!-- TAB 1: BATTLE HOME -->
+          <section id="view-battle" class="app-view">
+            <div class="hero-stage-card">
+              <div class="hero-stage-top">
+                <div>
+                  <div class="brand-kicker">BANG BANG SURVIVOR // 商业进阶版</div>
+                  <h1 class="brand-title">向僵尸开炮 <span>EX</span></h1>
+                </div>
+                <div class="mini-record">
+                  <span>最高 <strong id="menu-best-score">0</strong></span>
+                  <span>波次 <strong>第<span id="menu-best-wave">1</span>波</strong></span>
+                </div>
+              </div>
+
+              <div class="hero-showcase-row">
+                <div id="hero-portrait-aura" class="hero-portrait-box">
+                  <img src="./assets/hero.png" alt="Hero" class="hero-portrait-img" />
+                </div>
+                <div class="hero-showcase-info">
+                  <div id="hero-selector" class="hero-pill-row"></div>
+                  <div id="hero-passive-hint" class="passive-hint"></div>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div class="tab-bar" style="margin-bottom:8px;gap:6px;">
-            <button id="mode-campaign" class="tab-btn active" style="font-size:12px;padding:7px 4px;">🎯 闯关</button>
-            <button id="mode-endless" class="tab-btn" style="font-size:12px;padding:7px 4px;">♾️ 无尽</button>
-            <button id="mode-daily" class="tab-btn" style="font-size:12px;padding:7px 4px;">🔥 每日挑战</button>
-          </div>
-          <div id="daily-mod-banner" class="passive-hint hidden" style="margin:0 0 8px;text-align:left;background:rgba(244,63,94,0.16);border-color:#fb7185;color:#fecdd3;"></div>
+            <div class="mode-strip">
+              <button id="mode-campaign" class="mode-pill active">🎯 闯关模式</button>
+              <button id="mode-endless" class="mode-pill">♾️ 无尽模式</button>
+              <button id="mode-daily" class="mode-pill">🔥 每日挑战</button>
+            </div>
+            <div id="daily-mod-banner" class="daily-mod-card hidden"></div>
 
-          <div class="selector-group">
-            <div class="selector-label">选择战术流派</div>
-            <div id="hero-selector" class="selector-row"></div>
-            <div id="hero-passive-hint" class="passive-hint"></div>
-          </div>
+            <div class="section-card">
+              <div class="section-head">
+                <span>选择防守关卡</span>
+                <span id="stage-unlock-hint" class="gold"></span>
+              </div>
+              <div id="stage-selector" class="selector-row stage-5-grid"></div>
+            </div>
 
-          <div class="selector-group">
-            <div class="selector-label">选择防守关卡 <span id="stage-unlock-hint" style="color:var(--gold);font-weight:700;"></span></div>
-            <div id="stage-selector" class="selector-row stage-5-grid"></div>
-          </div>
-
-          <button id="btn-play" class="btn-primary">🔫 开始守卫防线</button>
-
-          <div class="menu-row">
-            <button id="btn-shop" class="btn-secondary">🛠️ 基地 & 💎 宝石</button>
-            <button id="btn-bounty" class="btn-secondary" style="position:relative;">
-              📋 任务悬赏 <span id="bounty-dot" class="bounty-dot hidden"></span>
+            <button id="btn-claim-patrol" class="patrol-bar">
+              <div class="patrol-left">
+                <span class="patrol-icon">🚁</span>
+                <div>
+                  <div class="patrol-title">防线巡逻挂机收益 <span id="patrol-time" class="patrol-sub">0分钟</span></div>
+                  <div id="patrol-preview" class="patrol-loot">🪙 +0 · 💎 +0</div>
+                </div>
+              </div>
+              <span id="patrol-cta" class="patrol-cta">领取</span>
             </button>
-          </div>
 
-          <div class="menu-row" style="margin-top:8px;">
-            <button id="btn-daily" class="btn-secondary" style="background:linear-gradient(180deg,#2ed573,#16a34a);">🎁 每日补给 +200💎</button>
-            <button id="btn-guide" class="btn-ghost" style="padding:8px;">🏺 遗物 & 📖 图鉴</button>
-          </div>
-          <div class="menu-row" style="margin-top:6px;">
-            <button id="btn-rank" class="btn-ghost" style="grid-column:1/-1;padding:7px;font-size:13px;">🏆 防线先锋战绩榜</button>
-          </div>
+            <button id="btn-play" class="btn-primary launch-cta">🔫 开始守卫防线</button>
+          </section>
 
-          <div class="menu-toggles">
+          <!-- TAB 2: CORE GEMS (3-SLOT TRAY + PITY + 4-COL GRID) -->
+          <section id="view-gems" class="app-view hidden">
+            <div class="section-card">
+              <div class="section-head">
+                <span>💎 已镶嵌核心槽 (最多 3 颗)</span>
+                <span class="muted-xs">点击槽位可卸下</span>
+              </div>
+              <div id="equipped-slots" class="equipped-slots-3"></div>
+              <div id="gem-bonus-summary" class="gem-bonus-summary"></div>
+            </div>
+
+            <div class="section-card gacha-card">
+              <div class="gacha-head">
+                <div>
+                  <strong>核心宝石补给箱</strong>
+                  <div id="gacha-pity-text" class="muted-xs">距离保底神话红宝石：0 / 30 抽</div>
+                </div>
+                <div class="gacha-btns">
+                  <button id="btn-draw-gem" class="btn-mini gold-btn">✨ 单抽 💎50</button>
+                  <button id="btn-draw10-gem" class="btn-mini crimson-btn">🔥 十连 💎450</button>
+                </div>
+              </div>
+              <div class="pity-track"><div id="gacha-pity-fill" class="pity-fill"></div></div>
+              <div class="gacha-tools">
+                <button id="btn-merge-gems" class="btn-tool sky-tool">⚡ 一键三合一升阶</button>
+                <button id="btn-salvage-gems" class="btn-tool ghost-tool">♻️ 分解未装普通/稀有</button>
+              </div>
+            </div>
+
+            <div id="gem-inspector" class="gem-inspector hidden"></div>
+
+            <div class="section-head" style="padding:0 2px;">
+              <span>核心宝石背包 (<span id="gem-bag-count">0</span>)</span>
+              <span class="muted-xs">点击宝石查看/镶嵌</span>
+            </div>
+            <div id="gems-grid" class="gem-grid-4"></div>
+          </section>
+
+          <!-- TAB 3: BASE TECH (GOLD UPGRADES IN 2-COL GRID) -->
+          <section id="view-base" class="app-view hidden">
+            <div class="section-card base-banner">
+              <div>
+                <div class="brand-kicker">BASE RESEARCH // 消耗 🪙 金币</div>
+                <strong style="font-size:15px;">基地防线永久科技</strong>
+              </div>
+              <button id="btn-buy-all-meta" class="btn-mini gold-btn">⚡ 一键最划算升级</button>
+            </div>
+            <div id="shop-grid" class="tech-grid-2"></div>
+          </section>
+
+          <!-- TAB 4: REWARDS (BATTLE PASS, BOUNTIES, RELICS & CODEX) -->
+          <section id="view-rewards" class="app-view hidden">
+            <button id="btn-daily" class="daily-supply-banner">
+              <div>
+                <strong>🎁 每日防线补给</strong>
+                <div class="muted-xs">每天免费领取 💎 200 钻石 + 🪙 500 金币</div>
+              </div>
+              <span id="daily-supply-cta" class="patrol-cta">立即领取</span>
+            </button>
+
+            <div class="mode-strip">
+              <button id="subtab-pass" class="mode-pill active">🎖️ 赛季战令</button>
+              <button id="subtab-bounty" class="mode-pill">📋 悬赏成就</button>
+              <button id="subtab-guide" class="mode-pill">🏺 遗物图鉴</button>
+            </div>
+
+            <div id="panel-pass">
+              <div class="section-card">
+                <div class="section-head">
+                  <span>🎖️ S1 防线先锋战令</span>
+                  <span id="pass-xp-label" class="gold">0 / 4,000 XP</span>
+                </div>
+                <div class="pity-track"><div id="pass-xp-fill" class="pity-fill pass-fill"></div></div>
+                <div class="muted-xs" style="margin-top:4px;">每局守波与击杀僵尸自动累积战令经验，满级必领神话红宝石！</div>
+              </div>
+              <div id="pass-list" class="compact-list"></div>
+            </div>
+
+            <div id="panel-bounty" class="hidden">
+              <div id="bounty-list" class="compact-list"></div>
+            </div>
+
+            <div id="panel-guide" class="hidden">
+              <div id="guide-content" class="compact-list"></div>
+            </div>
+          </section>
+        </main>
+
+        <!-- FIXED BOTTOM 4-TAB NAVIGATION BAR -->
+        <nav class="app-tabbar">
+          <button id="nav-battle" class="nav-btn active">
+            <span class="nav-icon">⚔️</span>
+            <span class="nav-label">战斗</span>
+            <span id="dot-battle" class="nav-dot hidden"></span>
+          </button>
+          <button id="nav-gems" class="nav-btn">
+            <span class="nav-icon">💎</span>
+            <span class="nav-label">宝石</span>
+            <span id="dot-gems" class="nav-dot hidden"></span>
+          </button>
+          <button id="nav-base" class="nav-btn">
+            <span class="nav-icon">🛠️</span>
+            <span class="nav-label">基地</span>
+            <span id="dot-base" class="nav-dot hidden"></span>
+          </button>
+          <button id="nav-rewards" class="nav-btn">
+            <span class="nav-icon">🎁</span>
+            <span class="nav-label">福利</span>
+            <span id="dot-rewards" class="nav-dot hidden"></span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- GACHA PULL RESULT CELEBRATION MODAL -->
+      <div id="gacha-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card compact">
+          <div class="modal-tag">SUPPLY DROP // 核心宝石开箱</div>
+          <h2 id="gacha-modal-title" class="modal-title">✨ 补给箱开启！</h2>
+          <div id="gacha-result-grid" class="gem-grid-4" style="margin-bottom:14px;"></div>
+          <button id="btn-gacha-close" class="btn-primary" style="padding:11px;">收入背包</button>
+        </div>
+      </div>
+
+      <!-- SETTINGS & ARCHIVES MODAL -->
+      <div id="settings-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card compact">
+          <div class="modal-tag">SYSTEM // 系统设置与档案</div>
+          <h2 class="modal-title">指挥官设置</h2>
+          <div class="menu-toggles" style="margin:0 0 14px;">
             <button id="toggle-bgm" class="chip-btn active">🎵 BGM: 开</button>
             <button id="toggle-sfx" class="chip-btn active">🔊 音效: 开</button>
             <button id="toggle-autoair" class="chip-btn">✈️ 自动轰炸: 关</button>
             <button id="toggle-autopick" class="chip-btn">🤖 自动选卡: 关</button>
             <button id="btn-fullscreen" class="chip-btn">⛶ 全屏</button>
+          </div>
+          <div class="stack-btns" style="margin-top:0;">
+            <button id="btn-rank" class="btn-secondary">🏆 防线先锋战绩榜 TOP 10</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button id="btn-export-save" class="btn-ghost">💾 导出存档</button>
+              <button id="btn-import-save" class="btn-ghost">📂 导入存档</button>
+            </div>
+            <button id="btn-settings-close" class="btn-primary" style="padding:11px;">关闭设置</button>
           </div>
         </div>
       </div>
@@ -155,96 +308,6 @@
         </div>
       </div>
 
-      <!-- BASE SHOP & CORE GEMS MODAL -->
-      <div id="shop-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card">
-          <div class="modal-head">
-            <div>
-              <div class="modal-tag">BASE // 基地强化与宝石</div>
-              <h2 class="modal-title">改装工坊</h2>
-            </div>
-            <div class="shop-balance">💎 <span id="shop-credits">0</span></div>
-          </div>
-
-          <div class="tab-bar">
-            <button id="tab-upgrades" class="tab-btn active">🛠️ 永久强化</button>
-            <button id="tab-gems" class="tab-btn">💎 核心宝石</button>
-          </div>
-
-          <div id="shop-upgrade-wrap">
-            <button id="btn-buy-all-meta" class="btn-primary" style="padding:9px 14px;font-size:13px;margin-bottom:10px;">
-              ⚡ 一键强化当前最划算项
-            </button>
-            <div id="shop-grid" class="shop-grid single-col"></div>
-          </div>
-
-          <div id="gems-panel" class="hidden">
-            <div class="gem-gacha-bar" style="flex-direction:column;align-items:stretch;gap:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <div>
-                  <strong>核心宝石补给箱</strong>
-                  <div class="shop-item-desc">最多镶嵌 3 颗 · 支持神话红宝石！</div>
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <button id="btn-draw-gem" class="btn-primary" style="width:auto;padding:7px 11px;font-size:12px;">
-                    ✨ 单抽 💎50
-                  </button>
-                  <button id="btn-draw10-gem" class="btn-primary" style="width:auto;padding:7px 11px;font-size:12px;background:linear-gradient(180deg,#ff6b81,#e11d48);color:#fff;">
-                    🔥 十连 💎450
-                  </button>
-                </div>
-              </div>
-              <div style="display:flex;gap:6px;">
-                <button id="btn-merge-gems" class="btn-secondary" style="flex:1;padding:6px 8px;font-size:12px;">
-                  ⚡ 一键三合一升阶
-                </button>
-                <button id="btn-salvage-gems" class="btn-ghost" style="flex:1;padding:6px 8px;font-size:12px;">
-                  ♻️ 分解未装普通/稀有
-                </button>
-              </div>
-            </div>
-            <div id="gems-grid" class="shop-grid single-col"></div>
-          </div>
-
-          <div class="modal-footer" style="justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div style="display:flex;gap:6px;">
-              <button id="btn-export-save" class="btn-ghost" style="padding:7px 10px;font-size:12px;">💾 导出存档</button>
-              <button id="btn-import-save" class="btn-ghost" style="padding:7px 10px;font-size:12px;">📂 导入存档</button>
-            </div>
-            <button id="btn-shop-close" class="btn-secondary">返回主菜单</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- BOUNTIES / ACHIEVEMENTS MODAL -->
-      <div id="bounty-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card">
-          <div class="modal-head">
-            <div>
-              <div class="modal-tag">BOUNTIES // 战地悬赏成就</div>
-              <h2 class="modal-title">任务悬赏领金币</h2>
-            </div>
-            <div class="shop-balance">💎 <span id="bounty-credits">0</span></div>
-          </div>
-          <div id="bounty-list" class="shop-grid single-col"></div>
-          <div class="modal-footer">
-            <button id="btn-bounty-close" class="btn-secondary">返回主菜单</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- FIELD GUIDE MODAL (Synergy Recipes & Zombie Codex) -->
-      <div id="guide-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card">
-          <div class="modal-tag">FIELD GUIDE // 战地百科</div>
-          <h2 class="modal-title">羁绊配方 & 僵尸图鉴</h2>
-          <div id="guide-content" class="shop-grid single-col"></div>
-          <div class="modal-footer">
-            <button id="btn-guide-close" class="btn-secondary">返回主菜单</button>
-          </div>
-        </div>
-      </div>
-
       <!-- LEADERBOARD MODAL -->
       <div id="rank-modal" class="overlay stage-overlay hidden">
         <div class="modal-card">
@@ -252,7 +315,7 @@
           <h2 class="modal-title">防线先锋榜 TOP 10</h2>
           <div id="rank-list" class="rank-list"></div>
           <div class="modal-footer">
-            <button id="btn-rank-close" class="btn-secondary">返回主菜单</button>
+            <button id="btn-rank-close" class="btn-secondary">返回</button>
           </div>
         </div>
       </div>
@@ -287,14 +350,14 @@
           <div class="go-stats">
             <div><span>最终得分</span><strong id="go-score">0</strong></div>
             <div><span>守住波次</span><strong>第 <span id="go-wave">1</span> 波</strong></div>
-            <div><span>击杀僵尸</span><strong id="go-kills">0</strong></div>
-            <div><span>获得金币</span><strong class="gold">+💎 <span id="go-credits">0</span></strong></div>
+            <div><span>获得金币</span><strong class="gold">+🪙 <span id="go-gold">0</span></strong></div>
+            <div><span>获得钻石</span><strong style="color:#38bdf8">+💎 <span id="go-credits">0</span></strong></div>
           </div>
           <div id="go-dps" class="dps-box"></div>
           <div class="stack-btns">
             <button id="btn-retry" class="btn-primary">🔫 再战一局</button>
-            <button id="btn-go-shop" class="btn-secondary">🛠️ 强化基地</button>
-            <button id="btn-go-menu" class="btn-ghost">返回主菜单</button>
+            <button id="btn-go-shop" class="btn-secondary">🛠️ 去基地强化</button>
+            <button id="btn-go-menu" class="btn-ghost">返回大厅</button>
           </div>
         </div>
       </div>

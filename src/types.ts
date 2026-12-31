@@ -121,8 +121,22 @@ export interface BountyDef {
   check: (save: SaveData) => { cur: number; target: number };
 }
 
+export interface BattlePassTier {
+  tier: number;
+  xpRequired: number;
+  label: string;
+  gold?: number;
+  diamonds?: number;
+  gemRarity?: UpgradeRarity;
+}
+
 export interface SaveData {
+  gold: number;
   credits: number;
+  gachaPity: number;
+  lastPatrolTime: number;
+  passXp: number;
+  claimedPassTiers: number[];
   bestScore: number;
   bestWave: number;
   totalKills: number;

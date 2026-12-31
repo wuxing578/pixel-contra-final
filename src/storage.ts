@@ -13,7 +13,12 @@ const DEFAULT_META: Record<MetaUpgradeId, number> = {
 
 export function createDefaultSave(): SaveData {
   return {
-    credits: 100, // Starter credits so player can immediately try Gem Gacha or Shop!
+    gold: 600,
+    credits: 150, // Starter diamonds so player can immediately try Gem Gacha!
+    gachaPity: 0,
+    lastPatrolTime: Date.now() - 10 * 60 * 1000, // 10 min initial patrol loot ready
+    passXp: 0,
+    claimedPassTiers: [],
     bestScore: 0,
     bestWave: 1,
     totalKills: 0,
@@ -52,7 +57,18 @@ export function loadSave(): SaveData {
     const parsed = JSON.parse(raw) as Partial<SaveData>;
     const def = createDefaultSave();
     return {
+      gold:
+        typeof parsed.gold === 'number'
+          ? parsed.gold
+          : 600 + Math.min(25000, Math.round((parsed.credits || 0) * 0.4)),
       credits: typeof parsed.credits === 'number' ? parsed.credits : def.credits,
+      gachaPity: typeof parsed.gachaPity === 'number' ? parsed.gachaPity : 0,
+      lastPatrolTime:
+        typeof parsed.lastPatrolTime === 'number'
+          ? parsed.lastPatrolTime
+          : Date.now() - 15 * 60 * 1000,
+      passXp: typeof parsed.passXp === 'number' ? parsed.passXp : 0,
+      claimedPassTiers: Array.isArray(parsed.claimedPassTiers) ? parsed.claimedPassTiers : [],
       bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
       bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
       totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
@@ -91,10 +107,13 @@ export function recordRunResult(
   wave: number,
   kills: number,
   level: number,
-  creditsEarned: number
+  creditsEarned: number,
+  goldEarned: number
 ): SaveData {
+  data.gold += goldEarned;
   data.credits += creditsEarned;
   data.totalKills += kills;
+  data.passXp += Math.round(wave * 28 + kills * 0.15);
   if (score > data.bestScore) data.bestScore = score;
   if (wave > data.bestWave) data.bestWave = wave;
 

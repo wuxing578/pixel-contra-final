@@ -1,6 +1,8 @@
 import {
+  BATTLE_PASS_TIERS,
   BOUNTIES,
   createGemByRarity,
+  GACHA_PITY_MAX,
   GEM_DRAW10_COST,
   GEM_DRAW_COST,
   getMetaUpgradeCost,
@@ -14,7 +16,7 @@ import {
 import { SoundEngine } from './audio/SoundEngine';
 import { CanvasEngine } from './game/CanvasEngine';
 import { loadSave, persistSave, recordRunResult } from './storage';
-import type { HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
+import type { GemItem, GemStatType, HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -27,25 +29,36 @@ const canvas = $<HTMLCanvasElement>('game-canvas');
 const hudEl = $<HTMLDivElement>('hud');
 const menuScreen = $<HTMLDivElement>('menu-screen');
 const levelupModal = $<HTMLDivElement>('levelup-modal');
-const shopModal = $<HTMLDivElement>('shop-modal');
-const bountyModal = $<HTMLDivElement>('bounty-modal');
-const guideModal = $<HTMLDivElement>('guide-modal');
+const gachaModal = $<HTMLDivElement>('gacha-modal');
+const settingsModal = $<HTMLDivElement>('settings-modal');
 const rankModal = $<HTMLDivElement>('rank-modal');
 const pauseModal = $<HTMLDivElement>('pause-modal');
 const gameoverModal = $<HTMLDivElement>('gameover-modal');
 
 let currentUpgradeChoices: UpgradeDef[] = [];
+let activeTab: 'battle' | 'gems' | 'base' | 'rewards' = 'battle';
+let activeRewardSubtab: 'pass' | 'bounty' | 'guide' = 'pass';
+let selectedGemUid: string | null = null;
+
+const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v: number) => string }> = {
+  gunDmg: { icon: '🔥', short: '全伤', fmt: (v) => `+${v}%` },
+  critRate: { icon: '🎯', short: '暴击', fmt: (v) => `+${v}%` },
+  cooldown: { icon: '⏱️', short: '冷却', fmt: (v) => `-${v}%` },
+  bossDmg: { icon: '👑', short: '首领', fmt: (v) => `+${v}%` },
+  wallKillHeal: { icon: '💚', short: '回血', fmt: (v) => `+${v}` },
+  wallArmor: { icon: '🛡️', short: '减伤', fmt: (v) => `-${v}%` },
+  startPierce: { icon: '🔩', short: '穿透', fmt: (v) => `+${v}` }
+};
 
 const engine = new CanvasEngine(canvas, sound, save, {
   onHudUpdate: (hud) => renderHud(hud),
   onLevelUpChoices: (choices) => showLevelUpModal(choices),
   onGameOver: (summary) => {
+    const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
     if (summary.victory) {
-      const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
       const prevStars = save.clearedStages[stage.id] || 0;
       if (summary.stars > prevStars) save.clearedStages[stage.id] = summary.stars;
 
-      // Auto-unlock heroes whose stage requirement is met!
       const clearedCount = Object.keys(save.clearedStages).length;
       for (const h of HEROES) {
         if (h.unlockStageIndex <= clearedCount && !save.unlockedHeroes.includes(h.id)) {
@@ -54,16 +67,23 @@ const engine = new CanvasEngine(canvas, sound, save, {
       }
     }
 
+    const goldEarned = Math.round(
+      (summary.kills * 2.2 + summary.wave * 55 + (summary.victory ? 300 : 0)) *
+        stage.creditMult *
+        (1 + (save.meta.greed || 0) * 0.15)
+    );
+
     recordRunResult(
       save,
       summary.score,
       summary.wave,
       summary.kills,
       summary.level,
-      summary.creditsEarned
+      summary.creditsEarned,
+      goldEarned
     );
     engine.updateSaveRef(save);
-    updateMenuStats();
+    refreshAllLobbyViews();
 
     const tag = $('go-tag');
     const title = $('go-title');
@@ -93,13 +113,35 @@ const engine = new CanvasEngine(canvas, sound, save, {
 
     $('go-score').textContent = summary.score.toLocaleString();
     $('go-wave').textContent = String(summary.wave);
-    $('go-kills').textContent = String(summary.kills);
-    $('go-credits').textContent = String(summary.creditsEarned);
+    $('go-gold').textContent = goldEarned.toLocaleString();
+    $('go-credits').textContent = summary.creditsEarned.toLocaleString();
     $('go-newbest').classList.toggle('hidden', !summary.isNewBest);
     renderDpsStats('go-dps');
     gameoverModal.classList.remove('hidden');
   }
 });
+
+function switchTab(tab: 'battle' | 'gems' | 'base' | 'rewards'): void {
+  activeTab = tab;
+  (['battle', 'gems', 'base', 'rewards'] as const).forEach((t) => {
+    $(`view-${t}`).classList.toggle('hidden', t !== tab);
+    $(`nav-${t}`).classList.toggle('active', t === tab);
+  });
+  if (tab === 'gems') renderGems();
+  else if (tab === 'base') renderShop();
+  else if (tab === 'rewards') renderRewards();
+  else renderBattleView();
+}
+
+function getPatrolAccumulated(): { mins: number; gold: number; diamonds: number } {
+  const mins = Math.min(24 * 60, Math.max(0, Math.floor((Date.now() - save.lastPatrolTime) / 60000)));
+  const stageFactor = 1 + Object.keys(save.clearedStages).length * 0.35;
+  return {
+    mins,
+    gold: Math.round(mins * 35 * stageFactor),
+    diamonds: Math.floor(mins * 1.4 * stageFactor)
+  };
+}
 
 function renderDpsStats(containerId: string): void {
   const box = $(containerId);
@@ -184,15 +226,11 @@ function renderHud(hud: HudSnapshot): void {
       : `${Math.round(hud.empShieldRatio * 100)}%`;
   $('btn-shield').classList.toggle('ready', hud.empShieldRatio >= 1);
 
-  const synHtml = hud.activeSynergies
-    .map(
-      (s) =>
-        `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon} ${s.name}</div>`
-    )
+  $('synergy-strip').innerHTML = hud.activeSynergies
+    .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon} ${s.name}</div>`)
     .join('');
-  $('synergy-strip').innerHTML = synHtml;
 
-  const skillHtml = hud.activeSkills
+  $('weapon-chips').innerHTML = hud.activeSkills
     .map((w) => {
       const cdBar =
         w.cooldownRatio !== undefined
@@ -201,7 +239,6 @@ function renderHud(hud: HudSnapshot): void {
       return `<div class="weapon-chip icon-chip" title="${w.name} Lv.${w.level}"><em>${w.icon}</em><span>${w.level}</span>${cdBar}</div>`;
     })
     .join('');
-  $('weapon-chips').innerHTML = skillHtml;
 }
 
 function showLevelUpModal(choices: UpgradeDef[]): void {
@@ -243,43 +280,12 @@ function pickUpgrade(index: number): void {
   engine.applyUpgrade(u.id);
 }
 
-function updateMenuStats(): void {
+function updateTopBarAndDots(): void {
+  $('top-gold').textContent = save.gold.toLocaleString();
+  $('top-diamonds').textContent = save.credits.toLocaleString();
   $('menu-best-score').textContent = save.bestScore.toLocaleString();
   $('menu-best-wave').textContent = String(save.bestWave);
-  $('menu-credits').textContent = save.credits.toLocaleString();
 
-  const bgmBtn = $('toggle-bgm');
-  bgmBtn.textContent = `🎵 BGM: ${save.settings.bgm ? '开' : '关'}`;
-  bgmBtn.classList.toggle('active', save.settings.bgm);
-
-  const sfxBtn = $('toggle-sfx');
-  sfxBtn.textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
-  sfxBtn.classList.toggle('active', save.settings.sfx);
-
-  const autoAirBtn = $('toggle-autoair');
-  const autoAirOn = !!save.settings.autoAirstrike;
-  autoAirBtn.textContent = `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
-  autoAirBtn.classList.toggle('active', autoAirOn);
-
-  const autoPickBtn = $('toggle-autopick');
-  const autoPickOn = !!save.settings.autoPick;
-  autoPickBtn.textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
-  autoPickBtn.classList.toggle('active', autoPickOn);
-
-  // Sync in-run pause quick toggles
-  const pAir = $('pause-toggle-autoair');
-  pAir.textContent = `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
-  pAir.classList.toggle('active', autoAirOn);
-
-  const pPick = $('pause-toggle-autopick');
-  pPick.textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
-  pPick.classList.toggle('active', autoPickOn);
-
-  const pSfx = $('pause-toggle-sfx');
-  pSfx.textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
-  pSfx.classList.toggle('active', save.settings.sfx);
-
-  // Compute Commander Combat Power & Rank Title!
   const metaSum = Object.values(save.meta).reduce((a, b) => a + b, 0);
   const gemPower = save.equippedGemIds.reduce((sum, id) => {
     const g = save.gems.find((x) => x.uid === id);
@@ -290,75 +296,48 @@ function updateMenuStats(): void {
   }, 0);
   const power = 100 + metaSum * 65 + gemPower + save.bestWave * 25;
   const rankTitle =
-    power >= 2500
-      ? '防线元帅'
-      : power >= 1500
-        ? '五星上将'
-        : power >= 900
-          ? '钢铁上校'
-          : power >= 450
-            ? '先锋少尉'
-            : '防线新兵';
-  $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · 战力 ${power.toLocaleString()}`;
+    power >= 2500 ? '防线元帅' : power >= 1500 ? '五星上将' : power >= 900 ? '钢铁上校' : power >= 450 ? '先锋少尉' : '防线新兵';
+  $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · ${power.toLocaleString()}`;
 
-  // Claimable bounties notification badge
-  const claimable = BOUNTIES.filter((b) => {
-    if (save.claimedBounties.includes(b.id)) return false;
-    const p = b.check(save);
-    return p.cur >= p.target;
-  }).length;
-  const dot = $('bounty-dot');
-  dot.classList.toggle('hidden', claimable === 0);
-  dot.textContent = String(claimable);
+  // Toggles sync
+  const autoAirOn = !!save.settings.autoAirstrike;
+  const autoPickOn = !!save.settings.autoPick;
+  $('toggle-bgm').textContent = `🎵 BGM: ${save.settings.bgm ? '开' : '关'}`;
+  $('toggle-bgm').classList.toggle('active', save.settings.bgm);
+  $('toggle-sfx').textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
+  $('toggle-sfx').classList.toggle('active', save.settings.sfx);
+  $('toggle-autoair').textContent = `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
+  $('toggle-autoair').classList.toggle('active', autoAirOn);
+  $('toggle-autopick').textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
+  $('toggle-autopick').classList.toggle('active', autoPickOn);
 
-  // Daily free supply check
+  $('pause-toggle-autoair').textContent = `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
+  $('pause-toggle-autoair').classList.toggle('active', autoAirOn);
+  $('pause-toggle-autopick').textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
+  $('pause-toggle-autopick').classList.toggle('active', autoPickOn);
+  $('pause-toggle-sfx').textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
+  $('pause-toggle-sfx').classList.toggle('active', save.settings.sfx);
+
+  // Red dots
+  const patrol = getPatrolAccumulated();
+  $('dot-battle').classList.toggle('hidden', patrol.mins < 5);
+
+  const canMerge = (['common', 'rare', 'epic', 'legendary'] as UpgradeRarity[]).some(
+    (r) => save.gems.filter((g) => g.rarity === r && !save.equippedGemIds.includes(g.uid)).length >= 3
+  );
+  $('dot-gems').classList.toggle('hidden', save.credits < GEM_DRAW_COST && !canMerge);
+
+  const canAffordMeta = META_UPGRADES.some((def) => {
+    const lv = save.meta[def.id] || 0;
+    return lv < def.maxLevel && save.gold >= getMetaUpgradeCost(def, lv);
+  });
+  $('dot-base').classList.toggle('hidden', !canAffordMeta);
+
   const today = new Date().toISOString().slice(0, 10);
-  const dailyBtn = $<HTMLButtonElement>('btn-daily');
-  const claimedToday = save.lastDailyDate === today;
-  dailyBtn.disabled = claimedToday;
-  dailyBtn.textContent = claimedToday ? '✅ 今日补给已领' : '🎁 每日补给 +200💎';
-  dailyBtn.style.opacity = claimedToday ? '0.55' : '1';
-
-  renderHeroAndStageSelectors();
-}
-
-function renderBounties(): void {
-  $('bounty-credits').textContent = save.credits.toLocaleString();
-  const list = $('bounty-list');
-  list.innerHTML = '';
-
-  for (const b of BOUNTIES) {
-    const claimed = save.claimedBounties.includes(b.id);
-    const prog = b.check(save);
-    const ready = !claimed && prog.cur >= prog.target;
-    const pct = Math.min(100, (prog.cur / prog.target) * 100);
-
-    const item = document.createElement('div');
-    item.className = 'shop-item';
-    item.innerHTML = `
-      <div class="shop-item-head">
-        <span>🏆 ${b.title}</span>
-        <span class="gold">+💎 ${b.reward}</span>
-      </div>
-      <div class="shop-item-desc">${b.desc}（${Math.min(prog.cur, prog.target)} / ${prog.target}）</div>
-      <div class="dps-track" style="margin:2px 0 4px;"><div class="dps-fill" style="width:${pct.toFixed(0)}%"></div></div>
-      <button class="shop-buy-btn" ${ready ? '' : 'disabled'}>
-        ${claimed ? '✅ 已领取' : ready ? `🎁 领取 💎 ${b.reward}` : '进行中...'}
-      </button>
-    `;
-    item.querySelector('button')!.addEventListener('click', () => {
-      if (!ready) return;
-      save.credits += b.reward;
-      save.claimedBounties.push(b.id);
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderBounties();
-      updateMenuStats();
-    });
-    list.appendChild(item);
-  }
+  const dailyReady = save.lastDailyDate !== today;
+  const bountyReady = BOUNTIES.some((b) => !save.claimedBounties.includes(b.id) && b.check(save).cur >= b.check(save).target);
+  const passReady = BATTLE_PASS_TIERS.some((t) => save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier));
+  $('dot-rewards').classList.toggle('hidden', !dailyReady && !bountyReady && !passReady);
 }
 
 function isStageUnlocked(stageIndex: number): boolean {
@@ -371,14 +350,13 @@ function isEndlessUnlocked(): boolean {
   return (save.clearedStages.highway || 0) > 0 || save.bestWave >= 10;
 }
 
-function renderHeroAndStageSelectors(): void {
-  // Mode tabs
+function renderBattleView(): void {
   const endlessOpen = isEndlessUnlocked();
   if (!endlessOpen && save.selectedMode === 'endless') save.selectedMode = 'campaign';
   $('mode-campaign').classList.toggle('active', save.selectedMode === 'campaign');
   $('mode-endless').classList.toggle('active', save.selectedMode === 'endless');
   $('mode-daily').classList.toggle('active', save.selectedMode === 'daily');
-  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽' : '🔒 无尽';
+  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽模式' : '🔒 无尽模式';
 
   const dailyBanner = $('daily-mod-banner');
   if (save.selectedMode === 'daily') {
@@ -393,12 +371,16 @@ function renderHeroAndStageSelectors(): void {
   heroBox.innerHTML = '';
   const activeHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
   $('hero-passive-hint').textContent = `${activeHero.icon} ${activeHero.passiveDesc}`;
+  const auraColor = `#${activeHero.ringColor.toString(16).padStart(6, '0')}`;
+  const portraitAura = $('hero-portrait-aura');
+  portraitAura.style.borderColor = auraColor;
+  portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
 
   for (const h of HEROES) {
     const unlocked = save.unlockedHeroes.includes(h.id);
     const btn = document.createElement('button');
     btn.className = `sel-card ${h.id === save.selectedHero ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
-    btn.innerHTML = `<span class="sel-icon">${unlocked ? h.icon : '🔒'}</span><span class="sel-name">${h.name}</span><span class="sel-sub">${unlocked ? h.title : `💎${h.unlockCost}解锁`}</span>`;
+    btn.innerHTML = `<span class="sel-icon">${unlocked ? h.icon : '🔒'}</span><span class="sel-name">${h.name}</span><span class="sel-sub">${unlocked ? h.title : `💎${h.unlockCost}`}</span>`;
     btn.addEventListener('click', () => {
       if (!unlocked) {
         if (save.credits >= h.unlockCost) {
@@ -409,7 +391,7 @@ function renderHeroAndStageSelectors(): void {
           engine.updateSaveRef(save);
           sound.unlock();
           sound.playOverdrive();
-          updateMenuStats();
+          refreshAllLobbyViews();
         } else {
           alert(`需要通关第 ${h.unlockStageIndex} 关或消耗 💎 ${h.unlockCost} 解锁【${h.name}】！`);
         }
@@ -420,7 +402,7 @@ function renderHeroAndStageSelectors(): void {
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playPickup(1.1);
-      renderHeroAndStageSelectors();
+      renderBattleView();
     });
     heroBox.appendChild(btn);
   }
@@ -429,7 +411,7 @@ function renderHeroAndStageSelectors(): void {
   stageBox.innerHTML = '';
   const clearedCount = Object.keys(save.clearedStages).length;
   const totalStars = Object.values(save.clearedStages).reduce((a, b) => a + b, 0);
-  $('stage-unlock-hint').textContent = `(通关 ${clearedCount}/${STAGES.length} · ★${totalStars}/${STAGES.length * 3})`;
+  $('stage-unlock-hint').textContent = `通关 ${clearedCount}/${STAGES.length} · ★${totalStars}/${STAGES.length * 3}`;
 
   for (const s of STAGES) {
     const unlocked = isStageUnlocked(s.index);
@@ -448,14 +430,19 @@ function renderHeroAndStageSelectors(): void {
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playPickup(1.0);
-      renderHeroAndStageSelectors();
+      renderBattleView();
     });
     stageBox.appendChild(btn);
   }
+
+  // Patrol Idle Loot
+  const p = getPatrolAccumulated();
+  $('patrol-time').textContent = p.mins >= 60 ? `${Math.floor(p.mins / 60)}时${p.mins % 60}分` : `${p.mins}分钟`;
+  $('patrol-preview').textContent = `🪙 +${p.gold.toLocaleString()} · 💎 +${p.diamonds}`;
+  $('patrol-cta').textContent = p.gold > 0 ? '立即领取' : '巡逻中';
 }
 
 function renderShop(): void {
-  $('shop-credits').textContent = save.credits.toLocaleString();
   const grid = $('shop-grid');
   grid.innerHTML = '';
 
@@ -465,37 +452,112 @@ function renderShop(): void {
     const cost = getMetaUpgradeCost(def, lv);
 
     const item = document.createElement('div');
-    item.className = 'shop-item';
+    item.className = 'tech-card';
     item.innerHTML = `
-      <div class="shop-item-head">
-        <span>${def.icon} ${def.name}</span>
-        <span class="gold">Lv.${lv}/${def.maxLevel}</span>
+      <div>
+        <div class="tech-head">
+          <span>${def.icon} ${def.name}</span>
+          <span class="gold">Lv.${lv}/${def.maxLevel}</span>
+        </div>
+        <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / def.maxLevel) * 100).toFixed(0)}%"></div></div>
+        <div class="tech-desc">${def.desc}</div>
       </div>
-      <div class="shop-item-desc">${def.desc}</div>
-      <button class="shop-buy-btn" ${maxed || save.credits < cost ? 'disabled' : ''}>
-        ${maxed ? '已满级 MAX' : `升级 · 💎 ${cost}`}
+      <button class="shop-buy-btn" style="padding:6px 8px;font-size:12px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+        ${maxed ? '已满级 MAX' : `升级 · 🪙 ${cost.toLocaleString()}`}
       </button>
     `;
     item.querySelector('button')!.addEventListener('click', () => {
-      if (maxed || save.credits < cost) return;
-      save.credits -= cost;
+      if (maxed || save.gold < cost) return;
+      save.gold -= cost;
       save.meta[def.id] = lv + 1;
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playLevelUp();
       renderShop();
-      updateMenuStats();
+      updateTopBarAndDots();
     });
     grid.appendChild(item);
   }
 }
 
+function drawGemWithPity(): GemItem {
+  save.gachaPity = (save.gachaPity || 0) + 1;
+  let gem: GemItem;
+  if (save.gachaPity >= GACHA_PITY_MAX) {
+    save.gachaPity = 0;
+    gem = createGemByRarity('mythic');
+  } else {
+    gem = rollRandomGem();
+    if (gem.rarity === 'mythic') save.gachaPity = 0;
+  }
+  save.gems.unshift(gem);
+  if (save.equippedGemIds.length < 3) save.equippedGemIds.push(gem.uid);
+  return gem;
+}
+
+function showGachaModal(pulled: GemItem[]): void {
+  const hasMythic = pulled.some((g) => g.rarity === 'mythic');
+  const hasLeg = pulled.some((g) => g.rarity === 'legendary');
+  $('gacha-modal-title').textContent = hasMythic
+    ? '❤️ 神话降临！！'
+    : hasLeg
+      ? '🧡 传说出货！！'
+      : '✨ 补给箱开启！';
+  const grid = $('gacha-result-grid');
+  grid.style.gridTemplateColumns = pulled.length === 1 ? '1fr' : 'repeat(5, 1fr)';
+  grid.innerHTML = pulled
+    .map((g) => {
+      const m = GEM_STAT_META[g.stat];
+      return `
+      <div class="gem-tile rarity-${g.rarity}" style="min-height:66px;">
+        <span class="gem-tile-icon">${m.icon}</span>
+        <span class="gem-tile-val">${m.fmt(g.value)}</span>
+        <span class="gem-tile-name">${m.short}</span>
+      </div>`;
+    })
+    .join('');
+  gachaModal.classList.remove('hidden');
+}
+
 function renderGems(): void {
-  $('shop-credits').textContent = save.credits.toLocaleString();
   $<HTMLButtonElement>('btn-draw-gem').disabled = save.credits < GEM_DRAW_COST;
   $<HTMLButtonElement>('btn-draw10-gem').disabled = save.credits < GEM_DRAW10_COST;
+  $('gacha-pity-text').textContent = `距离保底神话红宝石：${save.gachaPity} / ${GACHA_PITY_MAX} 抽`;
+  $('gacha-pity-fill').style.width = `${Math.min(100, (save.gachaPity / GACHA_PITY_MAX) * 100)}%`;
 
+  // 3-slot Equipped Tray
+  const slotsBox = $('equipped-slots');
+  slotsBox.innerHTML = '';
+  const bonusParts: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const uid = save.equippedGemIds[i];
+    const g = uid ? save.gems.find((x) => x.uid === uid) : undefined;
+    const slot = document.createElement('button');
+    if (g) {
+      const m = GEM_STAT_META[g.stat];
+      bonusParts.push(`${m.icon}${m.short}${m.fmt(g.value)}`);
+      slot.className = `gem-slot-box filled rarity-${g.rarity}`;
+      slot.innerHTML = `<span style="font-size:17px">${m.icon}</span><strong class="gold">${m.fmt(g.value)}</strong><span style="font-size:9px;opacity:0.9">${m.short}</span>`;
+      slot.addEventListener('click', () => {
+        save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playPickup(0.9);
+        renderGems();
+        updateTopBarAndDots();
+      });
+    } else {
+      slot.className = 'gem-slot-box';
+      slot.innerHTML = `<span style="font-size:16px;opacity:0.45">+</span><span>空槽位</span>`;
+    }
+    slotsBox.appendChild(slot);
+  }
+  $('gem-bonus-summary').textContent =
+    bonusParts.length > 0 ? `当前总加成：${bonusParts.join(' · ')}` : '尚未镶嵌宝石，点击下方宝石即可装配';
+
+  // Sort bag
   const rarityOrder: Record<UpgradeRarity, number> = {
     mythic: 5,
     legendary: 4,
@@ -511,35 +573,240 @@ function renderGems(): void {
     return rarityOrder[b.rarity] - rarityOrder[a.rarity];
   });
 
-  const grid = $('gems-grid');
-  grid.innerHTML = '';
-  for (const g of save.gems) {
-    const equipped = save.equippedGemIds.includes(g.uid);
-    const card = document.createElement('div');
-    card.className = `gem-card rarity-${g.rarity} ${equipped ? 'equipped' : ''}`;
-    card.innerHTML = `
-      <div class="shop-item-head">
-        <span>💎 ${g.name}</span>
-        <span class="gold">${equipped ? '已镶嵌' : ''}</span>
+  $('gem-bag-count').textContent = String(save.gems.length);
+
+  // Selected Gem Inspector
+  const inspector = $('gem-inspector');
+  const selGem = selectedGemUid ? save.gems.find((g) => g.uid === selectedGemUid) : undefined;
+  if (selGem) {
+    const eq = save.equippedGemIds.includes(selGem.uid);
+    inspector.classList.remove('hidden');
+    inspector.innerHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:900;">💎 ${selGem.name}</div>
+        <div class="muted-xs">${selGem.desc}</div>
       </div>
-      <div class="shop-item-desc">${g.desc}</div>
-      <button class="shop-buy-btn">${equipped ? '卸下宝石' : '镶嵌核心'}</button>
+      <div style="display:flex;gap:5px;">
+        <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
+        ${!eq ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
+      </div>
     `;
-    card.querySelector('button')!.addEventListener('click', () => {
-      if (equipped) {
-        save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
+    $('insp-equip').addEventListener('click', () => {
+      if (eq) {
+        save.equippedGemIds = save.equippedGemIds.filter((id) => id !== selGem.uid);
       } else {
         if (save.equippedGemIds.length >= 3) save.equippedGemIds.shift();
-        save.equippedGemIds.push(g.uid);
+        save.equippedGemIds.push(selGem.uid);
       }
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playPickup(1.25);
       renderGems();
+      updateTopBarAndDots();
     });
-    grid.appendChild(card);
+    const salvBtn = document.getElementById('insp-salvage');
+    if (salvBtn) {
+      salvBtn.addEventListener('click', () => {
+        const refund =
+          selGem.rarity === 'mythic' ? 200 : selGem.rarity === 'legendary' ? 100 : selGem.rarity === 'epic' ? 45 : selGem.rarity === 'rare' ? 25 : 12;
+        save.gems = save.gems.filter((x) => x.uid !== selGem.uid);
+        save.credits += refund;
+        selectedGemUid = null;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playPickup(1.3);
+        renderGems();
+        updateTopBarAndDots();
+      });
+    }
+  } else {
+    inspector.classList.add('hidden');
   }
+
+  // 4-Column Compact Gem Grid
+  const grid = $('gems-grid');
+  grid.innerHTML = '';
+  for (const g of save.gems) {
+    const equipped = save.equippedGemIds.includes(g.uid);
+    const m = GEM_STAT_META[g.stat];
+    const tile = document.createElement('button');
+    tile.className = `gem-tile rarity-${g.rarity} ${equipped ? 'equipped' : ''} ${g.uid === selectedGemUid ? 'selected' : ''}`;
+    tile.innerHTML = `
+      ${equipped ? '<span class="gem-tile-badge">已装</span>' : ''}
+      <span class="gem-tile-icon">${m.icon}</span>
+      <span class="gem-tile-val">${m.fmt(g.value)}</span>
+      <span class="gem-tile-name">${m.short}</span>
+    `;
+    tile.addEventListener('click', () => {
+      selectedGemUid = selectedGemUid === g.uid ? null : g.uid;
+      sound.unlock();
+      sound.playPickup(1.05);
+      renderGems();
+    });
+    grid.appendChild(tile);
+  }
+}
+
+function renderRewards(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  const dailyBtn = $<HTMLButtonElement>('btn-daily');
+  const claimedToday = save.lastDailyDate === today;
+  dailyBtn.disabled = claimedToday;
+  dailyBtn.style.opacity = claimedToday ? '0.6' : '1';
+  $('daily-supply-cta').textContent = claimedToday ? '今日已领' : '立即领取';
+
+  $('subtab-pass').classList.toggle('active', activeRewardSubtab === 'pass');
+  $('subtab-bounty').classList.toggle('active', activeRewardSubtab === 'bounty');
+  $('subtab-guide').classList.toggle('active', activeRewardSubtab === 'guide');
+  $('panel-pass').classList.toggle('hidden', activeRewardSubtab !== 'pass');
+  $('panel-bounty').classList.toggle('hidden', activeRewardSubtab !== 'bounty');
+  $('panel-guide').classList.toggle('hidden', activeRewardSubtab !== 'guide');
+
+  if (activeRewardSubtab === 'pass') renderBattlePass();
+  else if (activeRewardSubtab === 'bounty') renderBounties();
+  else renderGuide();
+}
+
+function renderBattlePass(): void {
+  const maxXp = BATTLE_PASS_TIERS[BATTLE_PASS_TIERS.length - 1].xpRequired;
+  $('pass-xp-label').textContent = `${save.passXp.toLocaleString()} / ${maxXp.toLocaleString()} XP`;
+  $('pass-xp-fill').style.width = `${Math.min(100, (save.passXp / maxXp) * 100)}%`;
+
+  const list = $('pass-list');
+  list.innerHTML = '';
+  for (const t of BATTLE_PASS_TIERS) {
+    const claimed = save.claimedPassTiers.includes(t.tier);
+    const ready = !claimed && save.passXp >= t.xpRequired;
+    const row = document.createElement('div');
+    row.className = `pass-row ${ready ? 'ready' : ''}`;
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="pass-tier-badge">T${t.tier}</div>
+        <div>
+          <div style="font-size:12px;font-weight:900;">${t.label}</div>
+          <div class="muted-xs">需 ${t.xpRequired.toLocaleString()} 战令 XP</div>
+        </div>
+      </div>
+      <button class="btn-mini ${ready ? 'gold-btn' : 'ghost-tool'}" ${ready ? '' : 'disabled'}>
+        ${claimed ? '✅ 已领' : ready ? '领取' : '未达成'}
+      </button>
+    `;
+    row.querySelector('button')!.addEventListener('click', () => {
+      if (!ready) return;
+      save.claimedPassTiers.push(t.tier);
+      if (t.gold) save.gold += t.gold;
+      if (t.diamonds) save.credits += t.diamonds;
+      if (t.gemRarity) {
+        const g = createGemByRarity(t.gemRarity);
+        save.gems.unshift(g);
+        showGachaModal([g]);
+      }
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderRewards();
+      updateTopBarAndDots();
+    });
+    list.appendChild(row);
+  }
+}
+
+function renderBounties(): void {
+  const list = $('bounty-list');
+  list.innerHTML = '';
+
+  for (const b of BOUNTIES) {
+    const claimed = save.claimedBounties.includes(b.id);
+    const prog = b.check(save);
+    const ready = !claimed && prog.cur >= prog.target;
+    const pct = Math.min(100, (prog.cur / prog.target) * 100);
+
+    const item = document.createElement('div');
+    item.className = `pass-row ${ready ? 'ready' : ''}`;
+    item.innerHTML = `
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;">
+          <span>🏆 ${b.title}</span>
+          <span class="gold">+💎 ${b.reward}</span>
+        </div>
+        <div class="muted-xs">${b.desc}（${Math.min(prog.cur, prog.target)} / ${prog.target}）</div>
+        <div class="dps-track" style="margin-top:4px;"><div class="dps-fill" style="width:${pct.toFixed(0)}%"></div></div>
+      </div>
+      <button class="btn-mini ${ready ? 'gold-btn' : 'ghost-tool'}" ${ready ? '' : 'disabled'}>
+        ${claimed ? '✅ 已领' : ready ? '领取' : '进行中'}
+      </button>
+    `;
+    item.querySelector('button')!.addEventListener('click', () => {
+      if (!ready) return;
+      save.credits += b.reward;
+      save.claimedBounties.push(b.id);
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderBounties();
+      updateTopBarAndDots();
+    });
+    list.appendChild(item);
+  }
+}
+
+function renderGuide(): void {
+  const synergies = [
+    { icon: '🔥', name: '火焰子弹', req: '温压燃烧弹 + 枪械齐射', fx: '主枪子弹升级为烈焰弹，命中附带持续灼烧' },
+    { icon: '⚡❄️', name: '超导冰雷', req: '干冰急冻弹 + 电磁雷击', fx: '雷击命中冰冻僵尸触发 +85% 范围冰爆' },
+    { icon: '🚛', name: '双重装甲车', req: '装甲车碾压 Lv.3+', fx: '每次召唤双车齐发，Lv.5 觉醒三车钢铁洪流' },
+    { icon: '🛰️⚡', name: '天基雷暴', req: '卫星离子炮 + 电磁雷击', fx: '离子光柱轰击时向周围 4 名僵尸扩散紫雷' },
+    { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' }
+  ];
+  const zombies = [
+    { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、旋风加农和装甲车清场' },
+    { img: './assets/zombie_bucket.png', name: '铁桶防爆盾尸', tip: '高血量重甲前排，建议用穿甲弹、高能射线与卫星离子炮击破' },
+    { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸', tip: '贴近防线会引爆造成高额伤害，建议干冰冰冻或按住屏幕优先集火' },
+    { img: './assets/zombie_spitter.png', name: '紫衣酸液喷射尸', tip: '在中距离停下远程喷酸，优先点杀或用电磁雷击麻痹' },
+    { img: './assets/zombie_boss.png', name: '暴君尸王 / 狂暴屠夫', tip: '每 3 波降临，会投掷可击落火球并蓄力砸墙；镶嵌弑君紫宝石效果极佳' }
+  ];
+
+  const unlockedRelicsCount = RELICS.filter((r) => r.isUnlocked(save)).length;
+  $('guide-content').innerHTML =
+    `<div class="modal-tag" style="margin-top:2px;">🏺 末日神秘遗物 (${unlockedRelicsCount}/${RELICS.length} · 解锁即永久生效)</div>` +
+    RELICS.map((r) => {
+      const ok = r.isUnlocked(save);
+      return `
+      <div class="section-card" style="${ok ? 'border-color:#ffd43b;' : 'opacity:0.65;'}">
+        <div class="section-head" style="margin-bottom:3px;">
+          <span>${ok ? r.icon : '❓'} ${ok ? r.name : '神秘遗物'}</span>
+          <span class="gold" style="font-size:10px;">${ok ? '✅ 已激活' : '🔒 未发现'}</span>
+        </div>
+        <div class="muted-xs">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
+      </div>`;
+    }).join('') +
+    `<div class="modal-tag" style="margin-top:6px;">⚡ 5 大核心羁绊配方</div>` +
+    synergies
+      .map(
+        (s) => `
+      <div class="section-card">
+        <div class="section-head" style="margin-bottom:3px;"><span>${s.icon} ${s.name}</span><span class="gold" style="font-size:10px;">${s.req}</span></div>
+        <div class="muted-xs">${s.fx}</div>
+      </div>`
+      )
+      .join('') +
+    `<div class="modal-tag" style="margin-top:6px;">🧟 僵尸军团图鉴</div>` +
+    zombies
+      .map(
+        (z) => `
+      <div class="section-card" style="display:flex;align-items:center;gap:9px;">
+        <img src="${z.img}" style="width:42px;height:42px;object-fit:contain;flex-shrink:0;" />
+        <div>
+          <div style="font-weight:900;font-size:12px;">${z.name}</div>
+          <div class="muted-xs">${z.tip}</div>
+        </div>
+      </div>`
+      )
+      .join('');
 }
 
 function renderRank(): void {
@@ -564,13 +831,54 @@ function renderRank(): void {
   list.innerHTML = head + rows;
 }
 
+function refreshAllLobbyViews(): void {
+  updateTopBarAndDots();
+  if (activeTab === 'battle') renderBattleView();
+  else if (activeTab === 'gems') renderGems();
+  else if (activeTab === 'base') renderShop();
+  else renderRewards();
+}
+
+// Navigation Bar listeners
+$('nav-battle').addEventListener('click', () => switchTab('battle'));
+$('nav-gems').addEventListener('click', () => switchTab('gems'));
+$('nav-base').addEventListener('click', () => switchTab('base'));
+$('nav-rewards').addEventListener('click', () => switchTab('rewards'));
+
+$('subtab-pass').addEventListener('click', () => {
+  activeRewardSubtab = 'pass';
+  renderRewards();
+});
+$('subtab-bounty').addEventListener('click', () => {
+  activeRewardSubtab = 'bounty';
+  renderRewards();
+});
+$('subtab-guide').addEventListener('click', () => {
+  activeRewardSubtab = 'guide';
+  renderRewards();
+});
+
+// Patrol Claim
+$('btn-claim-patrol').addEventListener('click', () => {
+  const p = getPatrolAccumulated();
+  if (p.gold <= 0 && p.diamonds <= 0) return;
+  save.gold += p.gold;
+  save.credits += p.diamonds;
+  save.lastPatrolTime = Date.now();
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playOverdrive();
+  refreshAllLobbyViews();
+});
+
+// Mode switchers
 $('mode-campaign').addEventListener('click', () => {
   save.selectedMode = 'campaign';
   persistSave(save);
   engine.updateSaveRef(save);
-  renderHeroAndStageSelectors();
+  renderBattleView();
 });
-
 $('mode-endless').addEventListener('click', () => {
   if (!isEndlessUnlocked()) {
     alert('请先在【闯关模式】通关第 1 关（废弃公路）解锁无尽模式！');
@@ -579,43 +887,19 @@ $('mode-endless').addEventListener('click', () => {
   save.selectedMode = 'endless';
   persistSave(save);
   engine.updateSaveRef(save);
-  renderHeroAndStageSelectors();
+  renderBattleView();
 });
-
 $('mode-daily').addEventListener('click', () => {
   save.selectedMode = 'daily';
   persistSave(save);
   engine.updateSaveRef(save);
-  renderHeroAndStageSelectors();
+  renderBattleView();
 });
 
-$('btn-shield').addEventListener('click', (e) => {
-  e.stopPropagation();
-  engine.tryEmpShield();
-});
-
+// Play & Base Upgrade All
 $('btn-play').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
   engine.startNewRun();
-});
-$('btn-shop').addEventListener('click', () => {
-  renderShop();
-  renderGems();
-  shopModal.classList.remove('hidden');
-});
-$('tab-upgrades').addEventListener('click', () => {
-  $('tab-upgrades').classList.add('active');
-  $('tab-gems').classList.remove('active');
-  $('shop-upgrade-wrap').classList.remove('hidden');
-  $('gems-panel').classList.add('hidden');
-  renderShop();
-});
-$('tab-gems').addEventListener('click', () => {
-  $('tab-gems').classList.add('active');
-  $('tab-upgrades').classList.remove('active');
-  $('gems-panel').classList.remove('hidden');
-  $('shop-upgrade-wrap').classList.add('hidden');
-  renderGems();
 });
 
 $('btn-buy-all-meta').addEventListener('click', () => {
@@ -627,13 +911,13 @@ $('btn-buy-all-meta').addEventListener('click', () => {
       const lv = save.meta[def.id] || 0;
       if (lv >= def.maxLevel) continue;
       const cost = getMetaUpgradeCost(def, lv);
-      if (cost <= save.credits && cost < bestCost) {
+      if (cost <= save.gold && cost < bestCost) {
         bestCost = cost;
         bestDef = def;
       }
     }
     if (!bestDef) break;
-    save.credits -= bestCost;
+    save.gold -= bestCost;
     save.meta[bestDef.id] = (save.meta[bestDef.id] || 0) + 1;
     bought++;
   }
@@ -643,99 +927,39 @@ $('btn-buy-all-meta').addEventListener('click', () => {
     sound.unlock();
     sound.playOverdrive();
     renderShop();
-    updateMenuStats();
+    updateTopBarAndDots();
   }
 });
 
-function renderGuide(): void {
-  const synergies = [
-    { icon: '🔥', name: '火焰子弹', req: '温压燃烧弹 + 枪械齐射', fx: '主枪子弹升级为烈焰弹，命中附带持续灼烧' },
-    { icon: '⚡❄️', name: '超导冰雷', req: '干冰急冻弹 + 电磁雷击', fx: '雷击命中冰冻僵尸触发 +85% 范围冰爆' },
-    { icon: '🚛', name: '双重装甲车', req: '装甲车碾压 Lv.3+', fx: '每次召唤双车齐发，Lv.5 觉醒三车钢铁洪流' },
-    { icon: '🛰️⚡', name: '天基雷暴', req: '卫星离子炮 + 电磁雷击', fx: '离子光柱轰击时向周围 4 名僵尸扩散紫雷' },
-    { icon: '💣🔥', name: '烈焰雷区', req: '集束地雷阵 + 温压燃烧弹', fx: '地雷引爆后原地留下 3 秒灼烧火海' }
-  ];
-  const zombies = [
-    { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、旋风加农和装甲车清场' },
-    { img: './assets/zombie_bucket.png', name: '铁桶防爆盾尸', tip: '高血量重甲前排，建议用穿甲弹、高能射线与卫星离子炮击破' },
-    { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸', tip: '贴近防线会引爆造成高额伤害，建议干冰冰冻或按住屏幕优先集火' },
-    { img: './assets/zombie_spitter.png', name: '紫衣酸液喷射尸', tip: '在中距离停下远程喷酸，优先点杀或用电磁雷击麻痹' },
-    { img: './assets/zombie_boss.png', name: '暴君尸王 / 狂暴屠夫', tip: '每 3 波降临，会召唤疾跑尸并蓄力红圈砸墙；镶嵌弑君紫宝石效果极佳' }
-  ];
-
-  const unlockedRelicsCount = RELICS.filter((r) => r.isUnlocked(save)).length;
-  $('guide-content').innerHTML =
-    `<div class="modal-tag" style="margin-top:2px;">🏺 末日神秘遗物 (${unlockedRelicsCount}/${RELICS.length} · 解锁即永久生效)</div>` +
-    RELICS.map((r) => {
-      const ok = r.isUnlocked(save);
-      return `
-      <div class="shop-item" style="${ok ? 'border-color:#ffd43b;' : 'opacity:0.65;'}">
-        <div class="shop-item-head">
-          <span>${ok ? r.icon : '❓'} ${ok ? r.name : '神秘遗物'}</span>
-          <span class="gold" style="font-size:11px;">${ok ? '✅ 已激活' : '🔒 未发现'}</span>
-        </div>
-        <div class="shop-item-desc">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
-      </div>`;
-    }).join('') +
-    `<div class="modal-tag" style="margin-top:8px;">⚡ 5 大核心羁绊配方</div>` +
-    synergies
-      .map(
-        (s) => `
-      <div class="shop-item">
-        <div class="shop-item-head"><span>${s.icon} ${s.name}</span><span class="gold" style="font-size:11px;">${s.req}</span></div>
-        <div class="shop-item-desc">${s.fx}</div>
-      </div>`
-      )
-      .join('') +
-    `<div class="modal-tag" style="margin-top:8px;">🧟 僵尸军团图鉴</div>` +
-    zombies
-      .map(
-        (z) => `
-      <div class="shop-item" style="flex-direction:row;align-items:center;gap:10px;">
-        <img src="${z.img}" style="width:46px;height:46px;object-fit:contain;flex-shrink:0;" />
-        <div>
-          <div style="font-weight:900;font-size:13px;">${z.name}</div>
-          <div class="shop-item-desc">${z.tip}</div>
-        </div>
-      </div>`
-      )
-      .join('');
-}
-
-$('btn-guide').addEventListener('click', () => {
-  renderGuide();
-  guideModal.classList.remove('hidden');
-});
-$('btn-guide-close').addEventListener('click', () => guideModal.classList.add('hidden'));
+// Gem Gacha, Merge & Salvage
 $('btn-draw-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW_COST) return;
   save.credits -= GEM_DRAW_COST;
-  const gem = rollRandomGem();
-  save.gems.unshift(gem);
-  if (save.equippedGemIds.length < 3) save.equippedGemIds.push(gem.uid);
+  const gem = drawGemWithPity();
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();
   sound.playLevelUp();
+  showGachaModal([gem]);
   renderGems();
-  updateMenuStats();
+  updateTopBarAndDots();
 });
 
 $('btn-draw10-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW10_COST) return;
   save.credits -= GEM_DRAW10_COST;
-  for (let i = 0; i < 10; i++) {
-    const gem = rollRandomGem();
-    save.gems.unshift(gem);
-    if (save.equippedGemIds.length < 3) save.equippedGemIds.push(gem.uid);
-  }
+  const pulled: GemItem[] = [];
+  for (let i = 0; i < 10; i++) pulled.push(drawGemWithPity());
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();
   sound.playOverdrive();
+  showGachaModal(pulled);
   renderGems();
-  updateMenuStats();
+  updateTopBarAndDots();
 });
+
+$('btn-gacha-close').addEventListener('click', () => gachaModal.classList.add('hidden'));
 
 $('btn-merge-gems').addEventListener('click', () => {
   const nextRarity: Partial<Record<UpgradeRarity, UpgradeRarity>> = {
@@ -760,11 +984,13 @@ $('btn-merge-gems').addEventListener('click', () => {
     }
   }
   if (mergedCount > 0) {
+    selectedGemUid = null;
     persistSave(save);
     engine.updateSaveRef(save);
     sound.unlock();
     sound.playOverdrive();
     renderGems();
+    updateTopBarAndDots();
   }
 });
 
@@ -773,115 +999,51 @@ $('btn-salvage-gems').addEventListener('click', () => {
   save.gems = save.gems.filter((g) => {
     if (save.equippedGemIds.includes(g.uid)) return true;
     if (g.rarity === 'common') {
-      refund += 15;
+      refund += 12;
       return false;
     }
     if (g.rarity === 'rare') {
-      refund += 30;
+      refund += 25;
       return false;
     }
     return true;
   });
   if (refund > 0) {
     save.credits += refund;
+    selectedGemUid = null;
     persistSave(save);
     engine.updateSaveRef(save);
     sound.unlock();
     sound.playPickup(1.4);
     renderGems();
-    updateMenuStats();
+    updateTopBarAndDots();
   }
 });
 
-$('toggle-autoair').addEventListener('click', () => {
-  save.settings.autoAirstrike = !save.settings.autoAirstrike;
-  persistSave(save);
-  engine.updateSaveRef(save);
-  updateMenuStats();
-});
-
-$('toggle-autopick').addEventListener('click', () => {
-  save.settings.autoPick = !save.settings.autoPick;
-  persistSave(save);
-  engine.updateSaveRef(save);
-  updateMenuStats();
-});
-
-$('pause-toggle-autoair').addEventListener('click', () => {
-  save.settings.autoAirstrike = !save.settings.autoAirstrike;
-  persistSave(save);
-  engine.updateSaveRef(save);
-  updateMenuStats();
-});
-
-$('pause-toggle-autopick').addEventListener('click', () => {
-  save.settings.autoPick = !save.settings.autoPick;
-  persistSave(save);
-  engine.updateSaveRef(save);
-  updateMenuStats();
-});
-
-$('pause-toggle-sfx').addEventListener('click', () => {
-  save.settings.sfx = !save.settings.sfx;
-  sound.setSfxEnabled(save.settings.sfx);
-  persistSave(save);
-  updateMenuStats();
-});
-
-$('btn-bounty').addEventListener('click', () => {
-  renderBounties();
-  bountyModal.classList.remove('hidden');
-});
-$('btn-bounty-close').addEventListener('click', () => bountyModal.classList.add('hidden'));
-
+// Daily Supply
 $('btn-daily').addEventListener('click', () => {
   const today = new Date().toISOString().slice(0, 10);
   if (save.lastDailyDate === today) return;
   save.lastDailyDate = today;
   save.credits += 200;
+  save.gold += 500;
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();
   sound.playOverdrive();
-  updateMenuStats();
+  renderRewards();
+  updateTopBarAndDots();
 });
 
-$('btn-fullscreen').addEventListener('click', () => {
-  if (!document.fullscreenElement) {
-    void document.documentElement.requestFullscreen?.();
-  } else {
-    void document.exitFullscreen?.();
-  }
+// Settings, Rank & Save Export/Import
+$('btn-open-settings').addEventListener('click', () => {
+  updateTopBarAndDots();
+  settingsModal.classList.remove('hidden');
 });
+$('btn-settings-close').addEventListener('click', () => settingsModal.classList.add('hidden'));
 
-$('btn-export-save').addEventListener('click', () => {
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(save))));
-  void navigator.clipboard?.writeText(encoded);
-  window.prompt('存档码已复制（也可手动全选复制备份）：', encoded);
-});
-
-$('btn-import-save').addEventListener('click', () => {
-  const raw = window.prompt('请粘贴之前导出的存档码：');
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
-    if (typeof parsed.credits === 'number' && parsed.meta) {
-      Object.assign(save, parsed);
-      persistSave(save);
-      engine.updateSaveRef(save);
-      updateMenuStats();
-      renderShop();
-      renderGems();
-      alert('存档导入成功！');
-    } else {
-      alert('存档格式无效');
-    }
-  } catch {
-    alert('存档码解析失败，请确认粘贴完整');
-  }
-});
-$('btn-shop-close').addEventListener('click', () => shopModal.classList.add('hidden'));
 $('btn-rank').addEventListener('click', () => {
+  settingsModal.classList.add('hidden');
   renderRank();
   rankModal.classList.remove('hidden');
 });
@@ -891,15 +1053,77 @@ $('toggle-bgm').addEventListener('click', () => {
   save.settings.bgm = !save.settings.bgm;
   sound.setBgmEnabled(save.settings.bgm);
   persistSave(save);
-  updateMenuStats();
+  updateTopBarAndDots();
 });
 $('toggle-sfx').addEventListener('click', () => {
   save.settings.sfx = !save.settings.sfx;
   sound.setSfxEnabled(save.settings.sfx);
   persistSave(save);
-  updateMenuStats();
+  updateTopBarAndDots();
+});
+$('toggle-autoair').addEventListener('click', () => {
+  save.settings.autoAirstrike = !save.settings.autoAirstrike;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  updateTopBarAndDots();
+});
+$('toggle-autopick').addEventListener('click', () => {
+  save.settings.autoPick = !save.settings.autoPick;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  updateTopBarAndDots();
+});
+$('pause-toggle-autoair').addEventListener('click', () => {
+  save.settings.autoAirstrike = !save.settings.autoAirstrike;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  updateTopBarAndDots();
+});
+$('pause-toggle-autopick').addEventListener('click', () => {
+  save.settings.autoPick = !save.settings.autoPick;
+  persistSave(save);
+  engine.updateSaveRef(save);
+  updateTopBarAndDots();
+});
+$('pause-toggle-sfx').addEventListener('click', () => {
+  save.settings.sfx = !save.settings.sfx;
+  sound.setSfxEnabled(save.settings.sfx);
+  persistSave(save);
+  updateTopBarAndDots();
+});
+$('btn-fullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
+  else void document.exitFullscreen?.();
+});
+$('btn-export-save').addEventListener('click', () => {
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+  void navigator.clipboard?.writeText(encoded);
+  window.prompt('存档码已复制（也可手动全选复制备份）：', encoded);
+});
+$('btn-import-save').addEventListener('click', () => {
+  const raw = window.prompt('请粘贴之前导出的存档码：');
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+    if (typeof parsed.credits === 'number' && parsed.meta) {
+      Object.assign(save, parsed);
+      persistSave(save);
+      engine.updateSaveRef(save);
+      refreshAllLobbyViews();
+      alert('存档导入成功！');
+    } else {
+      alert('存档格式无效');
+    }
+  } catch {
+    alert('存档码解析失败，请确认粘贴完整');
+  }
 });
 
+// In-Game HUD & Modal buttons
+$('btn-shield').addEventListener('click', (e) => {
+  e.stopPropagation();
+  engine.tryEmpShield();
+});
 $('btn-pause').addEventListener('click', (e) => {
   e.stopPropagation();
   engine.togglePause();
@@ -912,9 +1136,7 @@ $('btn-airstrike').addEventListener('click', (e) => {
   e.stopPropagation();
   engine.tryAirstrike();
 });
-$('btn-reroll').addEventListener('click', () => {
-  engine.rerollLevelUp();
-});
+$('btn-reroll').addEventListener('click', () => engine.rerollLevelUp());
 
 $('btn-resume').addEventListener('click', () => engine.togglePause());
 $('btn-restart').addEventListener('click', () => {
@@ -924,7 +1146,7 @@ $('btn-restart').addEventListener('click', () => {
 $('btn-quit').addEventListener('click', () => {
   pauseModal.classList.add('hidden');
   engine.returnToMenu();
-  updateMenuStats();
+  refreshAllLobbyViews();
 });
 $('btn-retry').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
@@ -933,13 +1155,13 @@ $('btn-retry').addEventListener('click', () => {
 $('btn-go-shop').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
   engine.returnToMenu();
-  renderShop();
-  shopModal.classList.remove('hidden');
+  switchTab('base');
+  updateTopBarAndDots();
 });
 $('btn-go-menu').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
   engine.returnToMenu();
-  updateMenuStats();
+  refreshAllLobbyViews();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -955,4 +1177,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && engine.state === 'playing') engine.togglePause();
 });
 
-updateMenuStats();
+// Periodic patrol clock refresh while in Lobby
+setInterval(() => {
+  if (engine.state === 'menu') {
+    updateTopBarAndDots();
+    if (activeTab === 'battle') renderBattleView();
+  }
+}, 30000);
+
+refreshAllLobbyViews();
