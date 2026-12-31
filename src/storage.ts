@@ -210,13 +210,23 @@ export function createDefaultSave(): SaveData {
     gear: { ...DEFAULT_GEAR },
     gearEnchants: {},
     skillMastery: {},
-    unlockedSkins: ['default', 'vanguard_default', 'pyro_default', 'frost_default', 'void_default'],
+    unlockedSkins: [
+      'default',
+      'vanguard_default',
+      'pyro_default',
+      'frost_default',
+      'void_default',
+      'valkyrie_default',
+      'alchemist_default'
+    ],
     equippedSkin: 'vanguard_default',
     equippedSkinsByHero: {
       vanguard: 'vanguard_default',
       pyro: 'pyro_default',
       frost: 'frost_default',
-      void: 'void_default'
+      void: 'void_default',
+      valkyrie: 'valkyrie_default',
+      alchemist: 'alchemist_default'
     },
     unlockedPets: ['drone_spark'],
     equippedPet: 'drone_spark',
@@ -336,6 +346,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         'pyro_default',
         'frost_default',
         'void_default',
+        'valkyrie_default',
+        'alchemist_default',
         ...(Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : [])
       ])
     ),
@@ -345,6 +357,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       pyro: 'pyro_default',
       frost: 'frost_default',
       void: 'void_default',
+      valkyrie: 'valkyrie_default',
+      alchemist: 'alchemist_default',
       ...(parsed.equippedSkinsByHero || {})
     },
     unlockedPets:

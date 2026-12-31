@@ -12,12 +12,18 @@ export type ZombieKind =
   | 'juggernaut'
   | 'frostling'
   | 'necro'
+  | 'splitter'
+  | 'stalker'
+  | 'acidbug'
+  | 'bannerman'
+  | 'reflector'
+  | 'jammer'
   | 'boss_tyrant'
   | 'boss_butcher';
 
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
-export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void';
+export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void' | 'valkyrie' | 'alchemist';
 export type WeaponId = 'rifle' | 'shotgun' | 'gatling' | 'sniper';
 export type DroneId = 'drone_pulse' | 'drone_missile' | 'drone_frost' | 'drone_rail';
 export type PetGearSlotId = 'collar' | 'core' | 'wing';

@@ -88,6 +88,34 @@ export const HEROES: HeroDef[] = [
     unlockCost: 3280,
     unlockStageIndex: 4,
     unlockCmdLv: 12
+  },
+  {
+    id: 'valkyrie',
+    name: '圣翼女武神',
+    title: '天基裁决',
+    icon: '⚡',
+    sprite: 'assets/skin_valkyrie.png',
+    startSkill: 'skill_orbital',
+    passiveDesc: '开局自带【卫星离子炮 Lv.1】，暴击率 +14%，主枪穿透 +1，光束伤害 +30%',
+    tintHex: 0xfef08a,
+    ringColor: 0xfacc15,
+    unlockCost: 3680,
+    unlockStageIndex: 6,
+    unlockCmdLv: 14
+  },
+  {
+    id: 'alchemist',
+    name: '剧毒生化师',
+    title: '腐蚀领主',
+    icon: '☣️',
+    sprite: 'assets/skin_viper.png',
+    startSkill: 'skill_sawblade',
+    passiveDesc: '开局自带【回旋锯刃 Lv.1】，命中附加3秒剧毒破甲（受击易伤 +18%）',
+    tintHex: 0x86efac,
+    ringColor: 0x4ade80,
+    unlockCost: 3980,
+    unlockStageIndex: 8,
+    unlockCmdLv: 16
   }
 ];
 
@@ -692,6 +720,106 @@ export const HERO_SKINS: HeroSkinDef[] = [
     critBonus: 0.05,
     cdBonus: 0.06,
     wallBonus: 300
+  },
+
+  // ===== ⚡ 圣翼女武神 专属皮肤 =====
+  {
+    id: 'valkyrie_default',
+    heroId: 'valkyrie',
+    name: '圣翼裁决甲',
+    icon: '⚡',
+    sprite: 'assets/skin_valkyrie.png',
+    cost: 0,
+    bonusDesc: '圣翼女武神经典炽金天基翼装',
+    cssFilter: 'none',
+    haloColor: '#facc15',
+    bulletColor: '#fef08a',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'valkyrie_solar',
+    heroId: 'valkyrie',
+    name: '炽阳神谕',
+    icon: '☀️',
+    sprite: 'assets/skin_valkyrie.png',
+    cost: 2480,
+    bonusDesc: '全伤 +14% · 暴击 +6% · 炽阳圣光弹道',
+    cssFilter: 'hue-rotate(-18deg) saturate(1.35) brightness(1.06)',
+    haloColor: '#fb923c',
+    bulletColor: '#fdba74',
+    dmgBonus: 0.14,
+    critBonus: 0.06,
+    cdBonus: 0.03,
+    wallBonus: 140
+  },
+  {
+    id: 'valkyrie_seraph',
+    heroId: 'valkyrie',
+    name: '苍穹六翼神',
+    icon: '👼',
+    sprite: 'assets/skin_valkyrie.png',
+    cost: 3880,
+    bonusDesc: '全伤 +18% · 冷却 -7% · 防线 +260 · 天穹星翼光轮',
+    cssFilter: 'hue-rotate(155deg) saturate(1.25) brightness(1.08)',
+    haloColor: '#38bdf8',
+    bulletColor: '#7dd3fc',
+    dmgBonus: 0.18,
+    critBonus: 0.06,
+    cdBonus: 0.07,
+    wallBonus: 260
+  },
+
+  // ===== ☣️ 剧毒生化师 专属皮肤 =====
+  {
+    id: 'alchemist_default',
+    heroId: 'alchemist',
+    name: '翡翠生化甲',
+    icon: '☣️',
+    sprite: 'assets/skin_viper.png',
+    cost: 0,
+    bonusDesc: '剧毒生化师经典蚀骨机甲',
+    cssFilter: 'none',
+    haloColor: '#4ade80',
+    bulletColor: '#86efac',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'alchemist_plague',
+    heroId: 'alchemist',
+    name: '深渊瘟疫使',
+    icon: '🧪',
+    sprite: 'assets/skin_viper.png',
+    cost: 2680,
+    bonusDesc: '全伤 +15% · 防线 +200 · 紫毒蚀骨弹道',
+    cssFilter: 'hue-rotate(125deg) saturate(1.3) brightness(1.04)',
+    haloColor: '#c084fc',
+    bulletColor: '#d8b4fe',
+    dmgBonus: 0.15,
+    critBonus: 0.04,
+    cdBonus: 0.04,
+    wallBonus: 200
+  },
+  {
+    id: 'alchemist_cyberbio',
+    heroId: 'alchemist',
+    name: '核能炼狱皇',
+    icon: '☢️',
+    sprite: 'assets/skin_viper.png',
+    cost: 3980,
+    bonusDesc: '全伤 +20% · 暴击 +5% · 冷却 -6% · 核能熔毒光环',
+    cssFilter: 'hue-rotate(-55deg) saturate(1.45) brightness(1.06)',
+    haloColor: '#facc15',
+    bulletColor: '#fde047',
+    dmgBonus: 0.2,
+    critBonus: 0.05,
+    cdBonus: 0.06,
+    wallBonus: 260
   }
 ];
 
