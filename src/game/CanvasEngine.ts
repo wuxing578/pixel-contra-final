@@ -1537,7 +1537,7 @@ export class CanvasEngine {
         this.spawnZombie('runner');
         this.spawnZombie('runner');
         // Boss fires 2 (or 3 when Phase-2 Enraged or OVERLORD!) interceptable Mortar Fireballs!
-        const isOverlord = !!boss.bossName?.includes('OVERLORD');
+        const isOverlord = !!boss.bossName?.includes('雷霆机甲');
         const isEnraged = boss.hp < boss.maxHp * 0.5;
         const offsets = isEnraged || isOverlord ? [-115, 0, 115] : [-75, 75];
         const orbSpd = isOverlord ? 245 : 195;
@@ -1704,7 +1704,7 @@ export class CanvasEngine {
       burnDps: 0,
       stunTimer: 0,
       isBoss: true,
-      bossName: 'WORLD TITAN // 末日世界巨兽'
+      bossName: '🌌 末日世界巨兽 · 限时讨伐'
     });
     this.bossSummonTimer = 5.5;
     this.sound.setIntensity(1);
@@ -1741,12 +1741,12 @@ export class CanvasEngine {
     const tier = isCampaign ? (isFinalBoss ? 2 : 1) : Math.max(1, Math.floor(this.wave / 3));
     const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
     const name = isFinalBoss
-      ? 'FINAL LORD // 关底终极尸王'
+      ? '👑 关底终极尸王'
       : tier % 3 === 0
-        ? 'OVERLORD // 雷霆机甲尸王'
+        ? '⚡ 雷霆机甲尸王 · 高能护盾'
         : tier % 3 === 2
-          ? 'BUTCHER // 狂暴屠夫'
-          : 'TYRANT // 暴君尸王';
+          ? '🩸 狂暴屠夫 · 弱雷电'
+          : '🔥 暴君尸王 · 火抗35%';
     const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
     const diffHp =
       this.save.selectedMode === 'campaign'
@@ -2311,8 +2311,8 @@ export class CanvasEngine {
     if (z.isBoss && z.bossName) {
       const isFire = sourceLabel.includes('温压') || sourceLabel.includes('烈焰');
       const isElec = sourceLabel.includes('电磁') || sourceLabel.includes('射线') || sourceLabel.includes('离子');
-      if (z.bossName.includes('TYRANT') && isFire) bossTraitMult = 0.65;
-      else if (z.bossName.includes('BUTCHER') && isElec) bossTraitMult = 1.25;
+      if (z.bossName.includes('暴君') && isFire) bossTraitMult = 0.65;
+      else if (z.bossName.includes('屠夫') && isElec) bossTraitMult = 1.25;
     }
     const finalDmg = Math.max(
       1,
@@ -3208,7 +3208,7 @@ export class CanvasEngine {
       ctx.textAlign = 'center';
       ctx.fillText('👑', 0, -z.size * 0.56);
     }
-    if (z.isBoss && z.bossName?.includes('OVERLORD')) {
+    if (z.isBoss && z.bossName?.includes('雷霆机甲')) {
       const pulse = 1 + Math.sin(this.elapsed * 12) * 0.08;
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
       ctx.lineWidth = 3.5;

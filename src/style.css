@@ -404,13 +404,13 @@ body {
 
 .boss-bar {
   position: absolute;
-  top: 44px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%);
   width: 90%;
   padding: 4px 10px;
-  background: rgba(42, 10, 24, 0.45);
-  border: 1px solid rgba(255, 71, 87, 0.48);
+  background: rgba(42, 10, 24, 0.52);
+  border: 1px solid rgba(255, 71, 87, 0.5);
   border-radius: 10px;
   box-shadow: none;
   backdrop-filter: none;
@@ -421,7 +421,7 @@ body {
 .boss-header {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 900;
   margin-bottom: 3px;
   color: #ffd6e0;
