@@ -203,6 +203,7 @@ export interface EngineCallbacks {
 
 type AssetKey =
   | 'highway'
+  | 'bg_frost'
   | 'wall'
   | 'hero'
   | 'hero_pyro'
@@ -210,8 +211,10 @@ type AssetKey =
   | 'hero_void'
   | 'skin_valkyrie'
   | 'skin_reaper'
+  | 'skin_phantom'
   | 'skin_voidemperor'
   | 'skin_frostqueen'
+  | 'skin_viper'
   | 'pet_spark'
   | 'pet_phoenix'
   | 'pet_frostowl'
@@ -443,6 +446,7 @@ export class CanvasEngine {
   private preloadImages(): void {
     const manifest: Record<AssetKey, string> = {
       highway: './assets/highway_bg.jpg',
+      bg_frost: './assets/bg_frost.jpg',
       wall: './assets/wall_tex.jpg',
       hero: './assets/hero.png',
       hero_pyro: './assets/hero_pyro.png',
@@ -450,8 +454,10 @@ export class CanvasEngine {
       hero_void: './assets/hero_void.png',
       skin_valkyrie: './assets/skin_valkyrie.png',
       skin_reaper: './assets/skin_reaper.png',
+      skin_phantom: './assets/skin_phantom.png',
       skin_voidemperor: './assets/skin_voidemperor.png',
       skin_frostqueen: './assets/skin_frostqueen.png',
+      skin_viper: './assets/skin_viper.png',
       pet_spark: './assets/pet_spark.png',
       pet_phoenix: './assets/pet_phoenix.png',
       pet_frostowl: './assets/pet_frostowl.png',
@@ -3073,8 +3079,10 @@ export class CanvasEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // 1. Hand-Painted Highway Background (Zoomed-out 0.82x tactical camera feel, seamless top mirror!)
-    const bg = this.images.highway;
+    // 1. Hand-Painted Stage-Themed Highway Background (Frost Glacier map for ice chapters!)
+    const curSt = this.getCurrentStage();
+    const isFrostStage = curSt.id === 'frostland' || (curSt.index >= 9 && curSt.index <= 16);
+    const bg = (isFrostStage ? this.images.bg_frost : this.images.highway) || this.images.highway;
     if (bg && bg.complete && bg.naturalWidth > 0) {
       const segH = Math.round(STAGE_H * 0.82);
       const topGap = STAGE_H - segH;
@@ -3811,8 +3819,10 @@ export class CanvasEngine {
     const skinAssetMap: Record<string, AssetKey> = {
       golden_valkyrie: 'skin_valkyrie',
       crimson_reaper: 'skin_reaper',
+      cyber_phantom: 'skin_phantom',
       void_emperor: 'skin_voidemperor',
-      frost_queen: 'skin_frostqueen'
+      frost_queen: 'skin_frostqueen',
+      emerald_viper: 'skin_viper'
     };
     const heroKey: AssetKey =
       skinAssetMap[skin.id] ||
