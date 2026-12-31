@@ -15,7 +15,9 @@ export const HEROES: HeroDef[] = [
     startSkill: 'gun_volley',
     passiveDesc: '开局自带【枪械齐射 Lv.1】，防线最大血量 +150',
     tintHex: 0xffffff,
-    ringColor: 0x38bdf8
+    ringColor: 0x38bdf8,
+    unlockCost: 0,
+    unlockStageIndex: 0
   },
   {
     id: 'pyro',
@@ -25,7 +27,9 @@ export const HEROES: HeroDef[] = [
     startSkill: 'skill_thermobaric',
     passiveDesc: '开局自带【温压燃烧弹 Lv.1】，火焰与爆炸伤害 +25%',
     tintHex: 0xffd1b3,
-    ringColor: 0xff7b00
+    ringColor: 0xff7b00,
+    unlockCost: 600,
+    unlockStageIndex: 1
   },
   {
     id: 'frost',
@@ -35,15 +39,18 @@ export const HEROES: HeroDef[] = [
     startSkill: 'skill_cryo',
     passiveDesc: '开局自带【干冰急冻弹 Lv.1】，暴击率 +12%，冰冻延长 35%',
     tintHex: 0xc2f0ff,
-    ringColor: 0x7dd3fc
+    ringColor: 0x7dd3fc,
+    unlockCost: 1200,
+    unlockStageIndex: 2
   }
 ];
 
 export const STAGES: StageDef[] = [
   {
     id: 'highway',
-    name: '废弃公路',
-    subtitle: '白昼 · 1.0x 金币',
+    index: 1,
+    name: '1·废弃公路',
+    subtitle: '难度 1.0x',
     icon: '🛣️',
     skyColor: 0x3b82d6,
     fogColor: 0x5da4e8,
@@ -51,33 +58,68 @@ export const STAGES: StageDef[] = [
     roadTint: 0xffffff,
     hpMult: 1.0,
     spawnRateMult: 1.0,
-    creditMult: 1.0
+    creditMult: 1.0,
+    firstClearReward: 250
   },
   {
     id: 'sunset',
-    name: '黄昏立交',
-    subtitle: '落日 · 1.35x 金币',
+    index: 2,
+    name: '2·黄昏立交',
+    subtitle: '难度 1.8x',
     icon: '🌇',
     skyColor: 0xb4533c,
     fogColor: 0xd97746,
     groundColor: 0x3b2626,
     roadTint: 0xffdfc4,
-    hpMult: 1.3,
-    spawnRateMult: 1.18,
-    creditMult: 1.35
+    hpMult: 1.8,
+    spawnRateMult: 1.15,
+    creditMult: 1.35,
+    firstClearReward: 400
   },
   {
     id: 'bloodmoon',
-    name: '血月禁区',
-    subtitle: '噩梦 · 1.8x 金币',
+    index: 3,
+    name: '3·血月禁区',
+    subtitle: '难度 3.2x',
     icon: '🌑',
     skyColor: 0x1c1233,
     fogColor: 0x311847,
     groundColor: 0x171024,
     roadTint: 0xd4bfff,
-    hpMult: 1.65,
-    spawnRateMult: 1.35,
-    creditMult: 1.8
+    hpMult: 3.2,
+    spawnRateMult: 1.3,
+    creditMult: 1.8,
+    firstClearReward: 650
+  },
+  {
+    id: 'toxic',
+    index: 4,
+    name: '4·毒雾深渊',
+    subtitle: '难度 5.5x',
+    icon: '☣️',
+    skyColor: 0x112b1f,
+    fogColor: 0x1e4d36,
+    groundColor: 0x102119,
+    roadTint: 0xd9f99d,
+    hpMult: 5.5,
+    spawnRateMult: 1.45,
+    creditMult: 2.4,
+    firstClearReward: 1000
+  },
+  {
+    id: 'apocalypse',
+    index: 5,
+    name: '5·终焉尸城',
+    subtitle: '难度 9.5x',
+    icon: '🌋',
+    skyColor: 0x2b0b12,
+    fogColor: 0x521220,
+    groundColor: 0x1f0a0f,
+    roadTint: 0xffc2c2,
+    hpMult: 9.5,
+    spawnRateMult: 1.6,
+    creditMult: 3.2,
+    firstClearReward: 1800
   }
 ];
 

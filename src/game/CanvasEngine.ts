@@ -172,6 +172,9 @@ export interface EngineCallbacks {
     level: number;
     creditsEarned: number;
     isNewBest: boolean;
+    victory: boolean;
+    stars: number;
+    firstClearBonus: number;
   }) => void;
 }
 
@@ -454,7 +457,8 @@ export class CanvasEngine {
     this.damageLog = {};
 
     this.state = 'playing';
-    this.showBanner(`${stage.icon} ${stage.name} · ${hero.name}出击！`, 2.4);
+    const modeLabel = this.save.selectedMode === 'campaign' ? '闯关(10波)' : '无尽挑战';
+    this.showBanner(`${stage.icon} ${stage.name} · ${modeLabel}`, 2.4);
     this.emitHud();
   }
 
@@ -1145,13 +1149,19 @@ export class CanvasEngine {
       this.waveTimer -= dt;
       if (this.waveTimer <= 0) {
         this.wave++;
-        this.waveTimer = 28;
-        if (this.wave % 3 === 0) {
+        this.waveTimer = 26;
+        const isCampaign = this.save.selectedMode === 'campaign';
+        if (isCampaign && (this.wave === 5 || this.wave === 10)) {
+          this.spawnBoss();
+        } else if (!isCampaign && this.wave % 3 === 0) {
           this.spawnBoss();
         } else if (this.wave % 5 === 0) {
           this.triggerWeatherEvent();
         } else {
-          this.showBanner(`第 ${this.wave} 波 // 尸潮规模升级！`, 2.2);
+          this.showBanner(
+            isCampaign ? `第 ${this.wave}/10 波 // 尸潮来袭！` : `第 ${this.wave} 波 // 无尽尸潮升级！`,
+            2.2
+          );
           this.sound.playLevelUp();
         }
       }
@@ -1224,16 +1234,18 @@ export class CanvasEngine {
       else if (this.wave >= 3 && r > 0.96) kind = 'spitter';
     }
 
-    const scale = (1 + (this.wave - 1) * 0.28) * this.getCurrentStage().hpMult * (isElite ? 2.4 : 1);
+    // Balanced exponential scaling past wave 10 so high waves are genuinely challenging!
+    const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
+    const scale = (1 + (this.wave - 1) * 0.34) * expScale * this.getCurrentStage().hpMult * (isElite ? 2.4 : 1);
     const cfg: Record<
       Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>,
       { hp: number; spd: number; rad: number; size: number; dmg: number; xp: number; score: number; cred: number }
     > = {
-      walker: { hp: 52, spd: 58, rad: 24, size: 78, dmg: 18, xp: 10, score: 25, cred: 2 },
-      runner: { hp: 42, spd: 102, rad: 22, size: 70, dmg: 16, xp: 13, score: 35, cred: 3 },
-      bucket: { hp: 165, spd: 44, rad: 28, size: 92, dmg: 26, xp: 24, score: 65, cred: 5 },
-      boomer: { hp: 125, spd: 50, rad: 32, size: 104, dmg: 75, xp: 28, score: 80, cred: 6 },
-      spitter: { hp: 70, spd: 48, rad: 24, size: 82, dmg: 20, xp: 20, score: 55, cred: 5 }
+      walker: { hp: 56, spd: 58, rad: 24, size: 78, dmg: 18, xp: 10, score: 25, cred: 0.45 },
+      runner: { hp: 46, spd: 104, rad: 22, size: 70, dmg: 16, xp: 13, score: 35, cred: 0.6 },
+      bucket: { hp: 175, spd: 44, rad: 28, size: 92, dmg: 26, xp: 24, score: 65, cred: 1.2 },
+      boomer: { hp: 135, spd: 52, rad: 32, size: 104, dmg: 78, xp: 28, score: 80, cred: 1.5 },
+      spitter: { hp: 74, spd: 48, rad: 24, size: 82, dmg: 20, xp: 20, score: 55, cred: 1.2 }
     };
     const st = cfg[kind as Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>];
 
@@ -1263,10 +1275,19 @@ export class CanvasEngine {
   }
 
   private spawnBoss(): void {
-    const tier = Math.floor(this.wave / 3);
-    const kind: ZombieKind = tier % 2 === 1 ? 'boss_tyrant' : 'boss_butcher';
-    const name = kind === 'boss_tyrant' ? 'TYRANT // 暴君尸王' : 'BUTCHER // 狂暴屠夫';
-    const hp = Math.round(1900 * Math.pow(1.65, tier - 1) * this.getCurrentStage().hpMult);
+    const isCampaign = this.save.selectedMode === 'campaign';
+    const isFinalBoss = isCampaign && this.wave === 10;
+    const tier = isCampaign ? (isFinalBoss ? 2 : 1) : Math.max(1, Math.floor(this.wave / 3));
+    const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
+    const name = isFinalBoss
+      ? 'FINAL LORD // 关底终极尸王'
+      : kind === 'boss_tyrant'
+        ? 'TYRANT // 暴君尸王'
+        : 'BUTCHER // 狂暴屠夫';
+    const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
+    const hp = Math.round(
+      2100 * Math.pow(1.75, tier - 1) * expScale * this.getCurrentStage().hpMult * (isFinalBoss ? 1.45 : 1)
+    );
 
     this.zombies.push({
       id: this.nextId++,
@@ -1275,13 +1296,13 @@ export class CanvasEngine {
       y: -60,
       hp,
       maxHp: hp,
-      speed: 38 + tier * 4,
+      speed: 38 + Math.min(28, tier * 4),
       radius: 58,
-      size: 175,
+      size: isFinalBoss ? 190 : 175,
       wallDamage: 65 * tier,
       xpValue: 180,
       scoreValue: 1800 * tier,
-      creditValue: 65 * tier,
+      creditValue: 35 * tier,
       attackTimer: 1.3,
       flashTimer: 0,
       freezeTimer: 0,
@@ -1734,13 +1755,15 @@ export class CanvasEngine {
       this.sound.playExplosion(true);
       this.sound.setIntensity(0);
       this.shake = 16;
-      this.wallHp = Math.min(this.wallMaxHp, this.wallHp + Math.round(this.wallMaxHp * 0.2));
-      if (this.wave === 6) {
-        this.creditsEarned += 150;
-        this.showBanner('🎉 关卡通关！额外奖励 +150 💎 · 进入无尽模式！', 3.4);
-      } else {
-        this.showBanner('🏆 尸王已击杀！防线修复 +20%！', 2.6);
+
+      // Campaign Mode Wave 10 Final Boss Defeated => VICTORY!
+      if (this.save.selectedMode === 'campaign' && this.wave >= 10) {
+        this.triggerCampaignVictory();
+        return;
       }
+
+      this.wallHp = Math.min(this.wallMaxHp, this.wallHp + Math.round(this.wallMaxHp * 0.2));
+      this.showBanner('🏆 尸王已击杀！防线修复 +20%！', 2.6);
       this.waveTimer = 4;
     } else {
       this.spawnSparks(z.x, z.y, '#84cc16', 10);
@@ -1754,7 +1777,11 @@ export class CanvasEngine {
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
       const stageCred = this.getCurrentStage().creditMult * (this.weatherEvent === 'goldrush' ? 2.5 : 1);
-      this.creditsEarned += Math.max(1, Math.round(z.creditValue * stageCred * (1 + this.save.meta.greed * 0.15)));
+      const rawGold = z.creditValue * stageCred * (1 + this.save.meta.greed * 0.15);
+      // Fractional probabilistic drop for balanced economy
+      const whole = Math.floor(rawGold);
+      const frac = rawGold - whole;
+      this.creditsEarned += whole + (Math.random() < frac ? 1 : 0);
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
 
       const killHeal = this.getGemStatSum('wallKillHeal');
@@ -1814,10 +1841,35 @@ export class CanvasEngine {
     this.callbacks.onLevelUpChoices(choices);
   }
 
+  private triggerCampaignVictory(): void {
+    this.state = 'gameover';
+    this.sound.playOverdrive();
+    const hpRatio = this.wallHp / this.wallMaxHp;
+    const stars = hpRatio >= 0.95 ? 3 : hpRatio >= 0.55 ? 2 : 1;
+    const stage = this.getCurrentStage();
+    const isFirstClear = !this.save.clearedStages[stage.id];
+    const firstClearBonus = isFirstClear ? stage.firstClearReward : 0;
+    const totalCredits = this.creditsEarned + firstClearBonus;
+    const isNewBest = this.score > this.save.bestScore;
+
+    this.emitHud();
+    this.callbacks.onGameOver({
+      score: this.score,
+      wave: this.wave,
+      kills: this.kills,
+      level: this.level,
+      creditsEarned: totalCredits,
+      isNewBest,
+      victory: true,
+      stars,
+      firstClearBonus
+    });
+  }
+
   private damageWall(raw: number): void {
     if (this.state !== 'playing') return;
     const gemArmor = this.getGemStatSum('wallArmor') / 100;
-    const mult = Math.max(0.35, 1 - this.save.meta.wallArmor * 0.08 - gemArmor);
+    const mult = Math.max(0.35, 1 - this.save.meta.wallArmor * 0.06 - gemArmor);
     const dmg = Math.max(1, Math.round(raw * mult));
     this.wallHp = Math.max(0, this.wallHp - dmg);
     this.wallHitFlash = 1;
@@ -1837,7 +1889,10 @@ export class CanvasEngine {
         kills: this.kills,
         level: this.level,
         creditsEarned: this.creditsEarned,
-        isNewBest
+        isNewBest,
+        victory: false,
+        stars: 0,
+        firstClearBonus: 0
       });
     }
     this.emitHud();
@@ -2035,6 +2090,20 @@ export class CanvasEngine {
       g.addColorStop(0, 'rgba(120, 15, 65, 0.45)');
       g.addColorStop(0.5, 'rgba(30, 15, 60, 0.38)');
       g.addColorStop(1, 'rgba(15, 8, 30, 0.48)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+    } else if (stage.id === 'toxic') {
+      const g = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+      g.addColorStop(0, 'rgba(20, 95, 45, 0.45)');
+      g.addColorStop(0.5, 'rgba(40, 110, 35, 0.28)');
+      g.addColorStop(1, 'rgba(10, 35, 20, 0.45)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+    } else if (stage.id === 'apocalypse') {
+      const g = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+      g.addColorStop(0, 'rgba(165, 18, 28, 0.5)');
+      g.addColorStop(0.5, 'rgba(65, 12, 22, 0.38)');
+      g.addColorStop(1, 'rgba(22, 6, 12, 0.52)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
     }

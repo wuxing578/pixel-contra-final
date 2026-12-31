@@ -12,7 +12,8 @@ export type ZombieKind =
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
 export type HeroId = 'vanguard' | 'pyro' | 'frost';
-export type StageId = 'highway' | 'sunset' | 'bloodmoon';
+export type StageId = 'highway' | 'sunset' | 'bloodmoon' | 'toxic' | 'apocalypse';
+export type GameMode = 'campaign' | 'endless';
 
 export interface HeroDef {
   id: HeroId;
@@ -23,10 +24,13 @@ export interface HeroDef {
   passiveDesc: string;
   tintHex: number;
   ringColor: number;
+  unlockCost: number;
+  unlockStageIndex: number; // 0 = free, 1 = clear stage 1, etc.
 }
 
 export interface StageDef {
   id: StageId;
+  index: number;
   name: string;
   subtitle: string;
   icon: string;
@@ -37,6 +41,7 @@ export interface StageDef {
   hpMult: number;
   spawnRateMult: number;
   creditMult: number;
+  firstClearReward: number;
 }
 
 export type GemStatType =
@@ -100,8 +105,11 @@ export interface SaveData {
   bestScore: number;
   bestWave: number;
   totalKills: number;
+  selectedMode: GameMode;
   selectedHero: HeroId;
   selectedStage: StageId;
+  unlockedHeroes: HeroId[];
+  clearedStages: Record<string, number>; // stageId -> best stars (1..3)
   gems: GemItem[];
   equippedGemIds: string[];
   claimedBounties: string[];

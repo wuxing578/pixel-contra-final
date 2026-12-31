@@ -38,6 +38,20 @@ const engine = new CanvasEngine(canvas, sound, save, {
   onHudUpdate: (hud) => renderHud(hud),
   onLevelUpChoices: (choices) => showLevelUpModal(choices),
   onGameOver: (summary) => {
+    if (summary.victory) {
+      const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
+      const prevStars = save.clearedStages[stage.id] || 0;
+      if (summary.stars > prevStars) save.clearedStages[stage.id] = summary.stars;
+
+      // Auto-unlock heroes whose stage requirement is met!
+      const clearedCount = Object.keys(save.clearedStages).length;
+      for (const h of HEROES) {
+        if (h.unlockStageIndex <= clearedCount && !save.unlockedHeroes.includes(h.id)) {
+          save.unlockedHeroes.push(h.id);
+        }
+      }
+    }
+
     recordRunResult(
       save,
       summary.score,
@@ -48,6 +62,32 @@ const engine = new CanvasEngine(canvas, sound, save, {
     );
     engine.updateSaveRef(save);
     updateMenuStats();
+
+    const tag = $('go-tag');
+    const title = $('go-title');
+    const starsEl = $('go-stars');
+    const fcEl = $('go-firstclear');
+
+    if (summary.victory) {
+      tag.textContent = 'MISSION COMPLETE // 防线守卫成功';
+      tag.classList.remove('danger');
+      title.textContent = '🏆 关卡胜利！';
+      starsEl.textContent = '★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars);
+      starsEl.style.color = '#ffd43b';
+      starsEl.classList.remove('hidden');
+      if (summary.firstClearBonus > 0) {
+        fcEl.textContent = `🎉 首通解锁下一关！奖励 +💎 ${summary.firstClearBonus}`;
+        fcEl.classList.remove('hidden');
+      } else {
+        fcEl.classList.add('hidden');
+      }
+    } else {
+      tag.textContent = 'WALL BREACHED // 防线失守';
+      tag.classList.add('danger');
+      title.textContent = '战斗结算';
+      starsEl.classList.add('hidden');
+      fcEl.classList.add('hidden');
+    }
 
     $('go-score').textContent = summary.score.toLocaleString();
     $('go-wave').textContent = String(summary.wave);
@@ -310,17 +350,50 @@ function renderBounties(): void {
   }
 }
 
+function isStageUnlocked(stageIndex: number): boolean {
+  if (stageIndex <= 1) return true;
+  const prev = STAGES.find((s) => s.index === stageIndex - 1);
+  return prev ? (save.clearedStages[prev.id] || 0) > 0 : false;
+}
+
+function isEndlessUnlocked(): boolean {
+  return (save.clearedStages.highway || 0) > 0 || save.bestWave >= 10;
+}
+
 function renderHeroAndStageSelectors(): void {
+  // Mode tabs
+  const endlessOpen = isEndlessUnlocked();
+  if (!endlessOpen && save.selectedMode === 'endless') save.selectedMode = 'campaign';
+  $('mode-campaign').classList.toggle('active', save.selectedMode === 'campaign');
+  $('mode-endless').classList.toggle('active', save.selectedMode === 'endless');
+  $('mode-endless').textContent = endlessOpen ? '♾️ 无尽模式' : '🔒 无尽 (通关1关)';
+
   const heroBox = $('hero-selector');
   heroBox.innerHTML = '';
   const activeHero = HEROES.find((h) => h.id === save.selectedHero) || HEROES[0];
   $('hero-passive-hint').textContent = `${activeHero.icon} ${activeHero.passiveDesc}`;
 
   for (const h of HEROES) {
+    const unlocked = save.unlockedHeroes.includes(h.id);
     const btn = document.createElement('button');
-    btn.className = `sel-card ${h.id === save.selectedHero ? 'active' : ''}`;
-    btn.innerHTML = `<span class="sel-icon">${h.icon}</span><span class="sel-name">${h.name}</span><span class="sel-sub">${h.title}</span>`;
+    btn.className = `sel-card ${h.id === save.selectedHero ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
+    btn.innerHTML = `<span class="sel-icon">${unlocked ? h.icon : '🔒'}</span><span class="sel-name">${h.name}</span><span class="sel-sub">${unlocked ? h.title : `💎${h.unlockCost}解锁`}</span>`;
     btn.addEventListener('click', () => {
+      if (!unlocked) {
+        if (save.credits >= h.unlockCost) {
+          save.credits -= h.unlockCost;
+          save.unlockedHeroes.push(h.id);
+          save.selectedHero = h.id;
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.unlock();
+          sound.playOverdrive();
+          updateMenuStats();
+        } else {
+          alert(`需要通关第 ${h.unlockStageIndex} 关或消耗 💎 ${h.unlockCost} 解锁【${h.name}】！`);
+        }
+        return;
+      }
       save.selectedHero = h.id;
       persistSave(save);
       engine.updateSaveRef(save);
@@ -333,11 +406,21 @@ function renderHeroAndStageSelectors(): void {
 
   const stageBox = $('stage-selector');
   stageBox.innerHTML = '';
+  const clearedCount = Object.keys(save.clearedStages).length;
+  $('stage-unlock-hint').textContent = `(已通关 ${clearedCount}/${STAGES.length})`;
+
   for (const s of STAGES) {
+    const unlocked = isStageUnlocked(s.index);
+    const stars = save.clearedStages[s.id] || 0;
+    const starStr = stars > 0 ? '★'.repeat(stars) : unlocked ? s.subtitle : `需通第${s.index - 1}关`;
     const btn = document.createElement('button');
-    btn.className = `sel-card ${s.id === save.selectedStage ? 'active' : ''}`;
-    btn.innerHTML = `<span class="sel-icon">${s.icon}</span><span class="sel-name">${s.name}</span><span class="sel-sub">${s.subtitle}</span>`;
+    btn.className = `sel-card ${s.id === save.selectedStage ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
+    btn.innerHTML = `<span class="sel-icon">${unlocked ? s.icon : '🔒'}</span><span class="sel-name">${s.name}</span><span class="sel-sub" style="color:${stars > 0 ? '#ffd43b' : '#cbd5e1'}">${starStr}</span>`;
     btn.addEventListener('click', () => {
+      if (!unlocked) {
+        alert(`请先在【闯关模式】中通关上一关解锁【${s.name}】！`);
+        return;
+      }
       save.selectedStage = s.id;
       persistSave(save);
       engine.updateSaveRef(save);
@@ -458,6 +541,24 @@ function renderRank(): void {
     .join('');
   list.innerHTML = head + rows;
 }
+
+$('mode-campaign').addEventListener('click', () => {
+  save.selectedMode = 'campaign';
+  persistSave(save);
+  engine.updateSaveRef(save);
+  renderHeroAndStageSelectors();
+});
+
+$('mode-endless').addEventListener('click', () => {
+  if (!isEndlessUnlocked()) {
+    alert('请先在【闯关模式】通关第 1 关（废弃公路）解锁无尽模式！');
+    return;
+  }
+  save.selectedMode = 'endless';
+  persistSave(save);
+  engine.updateSaveRef(save);
+  renderHeroAndStageSelectors();
+});
 
 $('btn-play').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');

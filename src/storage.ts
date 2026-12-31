@@ -17,8 +17,11 @@ export function createDefaultSave(): SaveData {
     bestScore: 0,
     bestWave: 1,
     totalKills: 0,
+    selectedMode: 'campaign',
     selectedHero: 'vanguard',
     selectedStage: 'highway',
+    unlockedHeroes: ['vanguard'],
+    clearedStages: {},
     gems: [
       {
         uid: 'gem_starter_1',
@@ -53,8 +56,11 @@ export function loadSave(): SaveData {
       bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
       bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
       totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
+      selectedMode: parsed.selectedMode === 'endless' ? 'endless' : 'campaign',
       selectedHero: parsed.selectedHero || 'vanguard',
       selectedStage: parsed.selectedStage || 'highway',
+      unlockedHeroes: Array.isArray(parsed.unlockedHeroes) ? parsed.unlockedHeroes : ['vanguard'],
+      clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
       gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
       equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
       claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
