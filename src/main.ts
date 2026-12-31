@@ -354,18 +354,44 @@ function updateTopBarAndDots(): void {
 
   const metaSum = Object.values(save.meta).reduce((a, b) => a + b, 0);
   const gearSum = Object.values(save.gear).reduce((a, b) => a + b, 0);
+  const enchantPower = Object.values(save.gearEnchants || {}).reduce(
+    (s, e) => s + (e ? (e.rarity === 'legendary' ? 220 : e.rarity === 'epic' ? 130 : 70) : 0),
+    0
+  );
   const masterySum = Object.values(save.skillMastery || {}).reduce((a, b) => a + b, 0);
+  const skinPower = Math.max(0, (save.unlockedSkins?.length || 1) - 1) * 260;
+  const petPower = (save.petLevels?.[save.equippedPet] || 1) * 60 + Math.max(0, (save.unlockedPets?.length || 1) - 1) * 200;
   const setBonusPower = getGearSetTier(save.gear) * 320;
   const gemPower = save.equippedGemIds.reduce((sum, id) => {
     const g = save.gems.find((x) => x.uid === id);
     if (!g) return sum;
     const mult =
       g.rarity === 'mythic' ? 500 : g.rarity === 'legendary' ? 280 : g.rarity === 'epic' ? 150 : g.rarity === 'rare' ? 80 : 40;
-    return sum + mult;
+    return sum + mult + (g.stars || 0) * 180;
   }, 0);
-  const power = 100 + metaSum * 65 + gearSum * 35 + masterySum * 45 + setBonusPower + gemPower + save.bestWave * 25;
+  const power =
+    100 +
+    metaSum * 65 +
+    gearSum * 35 +
+    enchantPower +
+    masterySum * 45 +
+    skinPower +
+    petPower +
+    setBonusPower +
+    gemPower +
+    save.bestWave * 25;
   const rankTitle =
-    power >= 2500 ? '防线元帅' : power >= 1500 ? '五星上将' : power >= 900 ? '钢铁上校' : power >= 450 ? '先锋少尉' : '防线新兵';
+    power >= 8000
+      ? '传奇统帅'
+      : power >= 4500
+        ? '防线元帅'
+        : power >= 2200
+          ? '五星上将'
+          : power >= 1000
+            ? '钢铁上校'
+            : power >= 450
+              ? '先锋少尉'
+              : '防线新兵';
   $('menu-rank-badge').textContent = `🎖️ ${rankTitle} · ${power.toLocaleString()}`;
 
   // Toggles sync
@@ -392,9 +418,13 @@ function updateTopBarAndDots(): void {
   $('dot-battle').classList.toggle('hidden', patrol.mins < 5);
 
   const canMerge = (['common', 'rare', 'epic', 'legendary'] as UpgradeRarity[]).some(
-    (r) => save.gems.filter((g) => g.rarity === r && !save.equippedGemIds.includes(g.uid)).length >= 3
+    (r) =>
+      save.gems.filter(
+        (g) => g.rarity === r && !save.equippedGemIds.includes(g.uid) && !save.lockedGemIds.includes(g.uid)
+      ).length >= 3
   );
-  $('dot-gems').classList.toggle('hidden', save.credits < GEM_DRAW_COST && !canMerge);
+  const smeltReady = (save.smeltCharge || 0) >= 100;
+  $('dot-gems').classList.toggle('hidden', save.credits < GEM_DRAW_COST && !canMerge && !smeltReady);
 
   const canAffordMeta = META_UPGRADES.some((def) => {
     const lv = save.meta[def.id] || 0;
@@ -404,7 +434,11 @@ function updateTopBarAndDots(): void {
     const lv = save.gear[g.id] || 1;
     return lv < GEAR_MAX_LEVEL && save.gold >= getGearUpgradeCost(lv);
   });
-  $('dot-base').classList.toggle('hidden', !canAffordMeta && !canAffordGear);
+  const canAffordMastery = SKILL_MASTERY_LIST.some((sk) => {
+    const lv = save.skillMastery[sk.id] || 0;
+    return lv < SKILL_MASTERY_MAX && save.gold >= getSkillMasteryCost(lv);
+  });
+  $('dot-base').classList.toggle('hidden', !canAffordMeta && !canAffordGear && !canAffordMastery);
 
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = save.lastDailyDate !== today;
@@ -858,8 +892,13 @@ function renderGems(): void {
       }
       selGem.name = next.name;
       selGem.stat = next.stat;
-      selGem.value = next.value;
-      selGem.desc = next.desc;
+      const starLv = selGem.stars || 0;
+      selGem.value =
+        starLv > 0
+          ? Math.max(next.value + starLv, Math.round(next.value * Math.pow(1.25, starLv)))
+          : next.value;
+      const m = GEM_STAT_META[selGem.stat];
+      selGem.desc = starLv > 0 ? `${m.short} ${m.fmt(selGem.value)}（★${starLv}突破）` : next.desc;
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
@@ -1193,14 +1232,41 @@ $('btn-forge-best').addEventListener('click', () => {
 
 $('btn-auto-equip-gems').addEventListener('click', () => {
   const rank: Record<UpgradeRarity, number> = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
-  const sorted = [...save.gems].sort((a, b) => rank[b.rarity] - rank[a.rarity] || b.value - a.value);
-  save.equippedGemIds = sorted.slice(0, 3).map((g) => g.uid);
+  const statWeight: Record<GemStatType, number> = {
+    gunDmg: 7,
+    cooldown: 6,
+    critRate: 5,
+    startPierce: 4,
+    bossDmg: 3,
+    wallArmor: 2,
+    wallKillHeal: 1
+  };
+  const scoreGem = (g: GemItem) =>
+    rank[g.rarity] * 1000 + (g.stars || 0) * 350 + statWeight[g.stat] * 25 + Math.min(20, g.value * 0.2);
+  const sorted = [...save.gems].sort((a, b) => scoreGem(b) - scoreGem(a));
+  const picked: GemItem[] = [];
+  const usedStats = new Set<GemStatType>();
+  // First pass: pick highest-power gems with distinct core stats
+  for (const g of sorted) {
+    if (picked.length >= 3) break;
+    if (!usedStats.has(g.stat)) {
+      picked.push(g);
+      usedStats.add(g.stat);
+    }
+  }
+  // Fill remaining slots if fewer than 3 distinct stats exist
+  for (const g of sorted) {
+    if (picked.length >= 3) break;
+    if (!picked.includes(g)) picked.push(g);
+  }
+  save.equippedGemIds = picked.map((g) => g.uid);
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();
   sound.playOverdrive();
   renderGems();
   updateTopBarAndDots();
+  showToast('⚡ 已智能装配综合战力最强 3 颗核心宝石！');
 });
 
 $('btn-claim-all-rewards').addEventListener('click', () => {
