@@ -50,44 +50,56 @@ export function createDefaultSave(): SaveData {
   };
 }
 
+export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
+  const def = createDefaultSave();
+  return {
+    gold:
+      typeof parsed.gold === 'number' && Number.isFinite(parsed.gold)
+        ? Math.max(0, Math.round(parsed.gold))
+        : 600 + Math.min(25000, Math.round((parsed.credits || 0) * 0.4)),
+    credits:
+      typeof parsed.credits === 'number' && Number.isFinite(parsed.credits)
+        ? Math.max(0, Math.round(parsed.credits))
+        : def.credits,
+    gachaPity:
+      typeof parsed.gachaPity === 'number' && Number.isFinite(parsed.gachaPity)
+        ? Math.max(0, Math.round(parsed.gachaPity))
+        : 0,
+    lastPatrolTime:
+      typeof parsed.lastPatrolTime === 'number' && Number.isFinite(parsed.lastPatrolTime)
+        ? parsed.lastPatrolTime
+        : Date.now() - 15 * 60 * 1000,
+    passXp:
+      typeof parsed.passXp === 'number' && Number.isFinite(parsed.passXp)
+        ? Math.max(0, Math.round(parsed.passXp))
+        : 0,
+    claimedPassTiers: Array.isArray(parsed.claimedPassTiers) ? parsed.claimedPassTiers : [],
+    bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
+    bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
+    totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
+    selectedMode:
+      parsed.selectedMode === 'endless' || parsed.selectedMode === 'daily'
+        ? parsed.selectedMode
+        : 'campaign',
+    selectedHero: parsed.selectedHero || 'vanguard',
+    selectedStage: parsed.selectedStage || 'highway',
+    unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length > 0 ? parsed.unlockedHeroes : ['vanguard'],
+    clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
+    gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
+    equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
+    claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
+    lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,
+    meta: { ...def.meta, ...(parsed.meta || {}) },
+    leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
+    settings: { ...def.settings, ...(parsed.settings || {}) }
+  };
+}
+
 export function loadSave(): SaveData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDefaultSave();
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const def = createDefaultSave();
-    return {
-      gold:
-        typeof parsed.gold === 'number'
-          ? parsed.gold
-          : 600 + Math.min(25000, Math.round((parsed.credits || 0) * 0.4)),
-      credits: typeof parsed.credits === 'number' ? parsed.credits : def.credits,
-      gachaPity: typeof parsed.gachaPity === 'number' ? parsed.gachaPity : 0,
-      lastPatrolTime:
-        typeof parsed.lastPatrolTime === 'number'
-          ? parsed.lastPatrolTime
-          : Date.now() - 15 * 60 * 1000,
-      passXp: typeof parsed.passXp === 'number' ? parsed.passXp : 0,
-      claimedPassTiers: Array.isArray(parsed.claimedPassTiers) ? parsed.claimedPassTiers : [],
-      bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
-      bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
-      totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
-      selectedMode:
-        parsed.selectedMode === 'endless' || parsed.selectedMode === 'daily'
-          ? parsed.selectedMode
-          : 'campaign',
-      selectedHero: parsed.selectedHero || 'vanguard',
-      selectedStage: parsed.selectedStage || 'highway',
-      unlockedHeroes: Array.isArray(parsed.unlockedHeroes) ? parsed.unlockedHeroes : ['vanguard'],
-      clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
-      gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
-      equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
-      claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
-      lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,
-      meta: { ...def.meta, ...(parsed.meta || {}) },
-      leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
-      settings: { ...def.settings, ...(parsed.settings || {}) }
-    };
+    return sanitizeSave(JSON.parse(raw) as Partial<SaveData>);
   } catch {
     return createDefaultSave();
   }

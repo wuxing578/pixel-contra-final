@@ -15,7 +15,7 @@ import {
 } from './constants';
 import { SoundEngine } from './audio/SoundEngine';
 import { CanvasEngine } from './game/CanvasEngine';
-import { loadSave, persistSave, recordRunResult } from './storage';
+import { loadSave, persistSave, recordRunResult, sanitizeSave } from './storage';
 import type { GemItem, GemStatType, HudSnapshot, UpgradeDef, UpgradeRarity } from './types';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -899,6 +899,8 @@ $('mode-daily').addEventListener('click', () => {
 // Play & Base Upgrade All
 $('btn-play').addEventListener('click', () => {
   gameoverModal.classList.add('hidden');
+  levelupModal.classList.add('hidden');
+  settingsModal.classList.add('hidden');
   engine.startNewRun();
 });
 
@@ -1106,9 +1108,12 @@ $('btn-import-save').addEventListener('click', () => {
   try {
     const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
     if (typeof parsed.credits === 'number' && parsed.meta) {
-      Object.assign(save, parsed);
+      const normalized = sanitizeSave(parsed);
+      Object.assign(save, normalized);
       persistSave(save);
       engine.updateSaveRef(save);
+      sound.setBgmEnabled(save.settings.bgm);
+      sound.setSfxEnabled(save.settings.sfx);
       refreshAllLobbyViews();
       alert('存档导入成功！');
     } else {
@@ -1145,6 +1150,7 @@ $('btn-restart').addEventListener('click', () => {
 });
 $('btn-quit').addEventListener('click', () => {
   pauseModal.classList.add('hidden');
+  levelupModal.classList.add('hidden');
   engine.returnToMenu();
   refreshAllLobbyViews();
 });
@@ -1165,6 +1171,11 @@ $('btn-go-menu').addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');
+    else if (!rankModal.classList.contains('hidden')) rankModal.classList.add('hidden');
+    else if (!settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');
+  }
   if (engine.state === 'levelup') {
     if (e.key === '1') pickUpgrade(0);
     else if (e.key === '2') pickUpgrade(1);

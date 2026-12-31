@@ -5,10 +5,32 @@ export class SoundEngine {
   private bgmGain: GainNode | null = null;
   private bgmTimer: number | null = null;
   private step = 0;
+  private lastSfxMs: Record<string, number> = {};
+  private cachedNoiseBuffer: AudioBuffer | null = null;
 
   public bgmEnabled = true;
   public sfxEnabled = true;
   private intensity = 0; // 0 = normal, 1 = boss/overdrive
+
+  private canPlaySfx(key: string, minIntervalMs: number): boolean {
+    const now = performance.now();
+    const prev = this.lastSfxMs[key] || 0;
+    if (now - prev < minIntervalMs) return false;
+    this.lastSfxMs[key] = now;
+    return true;
+  }
+
+  private getNoiseBuffer(): AudioBuffer | null {
+    if (!this.ctx) return null;
+    if (!this.cachedNoiseBuffer) {
+      const len = Math.floor(this.ctx.sampleRate * 0.45);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      this.cachedNoiseBuffer = buf;
+    }
+    return this.cachedNoiseBuffer;
+  }
 
   public unlock(): void {
     if (!this.ctx) {
@@ -110,10 +132,8 @@ export class SoundEngine {
 
   private playHat(time: number, vol: number): void {
     if (!this.ctx || !this.bgmGain) return;
-    const bufferSize = Math.floor(this.ctx.sampleRate * 0.03);
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const buffer = this.getNoiseBuffer();
+    if (!buffer) return;
     const noise = this.ctx.createBufferSource();
     noise.buffer = buffer;
 
@@ -167,6 +187,7 @@ export class SoundEngine {
 
   public playShoot(pitchJitter = 1): void {
     if (!this.ctx || !this.sfxGain || !this.sfxEnabled) return;
+    if (!this.canPlaySfx('shoot', 48)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -199,6 +220,7 @@ export class SoundEngine {
 
   public playLightning(): void {
     if (!this.ctx || !this.sfxGain || !this.sfxEnabled) return;
+    if (!this.canPlaySfx('lightning', 65)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -240,6 +262,7 @@ export class SoundEngine {
 
   public playHit(crit = false): void {
     if (!this.ctx || !this.sfxGain || !this.sfxEnabled) return;
+    if (!this.canPlaySfx(crit ? 'crit' : 'hit', 42)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
@@ -256,14 +279,11 @@ export class SoundEngine {
 
   public playExplosion(large = false): void {
     if (!this.ctx || !this.sfxGain || !this.sfxEnabled) return;
+    if (!this.canPlaySfx(large ? 'expL' : 'expS', large ? 90 : 65)) return;
     const now = this.ctx.currentTime;
     const dur = large ? 0.42 : 0.18;
-    const bufferSize = Math.floor(this.ctx.sampleRate * dur);
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
-    }
+    const buffer = this.getNoiseBuffer();
+    if (!buffer) return;
     const noise = this.ctx.createBufferSource();
     noise.buffer = buffer;
 
@@ -301,6 +321,7 @@ export class SoundEngine {
 
   public playPickup(pitch = 1): void {
     if (!this.ctx || !this.sfxGain || !this.sfxEnabled) return;
+    if (!this.canPlaySfx('pickup', 38)) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();

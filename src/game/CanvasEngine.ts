@@ -535,6 +535,7 @@ export class CanvasEngine {
     this.clearEntities();
     this.state = 'menu';
     this.sound.setIntensity(0);
+    this.sound.stopBgm();
     this.emitHud();
   }
 
@@ -1492,8 +1493,8 @@ export class CanvasEngine {
         continue;
       }
 
-      // Live flight trails
-      if (b.kind === 'thermo' || b.incendiary) {
+      // Live flight trails (capped for 60fps at 10x speed)
+      if (this.particles.length < 220 && (b.kind === 'thermo' || b.incendiary)) {
         this.particles.push({
           x: b.x + (Math.random() - 0.5) * 6,
           y: b.y + (Math.random() - 0.5) * 6,
@@ -1507,7 +1508,7 @@ export class CanvasEngine {
           additive: true,
           kind: 'spark'
         });
-      } else if (b.kind === 'cryo') {
+      } else if (this.particles.length < 220 && b.kind === 'cryo') {
         this.particles.push({
           x: b.x + (Math.random() - 0.5) * 8,
           y: b.y + (Math.random() - 0.5) * 8,
@@ -1664,7 +1665,7 @@ export class CanvasEngine {
 
   private spawnSplitBullets(ox: number, oy: number, excludeId: number, baseDmg: number): void {
     const lv = this.upgrades.gun_split || 0;
-    if (lv <= 0) return;
+    if (lv <= 0 || this.bullets.length >= 280) return;
     const count = lv + 1;
     const spd = 620;
     for (let i = 0; i < count; i++) {
@@ -2152,6 +2153,7 @@ export class CanvasEngine {
 
   private spawnFrostBurst(x: number, y: number, radius: number): void {
     this.spawnRing(x, y, '#7dd3fc', radius, 0.35);
+    if (this.particles.length > 220) return;
     for (let i = 0; i < 10; i++) {
       const a = (i * Math.PI * 2) / 10;
       this.particles.push({
