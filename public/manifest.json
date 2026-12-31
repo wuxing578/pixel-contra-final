@@ -1,14 +1,14 @@
 {
-  "name": "向僵尸开炮 EX // 防线先锋",
-  "short_name": "向僵尸开炮EX",
+  "name": "星穹防线 // ASTRAL LINE",
+  "short_name": "星穹防线",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#080c17",
-  "theme_color": "#161b2e",
+  "theme_color": "#10182d",
   "icons": [
     {
-      "src": "./assets/hero.png",
+      "src": "./assets/logo.png",
       "sizes": "512x512",
       "type": "image/png"
     }
