@@ -767,6 +767,10 @@ function renderShop(): void {
 
   const grid = $('shop-grid');
   grid.innerHTML = '';
+  const allMetaMax = META_UPGRADES.every((d) => (save.meta[d.id] || 0) >= d.maxLevel);
+  const buyAllBtn = $<HTMLButtonElement>('btn-buy-all-meta');
+  buyAllBtn.disabled = allMetaMax;
+  buyAllBtn.textContent = allMetaMax ? '✅ 已全部满级' : '⚡ 一键最划算升级';
 
   for (const def of META_UPGRADES) {
     const lv = save.meta[def.id] || 0;
