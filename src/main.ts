@@ -2727,16 +2727,59 @@ function renderWardrobe(): void {
       list.appendChild(row);
     }
 
-    // Pet Equipment & Enchanting (3 Slots, Lv.1..30 + Enchant!)
-    const petGearHead = document.createElement('div');
-    petGearHead.className = 'modal-tag';
-    petGearHead.style.marginTop = '8px';
-    petGearHead.textContent = '🐾 宠物装备锻造 & 附魔 (全宠物共享生效)';
-    list.appendChild(petGearHead);
+    // Pet Equipment & Enchanting (3 Slots, Lv.1..30 + Enchant + 1-Tap Balanced Forge!)
+    const petCmdCap = Math.min(PET_GEAR_MAX_LEVEL, save.commanderLevel || 1);
+    const petGearBanner = document.createElement('div');
+    petGearBanner.className = 'section-card base-banner';
+    petGearBanner.style.marginTop = '8px';
+    petGearBanner.innerHTML = `
+      <div>
+        <div class="brand-kicker" style="color:#7dd3fc;">全战宠无损继承 · 换宠零损耗（上限 Lv.${petCmdCap}）</div>
+        <strong style="font-size:13px;">🐾 战宠装备锻造与附魔</strong>
+      </div>
+      <button id="btn-pet-forge-best" class="btn-mini gold-btn">⚡ 一键锻造</button>
+    `;
+    petGearBanner.querySelector('#btn-pet-forge-best')!.addEventListener('click', () => {
+      let forged = 0;
+      if (!save.petGear) save.petGear = { collar: 1, core: 1, wing: 1 };
+      for (let guard = 0; guard < 60; guard++) {
+        let pickId: (typeof PET_GEAR_SLOTS)[number]['id'] | null = null;
+        let lowestLv = Infinity;
+        for (const pg of PET_GEAR_SLOTS) {
+          const lv = save.petGear[pg.id] || 1;
+          if (lv >= petCmdCap) continue;
+          if (lv < lowestLv && save.gold >= getPetGearUpgradeCost(lv)) {
+            lowestLv = lv;
+            pickId = pg.id;
+          }
+        }
+        if (!pickId) break;
+        save.gold -= getPetGearUpgradeCost(save.petGear[pickId] || 1);
+        save.petGear[pickId] = (save.petGear[pickId] || 1) + 1;
+        forged++;
+      }
+      if (forged > 0) {
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        updateTopBarAndDots();
+        showToast(`⚡ 宠装一键平衡锻造 +${forged} 级！`);
+      } else {
+        const allCapped = PET_GEAR_SLOTS.every((pg) => (save.petGear?.[pg.id] || 1) >= petCmdCap);
+        showToast(
+          allCapped
+            ? `宠装已全部达到指挥官等级上限 Lv.${petCmdCap}，升级指挥官可继续锻造`
+            : '金币不足，无法继续锻造宠装',
+          true
+        );
+      }
+    });
+    list.appendChild(petGearBanner);
 
     const petGearGrid = document.createElement('div');
     petGearGrid.className = 'tech-grid-2';
-  const petCmdCap = Math.min(PET_GEAR_MAX_LEVEL, save.commanderLevel || 1);
     for (const pg of PET_GEAR_SLOTS) {
       const lv = save.petGear?.[pg.id] || 1;
       const maxed = lv >= PET_GEAR_MAX_LEVEL;
@@ -2795,9 +2838,10 @@ function renderWardrobe(): void {
 
     // Pet Talents (4 Talents, Lv.0..10)
     const petTalHead = document.createElement('div');
-    petTalHead.className = 'modal-tag';
-    petTalHead.style.marginTop = '8px';
-    petTalHead.textContent = '🧬 战宠专属天赋树 (Lv.10)';
+    petTalHead.className = 'section-head';
+    petTalHead.style.cssText = 'margin-top:10px;padding:0 2px;';
+    petTalHead.innerHTML =
+      '<span>🧬 战宠协同天赋树</span><span class="muted-xs" style="color:#7dd3fc;">全战宠无损继承 · 满级 Lv.10</span>';
     list.appendChild(petTalHead);
 
     const petTalGrid = document.createElement('div');
