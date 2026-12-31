@@ -507,19 +507,22 @@
         <div class="modal-card compact">
           <div class="modal-tag">PAUSED</div>
           <h2 class="modal-title">防线已暂停</h2>
-          <div class="menu-toggles" style="margin:0 0 10px;">
+          <div class="menu-toggles pause-toggles-4" style="margin:0 0 10px;">
             <button id="pause-toggle-autoair" class="chip-btn">✈️ 自动轰炸</button>
             <button id="pause-toggle-autopick" class="chip-btn">🤖 自动选卡</button>
             <button id="pause-toggle-sfx" class="chip-btn">🔊 音效</button>
+            <button id="pause-toggle-bgm" class="chip-btn">🎵 音乐</button>
           </div>
-          <div class="muted-xs" style="margin-bottom:10px;background:#121b35;padding:5px 8px;border-radius:8px;">
+          <div class="muted-xs desktop-only-hint" style="margin-bottom:10px;background:#121b35;padding:5px 8px;border-radius:8px;">
             ⌨️ 快捷键：<strong>Q</strong> 轰炸 · <strong>W</strong> 护盾 · <strong>1/2/3</strong> 选卡 · <strong>按住屏幕</strong> 集火
           </div>
           <div id="pause-dps" class="dps-box"></div>
           <div class="stack-btns">
-            <button id="btn-resume" class="btn-primary">继续守卫</button>
-            <button id="btn-restart" class="btn-secondary">重新挑战</button>
-            <button id="btn-quit" class="btn-ghost">返回主菜单</button>
+            <button id="btn-resume" class="btn-primary">▶ 继续守卫</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button id="btn-restart" class="btn-secondary" style="padding:10px 8px;font-size:13px;">🔄 重新挑战</button>
+              <button id="btn-quit" class="btn-ghost" style="padding:10px 8px;font-size:13px;">🏠 返回大厅</button>
+            </div>
           </div>
         </div>
       </div>

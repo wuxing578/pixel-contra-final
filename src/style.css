@@ -66,6 +66,28 @@ body {
     padding-bottom: max(4px, env(safe-area-inset-bottom));
     height: calc(58px + env(safe-area-inset-bottom));
   }
+  .desktop-only-hint {
+    display: none !important;
+  }
+}
+
+.pause-toggles-4 {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px !important;
+}
+
+.pause-toggles-4 .chip-btn {
+  padding: 6px 8px;
+  font-size: 11px;
+  justify-content: center;
+}
+
+.pause-toggles-4 .chip-btn.active {
+  background: linear-gradient(180deg, #0ea5e9, #0369a1) !important;
+  color: #ffffff !important;
+  border-color: #7dd3fc !important;
+  box-shadow: 0 2px 0 var(--ink), 0 0 10px rgba(56, 189, 248, 0.35);
 }
 
 #game-canvas {

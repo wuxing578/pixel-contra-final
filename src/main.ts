@@ -259,16 +259,19 @@ function renderDpsStats(containerId: string): void {
   }
   box.classList.remove('hidden');
   const maxDmg = Math.max(1, stats[0].damage);
+  const totalDmg = Math.max(1, stats.reduce((sum, s) => sum + s.damage, 0));
+  const fmtDmg = (n: number) => (n >= 1000000 ? `${(n / 1000000).toFixed(2)}M` : n >= 10000 ? `${(n / 1000).toFixed(1)}k` : n.toLocaleString());
   box.innerHTML =
-    `<div style="font-size:10px;color:#b8c9eb;font-weight:900;margin-bottom:2px;">📊 技能伤害统计 TOP</div>` +
+    `<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#b8c9eb;font-weight:900;margin-bottom:4px;"><span>📊 技能伤害统计 TOP</span><span class="gold">总伤 ${fmtDmg(totalDmg)}</span></div>` +
     stats
-      .map(
-        (s) => `
+      .map((s) => {
+        const pct = Math.max(1, Math.round((s.damage / totalDmg) * 100));
+        return `
       <div class="dps-row">
-        <div class="dps-head"><span>${s.label}</span><span class="gold">${s.damage.toLocaleString()}</span></div>
+        <div class="dps-head"><span>${s.label}</span><span class="gold">${fmtDmg(s.damage)} <small style="opacity:0.75;color:#cbd5e1;">(${pct}%)</small></span></div>
         <div class="dps-track"><div class="dps-fill" style="width:${Math.max(4, (s.damage / maxDmg) * 100).toFixed(0)}%"></div></div>
-      </div>`
-      )
+      </div>`;
+      })
       .join('');
 }
 
@@ -468,6 +471,8 @@ function updateTopBarAndDots(): void {
   $('pause-toggle-autopick').classList.toggle('active', autoPickOn);
   $('pause-toggle-sfx').textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
   $('pause-toggle-sfx').classList.toggle('active', save.settings.sfx);
+  $('pause-toggle-bgm').textContent = `🎵 音乐: ${save.settings.bgm ? '开' : '关'}`;
+  $('pause-toggle-bgm').classList.toggle('active', save.settings.bgm);
 
   // Red dots
   const patrol = getPatrolAccumulated();
@@ -2695,6 +2700,12 @@ $('pause-toggle-autopick').addEventListener('click', () => {
 $('pause-toggle-sfx').addEventListener('click', () => {
   save.settings.sfx = !save.settings.sfx;
   sound.setSfxEnabled(save.settings.sfx);
+  persistSave(save);
+  updateTopBarAndDots();
+});
+$('pause-toggle-bgm').addEventListener('click', () => {
+  save.settings.bgm = !save.settings.bgm;
+  sound.setBgmEnabled(save.settings.bgm);
   persistSave(save);
   updateTopBarAndDots();
 });
