@@ -34,7 +34,7 @@
           <div class="hud-panel hud-stats">
             <div class="stat-row">
               <span class="stat-score" id="hud-score">0</span>
-              <span class="stat-sub-inline">🧟<strong id="hud-kills">0</strong> 💎<strong id="hud-credits">0</strong></span>
+              <span class="stat-sub-inline">🧟<strong id="hud-kills">0</strong> 💰<strong id="hud-credits">0</strong></span>
             </div>
             <div class="hud-actions">
               <span id="hud-combo" class="combo-pill hidden">x0</span>
@@ -481,11 +481,14 @@
       <!-- LEVEL UP MODAL -->
       <div id="levelup-modal" class="overlay stage-overlay hidden">
         <div class="modal-card">
-          <div class="modal-tag">SKILL UPGRADE // 技能词条升级</div>
-          <h2 class="modal-title">选择一项技能强化 <span class="key-hint">(按 1/2/3)</span></h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div class="modal-tag" style="margin:0;">SKILL UPGRADE // 技能强化</div>
+            <span id="levelup-slot-badge" class="gold" style="font-size:11px;font-weight:900;background:#121b35;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,212,59,0.4);">大招槽 1/4</span>
+          </div>
+          <h2 class="modal-title" style="margin-bottom:10px;">选择一项技能强化 <span class="key-hint">(按 1/2/3)</span></h2>
           <div id="upgrade-cards" class="upgrade-grid vertical-cards"></div>
-          <div class="modal-footer" style="justify-content:center;margin-top:12px;">
-            <button id="btn-reroll" class="btn-secondary" style="width:100%;">🎲 刷新词条 (剩余 2 次)</button>
+          <div class="modal-footer" style="justify-content:center;margin-top:10px;">
+            <button id="btn-reroll" class="btn-secondary" style="width:100%;padding:10px;">🎲 刷新词条 (剩余 2 次)</button>
           </div>
         </div>
       </div>
@@ -529,27 +532,29 @@
 
       <!-- GAME OVER / VICTORY MODAL -->
       <div id="gameover-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card compact">
-          <div id="go-tag" class="modal-tag danger">WALL BREACHED // 防线失守</div>
-          <h2 id="go-title" class="modal-title">战斗结算</h2>
-          <div id="go-stars" class="go-stars hidden"></div>
-          <div id="go-newbest" class="new-best hidden">🏆 创造新纪录！</div>
-          <div id="go-firstclear" class="new-best hidden" style="background:#2ed573;color:#141824;">🎉 首通奖励</div>
-          <div class="go-stats">
+        <div class="modal-card compact" style="padding:14px 14px 12px;">
+          <div id="go-tag" class="modal-tag danger" style="margin-bottom:2px;">防线失守</div>
+          <h2 id="go-title" class="modal-title" style="margin-bottom:4px;font-size:20px;">战斗结算</h2>
+          <div id="go-stars" class="go-stars hidden" style="margin:2px 0 4px;font-size:22px;"></div>
+          <div id="go-newbest" class="new-best hidden" style="margin-bottom:5px;padding:3px 10px;font-size:11px;">🏆 创造新纪录！</div>
+          <div id="go-firstclear" class="new-best hidden" style="background:#2ed573;color:#141824;margin-bottom:6px;padding:3px 10px;font-size:11px;">🎉 首通奖励</div>
+          <div class="go-stats go-stats-compact">
             <div><span>最终得分</span><strong id="go-score">0</strong></div>
             <div><span>守住波次</span><strong>第 <span id="go-wave">1</span> 波</strong></div>
-            <div><span>获得金币</span><strong class="gold">+💰 <span id="go-gold">0</span></strong></div>
-            <div><span>获得钻石</span><strong style="color:#38bdf8">+💎 <span id="go-credits">0</span></strong></div>
+            <div><span>获得金币</span><strong class="gold">+💰<span id="go-gold">0</span></strong></div>
+            <div><span>获得钻石</span><strong style="color:#38bdf8">+💎<span id="go-credits">0</span></strong></div>
           </div>
-          <div id="go-passxp-bar" class="passive-hint" style="margin:0 0 10px;text-align:center;">
+          <div id="go-passxp-bar" class="passive-hint" style="margin:0 0 8px;padding:5px 8px;font-size:11px;text-align:center;">
             🎖️ 本局战令经验 <strong id="go-passxp">+0 XP</strong>
           </div>
-          <div id="go-dps" class="dps-box"></div>
-          <div class="stack-btns">
-            <button id="btn-double-loot" class="btn-secondary" style="background:linear-gradient(180deg,#a855f7,#7e22ce);">⚡ 免费双倍战利品 (今日 3/3)</button>
-            <button id="btn-retry" class="btn-primary">🔫 再战一局</button>
-            <button id="btn-go-shop" class="btn-secondary">🛠️ 去基地强化</button>
-            <button id="btn-go-menu" class="btn-ghost">返回大厅</button>
+          <div id="go-dps" class="dps-box" style="margin-bottom:8px;padding:7px 9px;"></div>
+          <div class="stack-btns" style="gap:6px;">
+            <button id="btn-double-loot" class="btn-secondary" style="padding:8px 10px;font-size:12px;background:linear-gradient(180deg,#a855f7,#7e22ce);">⚡ 免费双倍战利品 (今日 3/3)</button>
+            <button id="btn-retry" class="btn-primary" style="padding:11px;font-size:15px;">🔫 再战一局</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+              <button id="btn-go-shop" class="btn-secondary" style="padding:9px 6px;font-size:12px;">🛠️ 去基地强化</button>
+              <button id="btn-go-menu" class="btn-ghost" style="padding:9px 6px;font-size:12px;">🏠 返回大厅</button>
+            </div>
           </div>
         </div>
       </div>

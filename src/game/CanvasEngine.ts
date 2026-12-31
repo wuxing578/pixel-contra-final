@@ -191,6 +191,7 @@ export interface EngineCallbacks {
     wave: number;
     kills: number;
     level: number;
+    goldEarned: number;
     creditsEarned: number;
     isNewBest: boolean;
     victory: boolean;
@@ -261,6 +262,7 @@ export class CanvasEngine {
   private waveTimer = 28;
   private spawnTimer = 0.5;
   private score = 0;
+  private goldEarned = 0;
   private creditsEarned = 0;
   private kills = 0;
   private combo = 0;
@@ -568,6 +570,7 @@ export class CanvasEngine {
     this.waveTimer = 28;
     this.spawnTimer = 0.4;
     this.score = 0;
+    this.goldEarned = 0;
     this.creditsEarned = 0;
     this.kills = 0;
     this.combo = 0;
@@ -685,6 +688,24 @@ export class CanvasEngine {
 
   public getUpgradeLevel(id: string): number {
     return this.upgrades[id] || 0;
+  }
+
+  public getActiveSkillSlotInfo(): { cur: number; max: number } {
+    const max = this.save.selectedMode === 'endless' ? 6 : 4;
+    const cur = UPGRADE_POOL.filter((u) => u.category === 'skill' && (this.upgrades[u.id] || 0) > 0).length;
+    return { cur, max };
+  }
+
+  private getRunDiamondCap(): number {
+    return this.save.selectedMode === 'endless' ? 150 : 45;
+  }
+
+  private addRunDiamonds(amount: number): number {
+    const cap = this.getRunDiamondCap();
+    const room = Math.max(0, cap - this.creditsEarned);
+    const added = Math.min(room, Math.max(0, Math.round(amount)));
+    this.creditsEarned += added;
+    return added;
   }
 
   public tryAirstrike(): void {
@@ -1910,8 +1931,8 @@ export class CanvasEngine {
     this.sound.playOverdrive();
     const dmg = Math.round(this.bossRushTotalDmg);
     const stars = dmg >= 400000 ? 3 : dmg >= 150000 ? 2 : 1;
-    const rewardDia = Math.min(1200, 80 + Math.round(dmg / 900));
-    this.creditsEarned += rewardDia;
+    const rewardDia = Math.min(180, 35 + Math.round(dmg / 4500));
+    this.creditsEarned = Math.min(200, this.creditsEarned + rewardDia);
     const isNewBest = dmg > (this.save.bestBossDamage || 0);
     this.emitHud();
     this.callbacks.onGameOver({
@@ -1919,6 +1940,7 @@ export class CanvasEngine {
       wave: this.wave,
       kills: this.kills,
       level: this.level,
+      goldEarned: this.goldEarned + Math.round(dmg * 0.008),
       creditsEarned: this.creditsEarned,
       isNewBest,
       victory: true,
@@ -2462,9 +2484,10 @@ export class CanvasEngine {
     } else if (roll === 2) {
       const heal = Math.round(this.wallMaxHp * 0.3);
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
-      this.creditsEarned += 50;
-      this.spawnDamageText(c.x, c.y - 10, `+${heal}防线 +50💎`, '#2ed573', true);
-      this.showBanner('🧱 空投：紧急抢修！防线回复 +30% 与 💎 +50！', 2.2);
+      const diaAdd = this.addRunDiamonds(15);
+      this.goldEarned += 180;
+      this.spawnDamageText(c.x, c.y - 10, `+${heal}防线 +180💰`, '#2ed573', true);
+      this.showBanner(`🧱 空投：紧急抢修！防线 +30% · 💰+180${diaAdd > 0 ? ` · 💎+${diaAdd}` : ''}！`, 2.2);
     } else {
       this.airstrikeCharge = 100;
       this.spawnDamageText(c.x, c.y - 10, '✈️ 轰炸瞬间就绪!', '#ff7b00', true);
@@ -2657,6 +2680,10 @@ export class CanvasEngine {
         }
       }
 
+      // Boss Kill awards scarce anti-farm capped Diamonds!
+      this.addRunDiamonds(15);
+      this.goldEarned += Math.round(260 * this.getCurrentStage().creditMult);
+
       // Campaign Mode Wave 10 Final Boss Defeated => VICTORY!
       if (this.save.selectedMode === 'campaign' && this.wave >= 10) {
         this.triggerCampaignVictory();
@@ -2696,17 +2723,9 @@ export class CanvasEngine {
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
       const dailyCred = this.save.selectedMode === 'daily' ? getTodayDailyModifier().creditMult : 1;
-      const endlessDamp = this.wave > 10 ? 1 / (1 + (this.wave - 10) * 0.22) : 1;
-      const stageCred =
-        this.getCurrentStage().creditMult *
-        dailyCred *
-        endlessDamp *
-        (this.weatherEvent === 'goldrush' ? 2.2 : 1);
-      const rawGold = z.creditValue * 0.45 * stageCred * (1 + this.save.meta.greed * 0.1);
-      // Fractional probabilistic drop for balanced commercial diamond economy
-      const whole = Math.floor(rawGold);
-      const frac = rawGold - whole;
-      this.creditsEarned += whole + (Math.random() < frac ? 1 : 0);
+      const stageGoldMult = Math.min(12, this.getCurrentStage().creditMult) * dailyCred * (this.weatherEvent === 'goldrush' ? 2.2 : 1);
+      const rawGold = z.creditValue * 3.8 * stageGoldMult * (1 + this.save.meta.greed * 0.12);
+      this.goldEarned += Math.max(1, Math.round(rawGold));
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
 
       // Relic: Blood Emblem heals 3% wall HP every 25 combo!
@@ -2719,13 +2738,13 @@ export class CanvasEngine {
 
       if (this.combo > 0 && this.combo % 100 === 0) {
         this.frenzyTimer = Math.max(this.frenzyTimer, 6.5);
-        this.creditsEarned += 35;
+        this.goldEarned += 350;
         this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 180, 0.5);
         this.showBanner(`🔥 ${this.combo} 连杀狂热超载！6.5秒射速飙升 + 暴击 +25%！`, 2.4);
         this.sound.playOverdrive();
       } else if (this.combo === 25 || this.combo === 50) {
-        this.creditsEarned += this.combo;
-        this.showBanner(`🔥 ${this.combo} 连杀暴走！额外奖励 +${this.combo} 💎`, 2.0);
+        this.goldEarned += this.combo * 4;
+        this.showBanner(`🔥 ${this.combo} 连杀暴走！额外奖励 +${this.combo * 4} 💰`, 2.0);
         this.sound.playLevelUp();
       }
 
@@ -2740,7 +2759,14 @@ export class CanvasEngine {
   }
 
   private triggerLevelUp(): void {
-    const avail = UPGRADE_POOL.filter((u) => (this.upgrades[u.id] || 0) < u.maxLevel);
+    const slotInfo = this.getActiveSkillSlotInfo();
+    const skillSlotsFull = slotInfo.cur >= slotInfo.max;
+    const avail = UPGRADE_POOL.filter((u) => {
+      const lv = this.upgrades[u.id] || 0;
+      if (lv >= u.maxLevel) return false;
+      if (skillSlotsFull && u.category === 'skill' && lv === 0) return false;
+      return true;
+    });
     if (avail.length === 0) {
       this.endlessBonusMult += 0.08;
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + 180);
@@ -2787,6 +2813,7 @@ export class CanvasEngine {
     const isFirstClear = !this.save.clearedStages[clearKey];
     const diffReward = DIFFICULTIES[this.save.selectedDifficulty].rewardMult;
     const firstClearBonus = isFirstClear ? Math.round(stage.firstClearReward * diffReward) : 0;
+    this.addRunDiamonds(15);
     const totalCredits = this.creditsEarned + firstClearBonus;
     const isNewBest = this.score > this.save.bestScore;
 
@@ -2796,6 +2823,7 @@ export class CanvasEngine {
       wave: this.wave,
       kills: this.kills,
       level: this.level,
+      goldEarned: this.goldEarned + Math.round(350 * stage.creditMult * diffReward),
       creditsEarned: totalCredits,
       isNewBest,
       victory: true,
@@ -2843,6 +2871,7 @@ export class CanvasEngine {
         wave: this.wave,
         kills: this.kills,
         level: this.level,
+        goldEarned: this.goldEarned,
         creditsEarned: this.creditsEarned,
         isNewBest,
         victory: false,
@@ -4359,6 +4388,7 @@ export class CanvasEngine {
       wave: this.wave,
       waveTimeLeft: Math.max(0, Math.ceil(this.waveTimer)),
       score: this.score,
+      goldEarned: this.goldEarned,
       creditsEarned: this.creditsEarned,
       kills: this.kills,
       combo: this.combo,

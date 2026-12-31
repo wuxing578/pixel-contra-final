@@ -100,7 +100,7 @@ export const STAGES: StageDef[] = [
     hpMult: 1.0,
     spawnRateMult: 1.0,
     creditMult: 1.0,
-    firstClearReward: 250
+    firstClearReward: 50
   },
   {
     id: 'sunset',
@@ -115,7 +115,7 @@ export const STAGES: StageDef[] = [
     hpMult: 1.8,
     spawnRateMult: 1.15,
     creditMult: 1.35,
-    firstClearReward: 400
+    firstClearReward: 65
   },
   {
     id: 'bloodmoon',
@@ -130,7 +130,7 @@ export const STAGES: StageDef[] = [
     hpMult: 3.2,
     spawnRateMult: 1.3,
     creditMult: 1.8,
-    firstClearReward: 650
+    firstClearReward: 80
   },
   {
     id: 'toxic',
@@ -145,7 +145,7 @@ export const STAGES: StageDef[] = [
     hpMult: 5.5,
     spawnRateMult: 1.45,
     creditMult: 2.4,
-    firstClearReward: 1000
+    firstClearReward: 95
   },
   {
     id: 'apocalypse',
@@ -160,7 +160,7 @@ export const STAGES: StageDef[] = [
     hpMult: 9.5,
     spawnRateMult: 1.6,
     creditMult: 3.2,
-    firstClearReward: 1800
+    firstClearReward: 110
   },
   {
     id: 'frostland',
@@ -175,7 +175,7 @@ export const STAGES: StageDef[] = [
     hpMult: 15,
     spawnRateMult: 1.7,
     creditMult: 4.0,
-    firstClearReward: 2600
+    firstClearReward: 125
   },
   {
     id: 'cybercity',
@@ -190,7 +190,7 @@ export const STAGES: StageDef[] = [
     hpMult: 24,
     spawnRateMult: 1.8,
     creditMult: 5.0,
-    firstClearReward: 3600
+    firstClearReward: 140
   },
   {
     id: 'voidrift',
@@ -205,7 +205,7 @@ export const STAGES: StageDef[] = [
     hpMult: 38,
     spawnRateMult: 1.9,
     creditMult: 6.5,
-    firstClearReward: 5000
+    firstClearReward: 160
   }
 ];
 
@@ -296,7 +296,7 @@ EXTRA_STAGE_SPECS.forEach(([id, name, icon], i) => {
     hpMult,
     spawnRateMult: Math.min(2.6, 1.9 + i * 0.03),
     creditMult: Number((7.0 + i * 0.65).toFixed(1)),
-    firstClearReward: 5500 + i * 650
+    firstClearReward: Math.min(300, 165 + Math.floor(i * 2.5))
   });
 });
 
@@ -1104,11 +1104,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'epic',
     icon: '🔥',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '周期性轰出温压弹，落地炸裂并留下持续燃烧的火海！'
-        : `温压弹爆炸范围 +20%、火海灼烧伤害大幅提升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】爆炸半径与火海范围大幅扩张！'
+          : lv === 6
+            ? '🌟【超武觉醒】双发终焉温压弹齐射，半屏烈焰炼狱！'
+            : `温压弹爆炸伤害与灼烧威力大幅提升（Lv.${lv}/6）`
   },
   {
     id: 'skill_cryo',
@@ -1116,11 +1120,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'epic',
     icon: '❄️',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '发射穿透冰霜弹，命中僵尸造成高伤并冰冻定身！'
-        : `干冰弹数量 +1，冰冻时长与冰爆伤害提升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】冰矛数量增加，穿透与冰冻时长大幅强化！'
+          : lv === 6
+            ? '🌟【超武觉醒】5 连绝对零度冰矛扇形齐射，冰封全场！'
+            : `干冰弹数量 +1，冰冻时长与冰爆伤害提升（Lv.${lv}/6）`
   },
   {
     id: 'skill_lightning',
@@ -1128,11 +1136,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'epic',
     icon: '🌩️',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '召唤高压雷电劈向尸潮，引发范围麻痹与连锁电弧！'
-        : `雷击次数 +1，感电麻痹与雷暴伤害大幅飙升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】落雷数量跃升，麻痹与破盾威力大增！'
+          : lv === 6
+            ? '🌟【超武觉醒】8 道天基雷罚连环轰顶，瞬间清空护盾！'
+            : `雷击次数 +1，感电麻痹与雷暴伤害大幅飙升（Lv.${lv}/6）`
   },
   {
     id: 'skill_truck',
@@ -1140,11 +1152,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'legendary',
     icon: '🚛',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
-        ? '召唤重型卡通装甲车冲出防线，一路碾压并击退整列僵尸！'
-        : `装甲车撞击伤害与击退飙升，出车冷却大幅缩短（Lv.${lv}）`
+        ? '召唤重型装甲战车冲出防线，一路碾压并击退整列僵尸！'
+        : lv === 3
+          ? '【中阶质变】双重装甲车并排碾压，强力清空防线！'
+          : lv === 6
+            ? '🌟【超武觉醒】三车钢铁洪流全公路毁灭冲锋！'
+            : `装甲车撞击伤害与击退飙升，冷却缩短（Lv.${lv}/6）`
   },
   {
     id: 'skill_tornado',
@@ -1152,11 +1168,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'legendary',
     icon: '🌪️',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '在尸潮中释放巨型龙卷风，强力吸附周围僵尸并持续绞杀！'
-        : `龙卷风持续时间、吸力范围与绞杀伤害大幅提升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】龙卷风吸力范围与绞杀伤害大幅扩张！'
+          : lv === 6
+            ? '🌟【超武觉醒】超巨型终极飓风全场聚怪绞杀！'
+            : `龙卷风持续时间、吸力范围与绞杀伤害大幅提升（Lv.${lv}/6）`
   },
   {
     id: 'skill_beam',
@@ -1164,11 +1184,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'legendary',
     icon: '☄️',
-    maxLevel: 4,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '锁定血量最高目标，轰出贯穿整条公路的超高能激光束！'
-        : `高能射线宽度与爆发伤害大幅提升，冷却缩短（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】激光束宽翻倍，对护盾造成巨额破盾伤害！'
+          : lv === 6
+            ? '🌟【超武觉醒】歼星级超高能光束瞬间蒸发直线全敌！'
+            : `高能射线宽度与爆发伤害大幅提升，冷却缩短（Lv.${lv}/6）`
   },
   {
     id: 'skill_orbital',
@@ -1176,11 +1200,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'legendary',
     icon: '🛰️',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '召唤天基卫星离子光柱轰击尸潮密集区，造成毁灭性范围伤害！'
-        : `离子光柱范围与爆发伤害大幅飙升，满级双柱连轰（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】离子光柱轰击半径扩大，爆发伤害飙升！'
+          : lv === 6
+            ? '🌟【超武觉醒】双柱天基离子炮齐轰，毁天灭地！'
+            : `离子光柱范围与爆发伤害大幅飙升（Lv.${lv}/6）`
   },
   {
     id: 'skill_mines',
@@ -1188,11 +1216,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'epic',
     icon: '💣',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '在防线前方公路布设 3 枚高爆感应地雷，僵尸踩中引发连环爆炸！'
-        : `每次布雷数量 +1，爆炸伤害与范围大幅提升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】布雷数量与引爆半径大幅提升，封锁整条防线！'
+          : lv === 6
+            ? '🌟【超武觉醒】终极集束雷海连环爆破，片甲不留！'
+            : `每次布雷数量 +1，爆炸伤害与范围大幅提升（Lv.${lv}/6）`
   },
   {
     id: 'skill_sawblade',
@@ -1200,11 +1232,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'epic',
     icon: '🪃',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '发射高速旋转的合金锯刃穿透尸潮，到达顶端后回旋二次收割！'
-        : `锯刃数量与切割伤害大幅提升，满级双锯齐飞（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】双锯齐飞，锯轮半径与切割频率大幅提升！'
+          : lv === 6
+            ? '🌟【超武觉醒】巨型双联灭世锯轮往返收割全场！'
+            : `锯刃数量与切割伤害大幅提升（Lv.${lv}/6）`
   },
   {
     id: 'skill_blackhole',
@@ -1212,11 +1248,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'legendary',
     icon: '🌌',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '在尸潮中心撕裂引力黑洞，强力聚怪碾压并在坍缩时引爆虚空冲击！'
-        : `黑洞引力范围、持续时间与坍缩爆炸伤害大幅飙升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】黑洞引力范围与坍缩爆发伤害大幅扩张！'
+          : lv === 6
+            ? '🌟【超武觉醒】超巨型终焉奇点吞噬并引爆整片战区！'
+            : `黑洞引力范围、持续时间与坍缩爆炸伤害大幅飙升（Lv.${lv}/6）`
   },
   {
     id: 'skill_meteor',
@@ -1224,11 +1264,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'legendary',
     icon: '☄️',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '召唤 3 颗炽热天火陨石砸向尸潮，造成超大范围轰炸并留下烈焰陨坑！'
-        : `陨石数量 +1，范围轰炸伤害与灼烧时长大幅提升（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】5 颗陨石密集齐落，留下成片灼烧陨坑！'
+          : lv === 6
+            ? '🌟【超武觉醒】8 颗末日陨石天降洗地，毁灭性清场！'
+            : `陨石数量 +1，范围轰炸伤害与灼烧时长大幅提升（Lv.${lv}/6）`
   },
   {
     id: 'skill_chainblade',
@@ -1236,11 +1280,15 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     category: 'skill',
     rarity: 'epic',
     icon: '⚡',
-    maxLevel: 5,
+    maxLevel: 6,
     desc: (lv) =>
       lv === 1
         ? '释放高速弹射的等离子光刃，在 4 名僵尸之间极速连环斩击！'
-        : `弹射次数 +1，每次斩击伤害大幅提升并附带麻痹减速（Lv.${lv}）`
+        : lv === 3
+          ? '【中阶质变】弹射次数增至 6 次，斩击附带强力麻痹！'
+          : lv === 6
+            ? '🌟【超武觉醒】9 连极速光刃风暴，瞬间收割全场残敌！'
+            : `弹射次数 +1，每次斩击伤害大幅提升（Lv.${lv}/6）`
   },
   {
     id: 'wall_repair',

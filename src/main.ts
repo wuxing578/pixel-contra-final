@@ -140,13 +140,8 @@ const engine = new CanvasEngine(canvas, sound, save, {
     }
 
     const plunderMult = 1 + (save.talents?.t_plunder || 0) * 0.1;
-    const goldEarned = Math.round(
-      (summary.kills * 2.2 + summary.wave * 55 + (summary.victory ? 300 : 0)) *
-        stage.creditMult *
-        (1 + (save.meta.greed || 0) * 0.15) *
-        plunderMult
-    );
-    const finalDiaEarned = Math.round(summary.creditsEarned * plunderMult);
+    const goldEarned = Math.round(summary.goldEarned * plunderMult);
+    const finalDiaEarned = Math.round(summary.creditsEarned);
 
     const passXpGained = Math.round(summary.wave * 28 + summary.kills * 0.15);
     recordRunResult(
@@ -304,7 +299,7 @@ function renderHud(hud: HudSnapshot): void {
   const fmtCompact = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1)}k` : String(n));
   $('hud-score').textContent = hud.score.toLocaleString();
   $('hud-kills').textContent = fmtCompact(hud.kills);
-  $('hud-credits').textContent = fmtCompact(hud.creditsEarned);
+  $('hud-credits').textContent = fmtCompact(hud.goldEarned);
 
   // Keep top-right clean (only 1x & Pause buttons); 100-combo FEVER still triggers in background!
   $('hud-combo').classList.add('hidden');
@@ -347,21 +342,47 @@ function renderHud(hud: HudSnapshot): void {
     .join('');
 }
 
+function getSynergyHintForCard(upgradeId: string): string | null {
+  const pairs: [string, string, string][] = [
+    ['skill_thermobaric', 'gun_volley', '🔥 火焰子弹'],
+    ['skill_cryo', 'skill_lightning', '⚡❄️ 超导冰雷'],
+    ['skill_orbital', 'skill_lightning', '🛰️⚡ 天基雷暴'],
+    ['skill_mines', 'skill_thermobaric', '💣🔥 烈焰雷区'],
+    ['skill_tornado', 'skill_thermobaric', '🌪️🔥 烈焰风暴'],
+    ['skill_beam', 'skill_cryo', '☄️❄️ 极寒射线'],
+    ['skill_sawblade', 'skill_thermobaric', '🪃🔥 烈焰电锯'],
+    ['skill_blackhole', 'skill_lightning', '🌌⚡ 虚空雷暴'],
+    ['skill_meteor', 'skill_blackhole', '☄️🌌 灭世陨星'],
+    ['skill_chainblade', 'skill_cryo', '⚡❄️ 极光瞬刃']
+  ];
+  for (const [a, b, label] of pairs) {
+    if (upgradeId === a && engine.getUpgradeLevel(b) > 0 && engine.getUpgradeLevel(a) === 0) return label;
+    if (upgradeId === b && engine.getUpgradeLevel(a) > 0 && engine.getUpgradeLevel(b) === 0) return label;
+  }
+  return null;
+}
+
 function showLevelUpModal(choices: UpgradeDef[]): void {
   currentUpgradeChoices = choices;
+  const slotInfo = engine.getActiveSkillSlotInfo();
+  $('levelup-slot-badge').textContent = `核心大招槽 ${slotInfo.cur}/${slotInfo.max}`;
   const grid = $('upgrade-cards');
   grid.innerHTML = '';
 
   choices.forEach((u, idx) => {
     const nextLv = engine.getUpgradeLevel(u.id) + 1;
+    const isAwaken = u.category === 'skill' && nextLv >= u.maxLevel;
+    const synHint = getSynergyHintForCard(u.id);
     const card = document.createElement('button');
-    card.className = `upgrade-card rarity-${u.rarity}`;
+    card.className = `upgrade-card rarity-${isAwaken ? 'mythic' : u.rarity}`;
     card.innerHTML = `
       <div class="up-top">
         <span class="up-icon">${u.icon}</span>
         <div style="flex:1">
           <div class="up-name">${u.name} <span class="up-lv">Lv.${nextLv}/${u.maxLevel}</span></div>
           <div class="up-desc">${u.desc(nextLv)}</div>
+          ${isAwaken ? `<div class="synergy-card-badge">🌟 满级超武觉醒</div>` : ''}
+          ${synHint ? `<div class="synergy-card-badge">⚡ 可激活羁绊【${synHint}】</div>` : ''}
         </div>
         <span class="up-key">${idx + 1}</span>
       </div>

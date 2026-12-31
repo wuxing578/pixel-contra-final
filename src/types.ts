@@ -341,6 +341,7 @@ export interface HudSnapshot {
   wave: number;
   waveTimeLeft: number;
   score: number;
+  goldEarned: number;
   creditsEarned: number;
   kills: number;
   combo: number;
