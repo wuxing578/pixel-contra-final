@@ -433,9 +433,11 @@ export class CanvasEngine {
       }
       for (let i = this.bullets.length - 1; i >= 0; i--) {
         const b = this.bullets[i];
-        if (b.kind === 'acid' && Math.hypot(b.x - this.pointerX, b.y - this.pointerY) < 38) {
-          this.spawnExplosionVfx(b.x, b.y, 46, '#ffd43b');
-          this.spawnDamageText(b.x, b.y, '拦截成功!', '#38bdf8', true);
+        if (b.kind === 'acid' && Math.hypot(b.x - this.pointerX, b.y - this.pointerY) < 46) {
+          this.spawnExplosionVfx(b.x, b.y, 52, '#38bdf8');
+          this.goldEarned += 40;
+          this.airstrikeCharge = Math.min(100, this.airstrikeCharge + 4);
+          this.spawnDamageText(b.x, b.y, '💥 完美拦截 +40💰', '#38bdf8', true);
           this.sound.playHit(true);
           this.bullets.splice(i, 1);
         }
@@ -2851,9 +2853,13 @@ export class CanvasEngine {
       z.shieldHp -= shieldDmg;
       if (z.shieldHp <= 0) {
         z.shieldHp = 0;
-        z.stunTimer = Math.max(z.stunTimer, z.isBoss ? 0.8 : 1.5);
-        this.spawnRing(z.x, z.y, '#38bdf8', 75, 0.35);
-        this.spawnDamageText(z.x, z.y - z.size * 0.45, '💥 破盾!', '#38bdf8', true);
+        z.stunTimer = Math.max(z.stunTimer, z.isBoss ? 1.6 : 1.5);
+        this.spawnRing(z.x, z.y, z.isBoss ? '#ffd43b' : '#38bdf8', z.isBoss ? 140 : 75, 0.42);
+        this.spawnDamageText(z.x, z.y - z.size * 0.45, z.isBoss ? '💥 破盾击破！' : '💥 破盾!', z.isBoss ? '#ffd43b' : '#38bdf8', true);
+        if (z.isBoss) {
+          this.shake = Math.max(this.shake, 9);
+          this.showBanner('💥 尸王护盾击破！眩晕 1.6 秒，全火力集火！', 1.8);
+        }
         this.sound.playLightning();
       }
     } else {
@@ -4192,7 +4198,17 @@ export class CanvasEngine {
     };
     const heroKey: AssetKey =
       skinAssetMap[skin.id] ||
-      (hero.id === 'pyro' ? 'hero_pyro' : hero.id === 'frost' ? 'hero_frost' : hero.id === 'void' ? 'hero_void' : 'hero');
+      (hero.id === 'pyro'
+        ? 'hero_pyro'
+        : hero.id === 'frost'
+          ? 'hero_frost'
+          : hero.id === 'void'
+            ? 'hero_void'
+            : hero.id === 'valkyrie'
+              ? 'skin_valkyrie'
+              : hero.id === 'alchemist'
+                ? 'skin_viper'
+                : 'hero');
     const img = this.images[heroKey] || this.images.hero;
     const recoilY = this.heroRecoil * 1.4;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
@@ -4207,6 +4223,24 @@ export class CanvasEngine {
     ctx.beginPath();
     ctx.ellipse(0, 32, 42, 16, 0, 0, Math.PI * 2);
     ctx.stroke();
+
+    // EMP Jammer visual warning around hero when a Jammer elite is active!
+    if (this.zombies.some((z) => z.hp > 0 && z.kind === 'jammer' && z.y > 80)) {
+      ctx.save();
+      const jPulse = 0.8 + Math.sin(this.elapsed * 18) * 0.2;
+      ctx.strokeStyle = `rgba(192, 132, 252, ${0.75 * jPulse})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(0, -10, 42 * jPulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#e879f9';
+      ctx.textAlign = 'center';
+      ctx.fillText('📡 射速-22%', 0, -56);
+      ctx.restore();
+    }
 
     // LoL-Grade Skin Silhouette Accessories (Wings, Shoulder Cannons, Star Halo, Bio-Packs!)
     this.drawSkinSilhouette(ctx, skin.id);
@@ -4354,7 +4388,7 @@ export class CanvasEngine {
     ctx.globalCompositeOperation = 'lighter';
     const t = this.elapsed;
 
-    if (skinId === 'golden_valkyrie') {
+    if (skinId === 'golden_valkyrie' || skinId.startsWith('valkyrie_')) {
       // Animated Golden Angel Wings + Halo!
       const flap = Math.sin(t * 7) * 0.16;
       for (const side of [-1, 1]) {
@@ -4461,7 +4495,7 @@ export class CanvasEngine {
         ctx.stroke();
       }
       ctx.restore();
-    } else if (skinId === 'emerald_viper') {
+    } else if (skinId === 'emerald_viper' || skinId.startsWith('alchemist_')) {
       // Dual Glowing Bio-Acid Booster Tanks!
       for (const side of [-1, 1]) {
         ctx.fillStyle = 'rgba(74, 222, 128, 0.48)';
@@ -4496,7 +4530,7 @@ export class CanvasEngine {
         ctx.beginPath();
         ctx.arc(-3, 0, 13, -0.85, 0.85);
         ctx.stroke();
-      } else if (skin.id === 'emerald_viper') {
+      } else if (skin.id === 'emerald_viper' || skin.id.startsWith('alchemist_')) {
         // Spinning Bio-Shuriken!
         ctx.rotate(this.elapsed * 20);
         ctx.fillStyle = '#4ade80';

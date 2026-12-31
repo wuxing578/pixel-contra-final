@@ -445,9 +445,21 @@ function updateTopBarAndDots(): void {
     0
   );
   const masterySum = Object.values(save.skillMastery || {}).reduce((a, b) => a + b, 0);
-  const skinPower = Math.max(0, (save.unlockedSkins?.length || 1) - 1) * 260;
-  const petPower = (save.petLevels?.[save.equippedPet] || 1) * 60 + Math.max(0, (save.unlockedPets?.length || 1) - 1) * 200;
+  const talentSum = Object.values(save.talents || {}).reduce((a, b) => a + b, 0);
+  const petGearSum = Object.values(save.petGear || {}).reduce((a, b) => a + Math.max(0, b - 1), 0);
+  const petTalentSum = Object.values(save.petTalents || {}).reduce((a, b) => a + b, 0);
+  const paidSkinsCount = (save.unlockedSkins || []).filter((id) => id !== 'default' && !id.endsWith('_default')).length;
+  const skinPower = paidSkinsCount * 320;
+  const petPower =
+    (save.petLevels?.[save.equippedPet] || 1) * 60 +
+    Math.max(0, (save.unlockedPets?.length || 1) - 1) * 200 +
+    petGearSum * 40 +
+    petTalentSum * 75;
   const dronePower = (save.droneLevels?.[save.equippedDrone] || 1) * 55 + Math.max(0, (save.unlockedDrones?.length || 1) - 1) * 220;
+  const weaponCodexPower =
+    Math.max(0, (save.unlockedWeapons?.length || 1) - 1) * 280 +
+    (save.defeatedBosses?.length || 0) * 140 +
+    ((save.commanderLevel || 1) - 1) * 85;
   const setBonusPower = getGearSetTier(save.gear) * 320;
   const gemPower = save.equippedGemIds.reduce((sum, id) => {
     const g = save.gems.find((x) => x.uid === id);
@@ -460,11 +472,13 @@ function updateTopBarAndDots(): void {
     100 +
     metaSum * 65 +
     gearSum * 35 +
+    talentSum * 80 +
     enchantPower +
     masterySum * 45 +
     skinPower +
     petPower +
     dronePower +
+    weaponCodexPower +
     setBonusPower +
     gemPower +
     save.bestWave * 25;
