@@ -139,6 +139,15 @@ export interface GearDef {
   statLabel: (lv: number) => string;
 }
 
+export interface LoginRewardDef {
+  day: number;
+  icon: string;
+  label: string;
+  gold?: number;
+  diamonds?: number;
+  gemRarity?: UpgradeRarity;
+}
+
 export interface SaveData {
   gold: number;
   credits: number;
@@ -146,6 +155,7 @@ export interface SaveData {
   lastPatrolTime: number;
   passXp: number;
   claimedPassTiers: number[];
+  loginDaysClaimed: number;
   gear: Record<GearSlotId, number>;
   bestScore: number;
   bestWave: number;

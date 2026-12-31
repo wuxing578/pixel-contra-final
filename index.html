@@ -221,13 +221,13 @@
 
           <!-- TAB 4: REWARDS (BATTLE PASS, BOUNTIES, RELICS & CODEX) -->
           <section id="view-rewards" class="app-view hidden">
-            <button id="btn-daily" class="daily-supply-banner">
-              <div>
-                <strong>🎁 每日防线补给</strong>
-                <div class="muted-xs">每天免费领取 💎 200 钻石 + 🪙 500 金币</div>
+            <div class="section-card login-7d-card">
+              <div class="section-head" style="margin-bottom:6px;">
+                <span>📅 七日指挥官登录豪礼 (<span id="login-7d-prog">0</span>/7)</span>
+                <button id="btn-daily" class="btn-mini gold-btn">🎁 今日签到</button>
               </div>
-              <span id="daily-supply-cta" class="patrol-cta">立即领取</span>
-            </button>
+              <div id="login-7d-grid" class="login-7d-grid"></div>
+            </div>
 
             <button id="btn-claim-all-rewards" class="btn-primary hidden" style="padding:9px 14px;font-size:13px;">
               ✨ 一键领取全部可领战令 & 悬赏
@@ -375,6 +375,9 @@
             <div><span>守住波次</span><strong>第 <span id="go-wave">1</span> 波</strong></div>
             <div><span>获得金币</span><strong class="gold">+🪙 <span id="go-gold">0</span></strong></div>
             <div><span>获得钻石</span><strong style="color:#38bdf8">+💎 <span id="go-credits">0</span></strong></div>
+          </div>
+          <div id="go-passxp-bar" class="passive-hint" style="margin:0 0 10px;text-align:center;">
+            🎖️ 本局战令经验 <strong id="go-passxp">+0 XP</strong>
           </div>
           <div id="go-dps" class="dps-box"></div>
           <div class="stack-btns">

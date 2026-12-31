@@ -2352,6 +2352,31 @@ export class CanvasEngine {
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
     }
 
+    // Procedural Stage-Specific Ambient Atmosphere Motes (Zero-GC deterministic particles)
+    if (stage.id !== 'highway') {
+      ctx.save();
+      const moteColor =
+        stage.id === 'sunset'
+          ? 'rgba(255, 190, 92, 0.55)'
+          : stage.id === 'bloodmoon'
+            ? 'rgba(244, 63, 94, 0.45)'
+            : stage.id === 'toxic'
+              ? 'rgba(132, 204, 22, 0.5)'
+              : 'rgba(251, 146, 60, 0.58)';
+      ctx.fillStyle = moteColor;
+      for (let m = 0; m < 16; m++) {
+        const seed = m * 97.3;
+        const speedY = stage.id === 'toxic' ? -24 - (m % 4) * 9 : 26 + (m % 5) * 11;
+        const mx = ((seed * 13.7 + Math.sin(this.elapsed * 0.9 + seed) * 28) % STAGE_W + STAGE_W) % STAGE_W;
+        const my = ((seed * 29.1 + this.elapsed * speedY) % WALL_Y + WALL_Y) % WALL_Y;
+        const r = 1.6 + (m % 3) * 0.9;
+        ctx.beginPath();
+        ctx.arc(mx, my, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // 2. Burning Fire Seas (Additive Layered Flames on Road!)
     for (const fz of this.fireZones) {
       const fade = Math.min(1, fz.life / 1.2);
@@ -2546,6 +2571,30 @@ export class CanvasEngine {
       ctx.stroke();
     }
 
+    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
+    if (this.frenzyTimer > 0) {
+      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
+      ctx.save();
+      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
+      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = leftG;
+      ctx.fillRect(0, 0, 42, STAGE_H);
+
+      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
+      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = rightG;
+      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
+
+      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -2659,6 +2708,30 @@ export class CanvasEngine {
       ctx.beginPath();
       ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
+    if (this.frenzyTimer > 0) {
+      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
+      ctx.save();
+      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
+      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = leftG;
+      ctx.fillRect(0, 0, 42, STAGE_H);
+
+      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
+      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = rightG;
+      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
+
+      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -2902,6 +2975,30 @@ export class CanvasEngine {
       ctx.stroke();
     }
 
+    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
+    if (this.frenzyTimer > 0) {
+      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
+      ctx.save();
+      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
+      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = leftG;
+      ctx.fillRect(0, 0, 42, STAGE_H);
+
+      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
+      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = rightG;
+      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
+
+      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -2964,6 +3061,30 @@ export class CanvasEngine {
       ctx.beginPath();
       ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // FEVER / Frenzy Golden Screen-Edge Vignette + Hero Pulse Halo!
+    if (this.frenzyTimer > 0) {
+      const pulse = 0.2 + 0.14 * Math.sin(this.elapsed * 12);
+      ctx.save();
+      const leftG = ctx.createLinearGradient(0, 0, 42, 0);
+      leftG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      leftG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = leftG;
+      ctx.fillRect(0, 0, 42, STAGE_H);
+
+      const rightG = ctx.createLinearGradient(STAGE_W, 0, STAGE_W - 42, 0);
+      rightG.addColorStop(0, `rgba(255, 200, 40, ${pulse})`);
+      rightG.addColorStop(1, 'rgba(255, 200, 40, 0)');
+      ctx.fillStyle = rightG;
+      ctx.fillRect(STAGE_W - 42, 0, 42, STAGE_H);
+
+      ctx.strokeStyle = `rgba(255, 212, 59, ${0.45 + pulse})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(HERO_X, HERO_Y, 44 + Math.sin(this.elapsed * 14) * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.restore();

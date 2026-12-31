@@ -2172,3 +2172,48 @@ body {
   background: linear-gradient(180deg, #be123c, #4c0519);
   box-shadow: 0 0 10px rgba(244, 63, 94, 0.4);
 }
+
+/* 7-DAY COMMANDER LOGIN CALENDAR */
+.login-7d-card {
+  border-color: rgba(255, 212, 59, 0.55);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.14), rgba(22, 32, 62, 0.94));
+}
+
+.login-7d-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.login-day-tile {
+  background: #141e3c;
+  border: 1.5px solid #2a3e73;
+  border-radius: 9px;
+  padding: 5px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.login-day-tile.claimed {
+  opacity: 0.5;
+  border-color: #22c55e;
+}
+
+.login-day-tile.today {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.3), #1c2a52);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(255, 212, 59, 0.45);
+}
+
+.login-day-tile.day7 {
+  border-color: #fb7185;
+  background: linear-gradient(180deg, rgba(190, 18, 60, 0.45), #2d0a1a);
+  color: #fecdd3;
+}

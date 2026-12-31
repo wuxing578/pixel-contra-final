@@ -13,6 +13,7 @@ import {
   getMetaUpgradeCost,
   getTodayDailyModifier,
   HEROES,
+  LOGIN_REWARDS_7D,
   META_UPGRADES,
   RELICS,
   rollRandomGem,
@@ -79,6 +80,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
         (1 + (save.meta.greed || 0) * 0.15)
     );
 
+    const passXpGained = Math.round(summary.wave * 28 + summary.kills * 0.15);
     recordRunResult(
       save,
       summary.score,
@@ -121,6 +123,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
     $('go-wave').textContent = String(summary.wave);
     $('go-gold').textContent = goldEarned.toLocaleString();
     $('go-credits').textContent = summary.creditsEarned.toLocaleString();
+    $('go-passxp').textContent = `+${passXpGained} XP`;
     $('go-newbest').classList.toggle('hidden', !summary.isNewBest);
     renderDpsStats('go-dps');
     gameoverModal.classList.remove('hidden');
@@ -719,10 +722,28 @@ function renderGems(): void {
 function renderRewards(): void {
   const today = new Date().toISOString().slice(0, 10);
   const dailyBtn = $<HTMLButtonElement>('btn-daily');
+  const all7Done = save.loginDaysClaimed >= 7;
   const claimedToday = save.lastDailyDate === today;
   dailyBtn.disabled = claimedToday;
-  dailyBtn.style.opacity = claimedToday ? '0.6' : '1';
-  $('daily-supply-cta').textContent = claimedToday ? '今日已领' : '立即领取';
+  dailyBtn.textContent = claimedToday
+    ? '✅ 今日已签'
+    : all7Done
+      ? '🎁 领每日 +200💎'
+      : `🎁 领第${save.loginDaysClaimed + 1}天`;
+
+  $('login-7d-prog').textContent = String(Math.min(7, save.loginDaysClaimed));
+  const loginGrid = $('login-7d-grid');
+  loginGrid.innerHTML = LOGIN_REWARDS_7D.map((r) => {
+    const done = r.day <= save.loginDaysClaimed;
+    const isNext = !claimedToday && r.day === save.loginDaysClaimed + 1;
+    const cls = `login-day-tile ${done ? 'claimed' : ''} ${isNext ? 'today' : ''} ${r.day === 7 ? 'day7' : ''}`;
+    return `
+      <div class="${cls}">
+        <span style="font-size:8px;">D${r.day}</span>
+        <span style="font-size:15px;line-height:1;">${done ? '✅' : r.icon}</span>
+        <span style="font-size:8px;white-space:nowrap;">${r.label}</span>
+      </div>`;
+  }).join('');
 
   const readyPassCount = BATTLE_PASS_TIERS.filter(
     (t) => save.passXp >= t.xpRequired && !save.claimedPassTiers.includes(t.tier)
@@ -1183,13 +1204,27 @@ $('btn-salvage-gems').addEventListener('click', () => {
   }
 });
 
-// Daily Supply
+// Daily 7-Day Commander Login Check-In
 $('btn-daily').addEventListener('click', () => {
   const today = new Date().toISOString().slice(0, 10);
   if (save.lastDailyDate === today) return;
   save.lastDailyDate = today;
-  save.credits += 200;
-  save.gold += 500;
+
+  if (save.loginDaysClaimed < 7) {
+    const reward = LOGIN_REWARDS_7D[save.loginDaysClaimed];
+    save.loginDaysClaimed++;
+    if (reward.gold) save.gold += reward.gold;
+    if (reward.diamonds) save.credits += reward.diamonds;
+    if (reward.gemRarity) {
+      const g = createGemByRarity(reward.gemRarity);
+      save.gems.unshift(g);
+      showGachaModal([g]);
+    }
+  } else {
+    save.credits += 200;
+    save.gold += 500;
+  }
+
   persistSave(save);
   engine.updateSaveRef(save);
   sound.unlock();

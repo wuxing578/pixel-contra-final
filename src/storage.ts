@@ -28,6 +28,7 @@ export function createDefaultSave(): SaveData {
     lastPatrolTime: Date.now() - 10 * 60 * 1000, // 10 min initial patrol loot ready
     passXp: 0,
     claimedPassTiers: [],
+    loginDaysClaimed: 0,
     gear: { ...DEFAULT_GEAR },
     bestScore: 0,
     bestWave: 1,
@@ -84,6 +85,10 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         ? Math.max(0, Math.round(parsed.passXp))
         : 0,
     claimedPassTiers: Array.isArray(parsed.claimedPassTiers) ? parsed.claimedPassTiers : [],
+    loginDaysClaimed:
+      typeof parsed.loginDaysClaimed === 'number' && Number.isFinite(parsed.loginDaysClaimed)
+        ? Math.max(0, Math.min(7, Math.round(parsed.loginDaysClaimed)))
+        : 0,
     gear: { ...DEFAULT_GEAR, ...(parsed.gear || {}) },
     bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
     bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,

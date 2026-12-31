@@ -7,6 +7,7 @@ import type {
   GemItem,
   GemStatType,
   HeroDef,
+  LoginRewardDef,
   MetaUpgradeDef,
   RelicDef,
   StageDef,
@@ -174,6 +175,16 @@ export function getGearSetTier(gear: Record<GearSlotId, number>): number {
   if (minLv >= 5) return 1;
   return 0;
 }
+
+export const LOGIN_REWARDS_7D: LoginRewardDef[] = [
+  { day: 1, icon: '🪙', label: '800金币', gold: 800 },
+  { day: 2, icon: '💎', label: '150钻石', diamonds: 150 },
+  { day: 3, icon: '💜', label: '史诗宝石', gemRarity: 'epic' },
+  { day: 4, icon: '🪙', label: '1800金币', gold: 1800 },
+  { day: 5, icon: '💎', label: '300钻石', diamonds: 300 },
+  { day: 6, icon: '🧡', label: '传说宝石', gemRarity: 'legendary' },
+  { day: 7, icon: '❤️', label: '神话红宝', gemRarity: 'mythic' }
+];
 
 export const GEM_DRAW_COST = 50;
 export const GEM_DRAW10_COST = 450;
