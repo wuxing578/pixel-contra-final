@@ -393,6 +393,7 @@ export interface HudSnapshot {
   combo: number;
   speedMultiplier: 1 | 2 | 6 | 10;
   airstrikeCharge: number; // 0..100
+  airstrikeFreeLeft: number; // Free airstrike charges remaining this run (1 free per run, then 150 gold each)
   empShieldRatio: number; // 0..1 (1 = ready)
   wallInvuln: boolean;
   boss: {

@@ -348,6 +348,7 @@ export class CanvasEngine {
   private combo = 0;
   private comboTimer = 0;
   private airstrikeCharge = 0;
+  private airstrikeFreeLeft = 1;
 
   // Skills & cooldowns
   private upgrades: Record<string, number> = {};
@@ -743,6 +744,7 @@ export class CanvasEngine {
     this.kills = 0;
     this.combo = 0;
     this.comboTimer = 0;
+    this.airstrikeFreeLeft = 1;
     this.airstrikeCharge = (this.save.commanderLevel || 1) < 5
       ? 0
       : buffs?.fullAir
@@ -897,15 +899,30 @@ export class CanvasEngine {
     return added;
   }
 
-  public tryAirstrike(): void {
+  public tryAirstrike(fromAuto = false): void {
     if (this.state !== 'playing' || this.airstrikeCharge < 100) return;
     if ((this.save.commanderLevel || 1) < 5) return;
+    let spentGold = false;
+    if (this.airstrikeFreeLeft > 0) {
+      this.airstrikeFreeLeft -= 1;
+    } else {
+      if (fromAuto) return; // Auto-airstrike only fires free charges so it never silently drains player gold!
+      if (this.save.gold < 150) {
+        this.showBanner('💰 金币不足 150，无法呼叫付费战术轰炸！', 1.5);
+        return;
+      }
+      this.save.gold -= 150;
+      spentGold = true;
+    }
     this.airstrikeCharge = 0;
     this.sound.playOverdrive();
     this.sound.playExplosion(true);
     this.shake = 18;
     this.screenFlash = 0.55;
-    this.showBanner('✈️ 战术地毯式轰炸！！', 2.0);
+    this.showBanner(
+      spentGold ? '✈️ 战术地毯式轰炸！！（消耗 💰150）' : '✈️ 战术地毯式轰炸！！（本局免费）',
+      2.0
+    );
 
     const dmg = 240 * this.getDamageMultiplier();
     const spots: [number, number][] = [
@@ -1130,9 +1147,9 @@ export class CanvasEngine {
     this.updatePet(dt);
     this.updateVfx(dt);
 
-    // Auto-Airstrike when enabled (requires Commander Lv.5 unlock)!
+    // Auto-Airstrike when enabled (requires Commander Lv.5 unlock, NEVER spends gold)!
     if ((this.save.commanderLevel || 1) >= 5 && this.save.settings.autoAirstrike && this.airstrikeCharge >= 100 && this.zombies.length > 0) {
-      this.tryAirstrike();
+      this.tryAirstrike(true);
     }
 
     this.hudSyncTimer += dt;
@@ -5017,6 +5034,7 @@ export class CanvasEngine {
       combo: this.combo,
       speedMultiplier: this.speedMultiplier,
       airstrikeCharge: Math.floor(this.airstrikeCharge),
+      airstrikeFreeLeft: this.airstrikeFreeLeft,
       empShieldRatio:
         this.empShieldCd <= 0
           ? 1

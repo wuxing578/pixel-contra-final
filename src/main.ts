@@ -475,7 +475,12 @@ function renderHud(hud: HudSnapshot): void {
   const airBtn = $('btn-airstrike');
   airBtn.classList.toggle('hidden', cmdLvHud < 5);
   $('hud-air-fill').style.width = `${hud.airstrikeCharge}%`;
-  $('hud-air-pct').textContent = hud.airstrikeCharge >= 100 ? '就绪' : `${hud.airstrikeCharge}%`;
+  $('hud-air-pct').textContent =
+    hud.airstrikeCharge >= 100
+      ? hud.airstrikeFreeLeft > 0
+        ? '免费就绪'
+        : '💰150'
+      : `${hud.airstrikeCharge}%`;
   airBtn.classList.toggle('ready', hud.airstrikeCharge >= 100);
 
   const shieldBtn = $('btn-shield');
