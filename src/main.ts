@@ -426,7 +426,9 @@ function getSynergyHintForCard(upgradeId: string): string | null {
   return null;
 }
 
+let levelUpOpenedAt = 0;
 function showLevelUpModal(choices: UpgradeDef[]): void {
+  levelUpOpenedAt = performance.now();
   currentUpgradeChoices = choices;
   const slotInfo = engine.getActiveSkillSlotInfo();
   $('levelup-slot-badge').textContent = `核心大招槽 ${slotInfo.cur}/${slotInfo.max}`;
@@ -464,6 +466,7 @@ function showLevelUpModal(choices: UpgradeDef[]): void {
 }
 
 function pickUpgrade(index: number): void {
+  if (performance.now() - levelUpOpenedAt < 300) return;
   const u = currentUpgradeChoices[index];
   if (!u || engine.state !== 'levelup') return;
   levelupModal.classList.add('hidden');
