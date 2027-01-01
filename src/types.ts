@@ -204,6 +204,9 @@ export interface HeroSkinDef {
   heroId: HeroId;
   name: string;
   icon: string;
+  tier?: 'classic' | 'epic' | 'legendary' | 'mythic';
+  unlockCmdLv?: number;
+  fullPoster?: string;
   sprite?: string;
   battleBackSprite?: string;
   cost: number;
@@ -244,6 +247,7 @@ export interface PetSkinDef {
   icon: string;
   sprite: string;
   cost: number;
+  unlockCmdLv?: number;
   bonusDesc: string;
   dmgBonus: number;
   critBonus: number;
@@ -288,6 +292,7 @@ export interface PetDef {
   icon: string;
   sprite?: string;
   cost: number;
+  unlockCmdLv?: number;
   color: string;
   skillName: string;
   skillDesc: string;

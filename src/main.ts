@@ -2728,23 +2728,36 @@ function renderWardrobe(): void {
     const prevSk = getEquippedSkinForHero(prevHero.id, save.equippedSkinsByHero);
     const nextSk = getEquippedSkinForHero(nextHero.id, save.equippedSkinsByHero);
     const backSpritePath = `assets/hero_${h.id}_back.png`;
+    const isMythicPoster = Boolean(curSk.fullPoster && !previewBackView);
     const stageImgSrc = previewBackView ? backSpritePath : (curSk.sprite || h.sprite);
-    const stagePoster = HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;
+    const stagePoster = curSk.fullPoster || HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;
+    const tierBadgeHtml =
+      curSk.tier === 'mythic'
+        ? '<span class="skin-tier-badge mythic">👑 至臻典藏·真人</span>'
+        : curSk.tier === 'legendary'
+          ? '<span class="skin-tier-badge legendary">传说</span>'
+          : curSk.tier === 'epic'
+            ? '<span class="skin-tier-badge epic">史诗</span>'
+            : '';
+    const skReqLv = curSk.unlockCmdLv || 1;
+    const skLvLocked = !skOwned && (save.commanderLevel || 1) < skReqLv;
     const stage = document.createElement('div');
-    stage.className = 'wardrobe-stage hero-full-stage';
+    stage.className = `wardrobe-stage hero-full-stage ${curSk.tier === 'mythic' ? 'mythic-stage' : ''}`;
     stage.style.borderColor = curSk.haloColor;
-    stage.style.background = `linear-gradient(180deg, rgba(10,16,34,0.52) 0%, rgba(10,16,34,0.92) 82%), url('./${stagePoster}') center 22% / cover no-repeat`;
+    stage.style.background = isMythicPoster
+      ? `linear-gradient(180deg, rgba(10,16,34,0.28) 0%, rgba(10,16,34,0.06) 44%, rgba(10,16,34,0.92) 86%), url('./${stagePoster}') center 18% / cover no-repeat`
+      : `linear-gradient(180deg, rgba(10,16,34,0.52) 0%, rgba(10,16,34,0.92) 82%), url('./${stagePoster}') center 22% / cover no-repeat`;
     stage.innerHTML = `
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div>
           <div style="font-size:17px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:11px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
-          <div style="font-size:11px;color:#fef08a;font-weight:800;">${curSk.icon} ${curSk.name}</div>
+          <div style="font-size:11px;color:#fef08a;font-weight:800;">${curSk.icon} ${curSk.name}${tierBadgeHtml}</div>
         </div>
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:5px 9px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
       <div class="stage-arena">
         <button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
-        <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:288px;height:288px;z-index:2;" />
+        ${isMythicPoster ? '<div style="width:288px;height:288px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:288px;height:288px;z-index:2;" />`}
         <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>
       </div>
       <div class="stage-orb-bar" id="hero-skin-rail"></div>
@@ -2756,8 +2769,8 @@ function renderWardrobe(): void {
         <button id="btn-stage-hero-eq" class="btn-mini ${eqHero ? 'ghost-tool' : lvLocked ? 'ghost-tool' : ownedHero ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${eqHero || lvLocked ? 'disabled' : ''}>
           ${eqHero ? '✅ 英雄出战中' : lvLocked ? `🔒 需 Lv.${h.unlockCmdLv}` : ownedHero ? '🦸 出战该英雄' : `💎${h.unlockCost} 解锁英雄`}
         </button>
-        <button id="btn-stage-skin-eq" class="btn-mini ${skEq ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${skEq || (!ownedHero && skOwned) ? 'disabled' : ''}>
-          ${skEq ? '✅ 皮肤已穿戴' : !ownedHero && skOwned ? '需先解锁英雄' : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
+        <button id="btn-stage-skin-eq" class="btn-mini ${skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${skEq || skLvLocked || (!ownedHero && skOwned) ? 'disabled' : ''}>
+          ${skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 需 Lv.${skReqLv}` : !ownedHero && skOwned ? '需先解锁英雄' : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
         </button>
       </div>
     `;
@@ -2892,8 +2905,8 @@ function renderWardrobe(): void {
         <div class="muted-xs" style="color:#7dd3fc;margin-top:2px;">光环：${pPet.bonusDesc}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${pOwned && pLv < PET_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
-        <button id="btn-stage-pet-eq" class="btn-mini ${pEq ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pEq ? 'disabled' : ''}>
-          ${pEq ? '✅ 战宠出战中' : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
+        <button id="btn-stage-pet-eq" class="btn-mini ${pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
+          ${pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 需指挥官 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
         </button>
         ${pOwned && pLv < PET_MAX_LEVEL ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>` : ''}
       </div>

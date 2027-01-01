@@ -2578,15 +2578,44 @@ body {
 /* Centered Horizontal Orb Bar at Hero/Pet/Drone Feet (Zero Collision with Left/Right Peeks!) */
 .stage-orb-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(11, 18, 38, 0.78);
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 16px;
+  background: rgba(11, 18, 38, 0.8);
   border: 1px solid rgba(148, 163, 184, 0.28);
   backdrop-filter: blur(4px);
   z-index: 6;
+}
+
+.wardrobe-stage.mythic-stage {
+  border: 2.5px solid #ffd43b !important;
+  box-shadow: 0 0 28px rgba(255, 212, 59, 0.45), inset 0 0 24px rgba(251, 113, 133, 0.28);
+}
+
+.skin-tier-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 99px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.skin-tier-badge.epic {
+  background: linear-gradient(180deg, #a855f7, #7e22ce);
+  color: #fff;
+}
+.skin-tier-badge.legendary {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  color: #111827;
+}
+.skin-tier-badge.mythic {
+  background: linear-gradient(90deg, #fb7185, #ffd43b, #38bdf8);
+  color: #0b1020;
+  box-shadow: 0 0 10px rgba(255, 212, 59, 0.7);
 }
 
 .stage-orb-pill {
