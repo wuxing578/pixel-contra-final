@@ -298,7 +298,7 @@ export class CanvasEngine {
 
   // Progression
   private xp = 0;
-  private xpToNext = 48;
+  private xpToNext = 120;
   private level = 1;
   private wave = 1;
   private waveTimer = 28;
@@ -656,7 +656,7 @@ export class CanvasEngine {
 
     this.aimAngle = -Math.PI / 2;
     this.xp = 0;
-    this.xpToNext = 48;
+    this.xpToNext = 120;
     this.level = 1;
     this.wave = 1;
     this.waveTimer = 28;
@@ -1107,124 +1107,6 @@ export class CanvasEngine {
       const jamMult = jammed ? 0.78 : 1;
       this.fireTimer = Math.max(0.045, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult * wep.fireRateMult * jamMult));
       this.firePrimaryGun();
-    }
-
-    // 1c. Co-Op Wingman Ally AI (2nd Hero fighting side-by-side on right flank!)
-    const allyId = this.save.selectedAlly;
-    if (allyId && allyId !== 'none' && allyId !== this.save.selectedHero && this.zombies.length > 0) {
-      const ally = HEROES.find((h) => h.id === allyId);
-      const allyTarget = this.getPriorityZombie();
-      if (ally && allyTarget) {
-        const allyX = HERO_X + 148;
-        const allyY = HERO_Y + 4;
-        const rawAng = Math.atan2(allyTarget.y - allyY, allyTarget.x - allyX);
-        this.allyAimAngle = Math.max(-Math.PI + 0.3, Math.min(-0.3, rawAng));
-        const powerFactor = this.save.unlockedHeroes.includes(ally.id) ? 0.45 : 0.3;
-        const allyLabel = `🤝 ${ally.name}`;
-        const ringHex = `#${ally.ringColor.toString(16).padStart(6, '0')}`;
-
-        this.allyFireTimer -= dt;
-        if (this.allyFireTimer <= 0) {
-          this.allyFireTimer = Math.max(0.32, 0.52 * cdFactor);
-          const dmg = 20 * powerFactor * this.getDamageMultiplier();
-          this.bullets.push({
-            x: allyX + Math.cos(this.allyAimAngle) * 34,
-            y: allyY - 10 + Math.sin(this.allyAimAngle) * 34,
-            vx: Math.cos(this.allyAimAngle) * 820,
-            vy: Math.sin(this.allyAimAngle) * 820,
-            damage: dmg,
-            radius: 7,
-            life: 1.4,
-            pierce: 1,
-            hitIds: new Set(),
-            kind: 'normal',
-            weaponColor: ringHex,
-            sourceLabel: allyLabel,
-            angle: this.allyAimAngle
-          });
-        }
-
-        this.allySkillTimer -= dt;
-        if (this.allySkillTimer <= 0) {
-          this.allySkillTimer = Math.max(5.5, 9.5 * cdFactor);
-          const skDmg = 95 * powerFactor * this.getDamageMultiplier();
-          if (ally.id === 'pyro') {
-            this.spawnExplosionVfx(allyTarget.x, allyTarget.y, 92, '#ff7b00');
-            this.fireZones.push({
-              x: allyTarget.x,
-              y: allyTarget.y,
-              radius: 72,
-              dps: 22 * powerFactor * this.getDamageMultiplier(),
-              life: 3.0,
-              maxLife: 3.0,
-              tickTimer: 0.25
-            });
-            for (let i = this.zombies.length - 1; i >= 0; i--) {
-              const z = this.zombies[i];
-              if (Math.hypot(z.x - allyTarget.x, z.y - allyTarget.y) <= 92 + z.radius) {
-                this.damageZombie(z, skDmg * 1.25, false, '#ff7b00', allyLabel);
-              }
-            }
-          } else if (ally.id === 'frost') {
-            this.spawnFrostBurst(allyTarget.x, allyTarget.y, 88);
-            for (let i = this.zombies.length - 1; i >= 0; i--) {
-              const z = this.zombies[i];
-              if (Math.hypot(z.x - allyTarget.x, z.y - allyTarget.y) <= 88 + z.radius) {
-                z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.6 : 1.5);
-                this.damageZombie(z, skDmg, false, '#7dd3fc', allyLabel);
-              }
-            }
-          } else if (ally.id === 'void') {
-            this.lasers.push({ x1: allyX, y1: allyY - 16, x2: allyTarget.x, y2: 20, width: 16, life: 0.3, maxLife: 0.3 });
-            for (let i = this.zombies.length - 1; i >= 0; i--) {
-              const z = this.zombies[i];
-              if (Math.abs(z.x - allyTarget.x) <= 38 + z.radius) {
-                this.damageZombie(z, skDmg * 1.3, true, '#c084fc', allyLabel);
-              }
-            }
-          } else if (ally.id === 'valkyrie') {
-            this.orbitalPillars.push({ x: allyTarget.x, y: allyTarget.y, radius: 66, life: 0.45, maxLife: 0.45 });
-            for (let i = this.zombies.length - 1; i >= 0; i--) {
-              const z = this.zombies[i];
-              if (Math.hypot(z.x - allyTarget.x, z.y - allyTarget.y) <= 66 + z.radius) {
-                this.damageZombie(z, skDmg * 1.45, true, '#facc15', allyLabel);
-              }
-            }
-          } else if (ally.id === 'alchemist') {
-            this.sawblades.push({
-              x: allyX,
-              y: allyY - 24,
-              vx: Math.cos(this.allyAimAngle) * 460,
-              vy: Math.sin(this.allyAimAngle) * 460,
-              radius: 26,
-              rot: 0,
-              damage: skDmg * 0.85,
-              returning: false,
-              fiery: false,
-              tickTimer: 0
-            });
-          } else {
-            for (const off of [-0.24, -0.12, 0, 0.12, 0.24]) {
-              const a = this.allyAimAngle + off;
-              this.bullets.push({
-                x: allyX,
-                y: allyY - 12,
-                vx: Math.cos(a) * 860,
-                vy: Math.sin(a) * 860,
-                damage: skDmg * 0.42,
-                radius: 8,
-                life: 1.4,
-                pierce: 2,
-                hitIds: new Set(),
-                kind: 'normal',
-                weaponColor: '#38bdf8',
-                sourceLabel: allyLabel,
-                angle: a
-              });
-            }
-          }
-        }
-      }
     }
 
     // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack + 3-in-1 Tactical Chip AI!
@@ -3229,11 +3111,12 @@ export class CanvasEngine {
         this.sound.playLevelUp();
       }
 
-      this.xp += z.xpValue;
+      const waveXpDamp = this.wave > 10 ? Math.max(0.28, 1 - (this.wave - 10) * 0.065) : 1;
+      this.xp += z.xpValue * waveXpDamp;
       if (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
-        this.xpToNext = Math.round(48 + this.level * 36 + Math.pow(this.level, 1.68) * 14);
+        this.xpToNext = Math.round(75 + this.level * 72 + Math.pow(this.level, 1.88) * 16);
         this.triggerLevelUp();
       }
     }
@@ -4552,38 +4435,6 @@ export class CanvasEngine {
       ctx.stroke();
     }
     ctx.restore();
-
-    // Anime Painted Hovering Battle Pet Sprite!
-    const allyId = this.save.selectedAlly;
-    if (allyId && allyId !== 'none' && allyId !== hero.id) {
-      const ally = HEROES.find((h) => h.id === allyId);
-      if (ally) {
-        const allyBackKey = backKeyMap[ally.id] || 'hero_vanguard_back';
-        const allyImg = this.images[allyBackKey] || this.images.hero;
-        const allyTilt = Math.max(-0.26, Math.min(0.26, (this.allyAimAngle + Math.PI / 2) * 0.32));
-        const allyRing = `#${ally.ringColor.toString(16).padStart(6, '0')}`;
-        ctx.save();
-        ctx.translate(148, 4);
-        ctx.globalAlpha = 0.48;
-        ctx.strokeStyle = allyRing;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, 29, 24, 8, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.save();
-        ctx.rotate(allyTilt);
-        if (allyImg && allyImg.complete && allyImg.naturalWidth > 0) {
-          ctx.drawImage(allyImg, -41, -46, 82, 82);
-        }
-        ctx.restore();
-        ctx.font = 'bold 9px sans-serif';
-        ctx.fillStyle = '#7dd3fc';
-        ctx.textAlign = 'center';
-        ctx.fillText(`🤝 ${ally.name.slice(0, 4)}`, 0, 42);
-        ctx.restore();
-      }
-    }
 
     // Anime Painted Hovering Battle Pet Sprite!
     const petBob = Math.cos(this.elapsed * 4.8) * 6;

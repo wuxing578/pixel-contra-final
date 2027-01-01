@@ -785,54 +785,6 @@ function renderBattleView(): void {
     stageBox.appendChild(btn);
   });
 
-  // Co-Op Wingman Ally Selector (2-Hero Joint Defense!)
-  const allyStrip = $('ally-strip');
-  if (save.selectedAlly === save.selectedHero) {
-    const fallback = HEROES.find((h) => h.id !== save.selectedHero);
-    save.selectedAlly = fallback ? fallback.id : 'none';
-  }
-  const curAlly = save.selectedAlly ?? 'frost';
-  const allyDef = HEROES.find((h) => h.id === curAlly);
-  $('ally-status-hint').textContent = allyDef
-    ? `${allyDef.icon} ${allyDef.name}${save.unlockedHeroes.includes(allyDef.id) ? '（满配助战 45%）' : '（免费试用 30%）'}`
-    : '单人作战模式';
-  allyStrip.innerHTML = '';
-  const noneBtn = document.createElement('button');
-  noneBtn.className = `gf-pill ${curAlly === 'none' ? 'active' : ''}`;
-  noneBtn.style.cssText = 'padding:4px 2px;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;';
-  noneBtn.innerHTML = `<span>🚫</span><span>单人</span>`;
-  noneBtn.addEventListener('click', () => {
-    save.selectedAlly = 'none';
-    persistSave(save);
-    engine.updateSaveRef(save);
-    renderBattleView();
-  });
-  allyStrip.appendChild(noneBtn);
-
-  for (const h of HEROES) {
-    if (h.id === save.selectedHero) continue;
-    const active = curAlly === h.id;
-    const unlocked = save.unlockedHeroes.includes(h.id);
-    const btn = document.createElement('button');
-    btn.className = `gf-pill ${active ? 'active' : ''}`;
-    btn.style.cssText = 'padding:3px 2px;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;';
-    btn.innerHTML = `
-      <img src="./${h.sprite}" style="width:22px;height:22px;object-fit:contain;" />
-      <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${h.name.slice(0, 2)}</span>
-      ${!unlocked ? '<span style="position:absolute;top:1px;right:2px;font-size:8px;color:#ffd43b;">试</span>' : ''}
-    `;
-    btn.addEventListener('click', () => {
-      save.selectedAlly = h.id;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playPickup(1.15);
-      renderBattleView();
-      showToast(`🤝 已选定助战盟友：${h.icon} ${h.name}${unlocked ? '' : '（免费试用体验）'}`);
-    });
-    allyStrip.appendChild(btn);
-  }
-
   // First-time 3-step onboarding banner
   const guideEl = $('onboarding-banner');
   guideEl.classList.toggle('hidden', Boolean(save.onboardingDone || save.totalKills > 0));
