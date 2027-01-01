@@ -2756,36 +2756,75 @@ function renderWardrobe(): void {
     }
     list.appendChild(skinRow);
 
-    // 3. 8-Hero Selector Grid (Click any Hero to preview BIG above!)
+    // 3. AAA Center-Focus Coverflow Carousel for 8 Heroes (◀ [Prev] [CENTER FOCUS] [Next] ▶)
+    const curIdx = HEROES.findIndex((x) => x.id === h.id);
+    const prevIdx = (curIdx - 1 + HEROES.length) % HEROES.length;
+    const nextIdx = (curIdx + 1) % HEROES.length;
     const heroHead = document.createElement('div');
     heroHead.className = 'section-head';
     heroHead.style.cssText = 'padding:0 2px;margin-top:4px;';
-    heroHead.innerHTML = `<span>🦸 全部英雄（8 位 · 点击大图预览）</span><span class="muted-xs">已解锁 ${save.unlockedHeroes.length}/${HEROES.length}</span>`;
+    heroHead.innerHTML = `<span>🦸 左右切换英雄 (${curIdx + 1}/${HEROES.length})</span><span class="muted-xs">已解锁 ${save.unlockedHeroes.length}/${HEROES.length}</span>`;
     list.appendChild(heroHead);
 
-    const heroGrid = document.createElement('div');
-    heroGrid.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;';
-    for (const item of HEROES) {
+    const buildHeroCarouselSlot = (idx: number, isCenter: boolean) => {
+      const item = HEROES[idx];
       const itemEq = save.selectedHero === item.id;
       const itemOwned = save.unlockedHeroes.includes(item.id);
-      const itemSelected = h.id === item.id;
       const itemSk = getEquippedSkinForHero(item.id, save.equippedSkinsByHero);
-      const card = document.createElement('button');
-      card.style.cssText = `background:${itemSelected ? 'linear-gradient(180deg,#1e3a8a,#172554)' : 'rgba(15,23,46,0.78)'};border:1.5px solid ${itemSelected ? '#ffd43b' : itemEq ? '#38bdf8' : 'rgba(148,163,184,0.22)'};border-radius:10px;padding:6px 4px;color:#f8fafc;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;`;
-      card.innerHTML = `
+      const btn = document.createElement('button');
+      btn.className = `carousel-slot ${isCenter ? 'center' : ''}`;
+      btn.innerHTML = `
         ${itemEq ? '<span style="position:absolute;top:2px;right:3px;font-size:8px;background:#ffd43b;color:#141824;padding:0 4px;border-radius:99px;font-weight:900;">出战</span>' : !itemOwned ? '<span style="position:absolute;top:2px;right:3px;font-size:9px;">🔒</span>' : ''}
-        <img src="./${itemSk.sprite || item.sprite}" style="width:46px;height:46px;object-fit:contain;${itemSk.cssFilter !== 'none' ? `filter:${itemSk.cssFilter};` : ''}" />
-        <div style="font-size:10px;font-weight:900;white-space:nowrap;">${item.name.slice(0, 4)}</div>
+        <img src="./${itemSk.sprite || item.sprite}" style="width:${isCenter ? 54 : 38}px;height:${isCenter ? 54 : 38}px;object-fit:contain;${itemSk.cssFilter !== 'none' ? `filter:${itemSk.cssFilter};` : ''}" />
+        <div style="font-size:${isCenter ? 11 : 9}px;font-weight:900;white-space:nowrap;">${item.name.slice(0, 4)}</div>
       `;
-      card.addEventListener('click', () => {
+      btn.addEventListener('click', () => {
+        if (isCenter) return;
         previewHeroId = item.id;
         previewSkinId = getEquippedSkinForHero(item.id, save.equippedSkinsByHero).id;
         previewBackView = false;
+        sound.unlock();
+        sound.playPickup(1.1);
         renderWardrobe();
       });
-      heroGrid.appendChild(card);
-    }
-    list.appendChild(heroGrid);
+      return btn;
+    };
+
+    const carousel = document.createElement('div');
+    carousel.className = 'carousel-wrap';
+    const leftArr = document.createElement('button');
+    leftArr.className = 'carousel-arrow';
+    leftArr.textContent = '◀';
+    leftArr.addEventListener('click', () => {
+      const target = HEROES[prevIdx];
+      previewHeroId = target.id;
+      previewSkinId = getEquippedSkinForHero(target.id, save.equippedSkinsByHero).id;
+      previewBackView = false;
+      sound.unlock();
+      sound.playPickup(1.05);
+      renderWardrobe();
+    });
+    const rightArr = document.createElement('button');
+    rightArr.className = 'carousel-arrow';
+    rightArr.textContent = '▶';
+    rightArr.addEventListener('click', () => {
+      const target = HEROES[nextIdx];
+      previewHeroId = target.id;
+      previewSkinId = getEquippedSkinForHero(target.id, save.equippedSkinsByHero).id;
+      previewBackView = false;
+      sound.unlock();
+      sound.playPickup(1.15);
+      renderWardrobe();
+    });
+    const track = document.createElement('div');
+    track.className = 'carousel-track';
+    track.appendChild(buildHeroCarouselSlot(prevIdx, false));
+    track.appendChild(buildHeroCarouselSlot(curIdx, true));
+    track.appendChild(buildHeroCarouselSlot(nextIdx, false));
+    carousel.appendChild(leftArr);
+    carousel.appendChild(track);
+    carousel.appendChild(rightArr);
+    list.appendChild(carousel);
     return;
   } else {
     // PET BIG SHOWCASE STAGE!

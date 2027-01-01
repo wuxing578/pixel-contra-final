@@ -2503,6 +2503,70 @@ body {
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
   animation: stageFloat 3.2s ease-in-out infinite;
 }
+
+/* AAA Center-Focus Coverflow Carousel (Left / Center Focus / Right) */
+.carousel-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: rgba(15, 23, 46, 0.72);
+  border: 1.5px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  padding: 7px 6px;
+}
+
+.carousel-arrow {
+  width: 30px;
+  height: 54px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(56, 189, 248, 0.4);
+  background: rgba(30, 43, 84, 0.85);
+  color: #e0f2fe;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.carousel-track {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 0.78fr 1.24fr 0.78fr;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.carousel-slot {
+  background: rgba(12, 18, 36, 0.75);
+  border: 1.5px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  padding: 5px 4px;
+  color: #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+  opacity: 0.62;
+  transform: scale(0.9);
+  transition: transform 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+}
+
+.carousel-slot.center {
+  opacity: 1;
+  transform: scale(1.03);
+  border: 2px solid #ffd43b;
+  background: linear-gradient(180deg, #1e3a8a, #141e3c);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 212, 59, 0.32);
+  padding: 7px 4px;
+}
 .btn-primary:active:not(:disabled),
 .btn-secondary:active:not(:disabled),
 .btn-ghost:active:not(:disabled),
