@@ -813,6 +813,7 @@ function renderBattleView(): void {
   }
   const activePetSkin = getEquippedPetSkin(activePet.id, save.equippedPetSkins);
   const petBadge = $('home-pet-badge');
+  petBadge.style.display = (save.commanderLevel || 1) >= 5 ? 'flex' : 'none';
   const petSpriteSrc = activePetSkin?.sprite || activePet.sprite;
   petBadge.innerHTML = petSpriteSrc
     ? `<img src="./${petSpriteSrc}" alt="${activePetSkin?.name || activePet.name}" style="width:100%;height:100%;object-fit:contain;" />`
@@ -2666,6 +2667,7 @@ function renderWardrobe(): void {
 
     const prevD = DRONES[(dIdx - 1 + DRONES.length) % DRONES.length];
     const nextD = DRONES[(dIdx + 1) % DRONES.length];
+    const dSysLocked = curCmdLv < 8;
     const dStage = document.createElement('div');
     dStage.className = 'wardrobe-stage hero-full-stage';
     dStage.style.background = `radial-gradient(circle at 50% 38%, ${d.color}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
@@ -2687,11 +2689,11 @@ function renderWardrobe(): void {
         <div class="muted-xs" style="color:#38bdf8;margin-top:2px;">当前芯片【${activeChipDef.icon} ${activeChipDef.name}】：${activeChipDef.desc}</div>
         <div class="muted-xs" style="color:#cbd5e1;margin-top:2px;">光环：${d.bonusDesc}</div>
       </div>
-      <div style="width:100%;display:grid;grid-template-columns:${owned && lv < DRONE_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
-        <button id="btn-stage-dr-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
-          ${eq ? '✅ 出战中' : owned ? '🛸 部署出战' : priceLabel}
+      <div style="width:100%;display:grid;grid-template-columns:${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
+        <button id="btn-stage-dr-eq" class="btn-mini ${dSysLocked ? 'ghost-tool' : eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${dSysLocked || eq || (!owned && !canBuy) ? 'disabled' : ''}>
+          ${dSysLocked ? '🔒 指挥官 Lv.8 开启无人机系统' : eq ? '✅ 出战中' : owned ? '🛸 部署出战' : priceLabel}
         </button>
-        ${owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
+        ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
       </div>
     `;
     const goPrevD = () => { previewDroneId = prevD.id; renderWardrobe(); };
@@ -2942,6 +2944,7 @@ function renderWardrobe(): void {
     const prevPSp = getEquippedPetSkin(prevP.id, save.equippedPetSkins)?.sprite || prevP.sprite;
     const nextPSp = getEquippedPetSkin(nextP.id, save.equippedPetSkins)?.sprite || nextP.sprite;
     const petAwakenSkin = PET_SKINS.find((s) => s.petId === pPet.id) || null;
+    const pSysLocked = (save.commanderLevel || 1) < 5;
     const pSkinOwned = pSkinPreview ? (save.unlockedPetSkins || []).includes(pSkinPreview.id) : false;
     const pSkinEq = pSkinPreview ? save.equippedPetSkins?.[pPet.id] === pSkinPreview.id : false;
     const pSkinReqLv = pSkinPreview?.unlockCmdLv || 1;
@@ -2966,16 +2969,16 @@ function renderWardrobe(): void {
         <div class="muted-xs" style="color:#fef08a;">${pSkinPreview ? pSkinPreview.bonusDesc : `技能【${pPet.skillName}】：${pPet.skillDesc}`}</div>
         <div class="muted-xs" style="color:#7dd3fc;margin-top:2px;">光环：${pPet.bonusDesc}</div>
       </div>
-      <div style="width:100%;display:grid;grid-template-columns:${pSkinPreview ? '1fr 1fr' : pOwned && pLv < PET_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
-        <button id="btn-stage-pet-eq" class="btn-mini ${pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
-          ${pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
+      <div style="width:100%;display:grid;grid-template-columns:${!pSysLocked && (pSkinPreview || (pOwned && pLv < PET_MAX_LEVEL)) ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
+        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pSysLocked || pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
+          ${pSysLocked ? '🔒 指挥官 Lv.5 开启战宠系统' : pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
         </button>
         ${
-          pSkinPreview
+          !pSysLocked && pSkinPreview
             ? `<button id="btn-stage-petskin-eq" class="btn-mini ${pSkinEq ? 'ghost-tool' : pSkinLvLocked ? 'ghost-tool' : pSkinOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pSkinEq || pSkinLvLocked ? 'disabled' : ''}>
                 ${pSkinEq ? '✅ 皮肤已穿戴' : pSkinLvLocked ? `🔒 需 Lv.${pSkinReqLv}` : pSkinOwned ? '✨ 穿戴传说皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
               </button>`
-            : pOwned && pLv < PET_MAX_LEVEL
+            : !pSysLocked && pOwned && pLv < PET_MAX_LEVEL
               ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
               : ''
         }

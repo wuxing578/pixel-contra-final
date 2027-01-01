@@ -1160,7 +1160,7 @@ export class CanvasEngine {
     this.updateSawblades(dt);
     this.updateBlackholes(dt);
     this.updateCrates(dt);
-    this.updatePet(dt);
+    if ((this.save.commanderLevel || 1) >= 5) this.updatePet(dt);
     this.updateVfx(dt);
 
     // Auto-Airstrike when enabled (requires Commander Lv.5 unlock, NEVER spends gold)!
@@ -1228,9 +1228,9 @@ export class CanvasEngine {
       this.firePrimaryGun();
     }
 
-    // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack + 3-in-1 Tactical Chip AI!
+    // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack + 3-in-1 Tactical Chip AI (Unlocks at Commander Lv.8!)
     const droneChip = this.save.droneChip || 'hunter';
-    if (droneChip === 'guardian') {
+    if ((this.save.commanderLevel || 1) >= 8 && droneChip === 'guardian') {
       this.droneGuardCd -= dt;
       if (this.droneGuardCd <= 0) {
         const enemyOrbIdx = this.bullets.findIndex((b) => b.kind === 'acid' && b.y > 120);
@@ -1250,7 +1250,7 @@ export class CanvasEngine {
       }
     }
     this.droneTimer -= dt;
-    if (this.zombies.length > 0 && this.droneTimer <= 0) {
+    if ((this.save.commanderLevel || 1) >= 8 && this.zombies.length > 0 && this.droneTimer <= 0) {
       const drone = this.getCurrentDrone();
       const droneLv = this.save.droneLevels?.[drone.id] || 1;
       const chipCdMult = droneChip === 'swarm' ? 0.83 : 1;
@@ -2107,11 +2107,25 @@ export class CanvasEngine {
     }
 
     const stage = this.getCurrentStage();
-    const maxZ = hasBoss ? 22 : Math.min(60, 18 + this.wave * 5);
+    const diffSpawnMult =
+      this.save.selectedMode === 'campaign'
+        ? this.save.selectedDifficulty === 'nightmare'
+          ? 1.5
+          : this.save.selectedDifficulty === 'hard'
+            ? 1.25
+            : 1.0
+        : 1.2;
+    const maxZ = hasBoss
+      ? Math.round(28 * diffSpawnMult)
+      : Math.min(78, Math.round((20 + this.wave * 7) * diffSpawnMult));
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && this.zombies.length < maxZ) {
-      this.spawnTimer = (hasBoss ? 1.8 : Math.max(0.24, 1.0 - this.wave * 0.07)) / stage.spawnRateMult;
-      const batch = hasBoss ? 1 : this.wave >= 3 ? 2 : 1;
+      this.spawnTimer =
+        (hasBoss ? 1.45 : Math.max(0.18, 0.88 - this.wave * 0.065)) /
+        (stage.spawnRateMult * diffSpawnMult);
+      const batch = hasBoss
+        ? 1
+        : Math.min(4, 1 + Math.floor(this.wave / 2) + (diffSpawnMult >= 1.5 ? 1 : 0));
       for (let i = 0; i < batch; i++) this.spawnZombie();
     }
   }
@@ -2162,12 +2176,13 @@ export class CanvasEngine {
         : 1;
     const dailySpd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieSpdMult : 1;
     const scale =
-      (1 + (this.wave - 1) * 0.34) *
+      1.35 *
+      (1 + (this.wave - 1) * 0.36) *
       expScale *
       this.getCurrentStage().hpMult *
       diffHp *
       dailyHp *
-      (isElite ? 2.4 : 1);
+      (isElite ? 2.5 : 1);
     const cfg: Record<
       Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>,
       { hp: number; spd: number; rad: number; size: number; dmg: number; xp: number; score: number; cred: number }
@@ -3005,12 +3020,40 @@ export class CanvasEngine {
         }
       }
     }
-    // Per-Boss unique elemental traits + Shieldbearer ballistic shield + Reflector hex shield + New Hero Passives!
+    // 1) Evasion (Stalker / Assassin evade 25% of primary gun bullets; skills ALWAYS hit!)
+    if (
+      sourceLabel === '🔫 主枪射击' &&
+      (z.kind === 'stalker' || z.kind === 'assassin') &&
+      z.freezeTimer <= 0 &&
+      Math.random() < 0.25
+    ) {
+      this.spawnDamageText(z.x, z.y - z.size * 0.35, '💨 闪避', '#94a3b8', false);
+      return;
+    }
+
+    // 2) Per-Enemy Elemental Resistance, Immunity, Armor Reduction & True Armor-Pierce!
     let bossTraitMult = 1;
-    if (z.kind === 'shieldbearer' && sourceLabel === '🔫 主枪射击') {
-      bossTraitMult = 0.55;
-    } else if (z.kind === 'frostling' && (sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石'))) {
+    const isMainGun = sourceLabel === '🔫 主枪射击';
+    const isFireSrc = sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石');
+    const isIceSrc = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
+    const isArmored = z.kind === 'shieldbearer' || z.kind === 'bucket';
+    if (isArmored && isMainGun) {
+      const hasArmorPierce = this.save.equippedWeapon === 'sniper' || (z.poisonTimer && z.poisonTimer > 0);
+      if (hasArmorPierce) {
+        bossTraitMult = 1.12;
+        if (Math.random() < 0.22) this.spawnDamageText(z.x, z.y - z.size * 0.42, '💥 破甲', '#facc15', false);
+      } else {
+        bossTraitMult = 0.55;
+        if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🛡️ 减伤', '#94a3b8', false);
+      }
+    } else if (z.kind === 'frostling' && isFireSrc) {
       bossTraitMult = 1.35;
+    } else if (z.kind === 'frostling' && isIceSrc) {
+      bossTraitMult = 0.55;
+      if (Math.random() < 0.3) this.spawnDamageText(z.x, z.y - z.size * 0.42, '❄️ 冰抗', '#7dd3fc', false);
+    } else if (z.kind === 'boomer' && isFireSrc) {
+      bossTraitMult = 0.6;
+      if (Math.random() < 0.25) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🛡️ 火抗', '#fb923c', false);
     }
     if (z.reflectTimer && z.reflectTimer > 0) {
       bossTraitMult *= 0.45;
@@ -3053,11 +3096,16 @@ export class CanvasEngine {
       this.score += Math.round(finalDmg * 0.5);
     }
 
-    // Hero signature primary ammo effects!
+    // Hero signature primary ammo effects (with Frostling/Frost-Boss Freeze Immunity)!
     if (sourceLabel === '🔫 主枪射击') {
       const heroId = this.save.selectedHero;
       if (heroId === 'frost') {
-        z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.12 : 0.35);
+        const freezeImmune = z.kind === 'frostling' || (z.isBoss && !!z.bossName?.includes('霜'));
+        if (freezeImmune) {
+          if (Math.random() < 0.14) this.spawnDamageText(z.x, z.y - z.size * 0.4, '❄️ 免疫', '#bae6fd', false);
+        } else {
+          z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.12 : 0.35);
+        }
       } else if (heroId === 'pyro') {
         z.burnTimer = Math.max(z.burnTimer, 1.8);
         z.burnDps = Math.max(z.burnDps, 14 * this.getDamageMultiplier());
@@ -4577,74 +4625,76 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // Symmetrical Left-Side Anime-Mecha Floating Wing Drone!
-    const drone = this.getCurrentDrone();
-    const droneBob = Math.sin(this.elapsed * 4.4) * 5.5;
-    const droneImg = this.images[drone.id as AssetKey];
-    ctx.save();
-    ctx.translate(-74, -18 + droneBob);
-    // Ground projection halo
-    ctx.strokeStyle = drone.color;
-    ctx.lineWidth = 1.8;
-    ctx.globalAlpha = 0.65;
-    ctx.beginPath();
-    ctx.ellipse(0, 26, 22, 8, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    if (droneImg && droneImg.complete && droneImg.naturalWidth > 0) {
-      ctx.drawImage(droneImg, -31, -31, 62, 62);
-    } else {
-      // Fallback vector drone
-      ctx.fillStyle = '#1e293b';
+    // Symmetrical Left-Side Anime-Mecha Floating Wing Drone (Unlocks at Commander Lv.8!)
+    if ((this.save.commanderLevel || 1) >= 8) {
+      const drone = this.getCurrentDrone();
+      const droneBob = Math.sin(this.elapsed * 4.4) * 5.5;
+      const droneImg = this.images[drone.id as AssetKey];
+      ctx.save();
+      ctx.translate(-74, -18 + droneBob);
       ctx.strokeStyle = drone.color;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
+      ctx.globalAlpha = 0.65;
       ctx.beginPath();
-      ctx.arc(0, 0, 14, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(0, 26, 22, 8, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (droneImg && droneImg.complete && droneImg.naturalWidth > 0) {
+        ctx.drawImage(droneImg, -31, -31, 62, 62);
+      } else {
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = drone.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
-    // Anime Painted Hovering Battle Pet Sprite (supports Legendary Pet Skins!)
-    const petBob = Math.cos(this.elapsed * 4.8) * 6;
-    const activePetSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
-    const petKey: AssetKey = activePetSkin
-      ? (activePetSkin.id as AssetKey)
-      : pet.id === 'pet_phoenix'
-        ? 'pet_phoenix'
-        : pet.id === 'pet_frostowl'
-          ? 'pet_frostowl'
-          : pet.id === 'pet_titanbot'
-            ? 'pet_titanbot'
-            : pet.id === 'pet_celestial'
-              ? 'pet_celestial'
-              : pet.id === 'pet_mechadragon'
-                ? 'pet_mechadragon'
-                : 'pet_spark';
-    const petImg = this.images[petKey];
-    ctx.save();
-    ctx.translate(72, -20 + petBob);
-    ctx.strokeStyle = pet.color;
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.72;
-    ctx.beginPath();
-    ctx.ellipse(0, 22, 22, 8, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    if (petImg && petImg.complete && petImg.naturalWidth > 0) {
-      ctx.drawImage(petImg, -30, -32, 60, 60);
-    } else {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    // Anime Painted Hovering Battle Pet Sprite (Unlocks at Commander Lv.5!)
+    if ((this.save.commanderLevel || 1) >= 5) {
+      const petBob = Math.cos(this.elapsed * 4.8) * 6;
+      const activePetSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
+      const petKey: AssetKey = activePetSkin
+        ? (activePetSkin.id as AssetKey)
+        : pet.id === 'pet_phoenix'
+          ? 'pet_phoenix'
+          : pet.id === 'pet_frostowl'
+            ? 'pet_frostowl'
+            : pet.id === 'pet_titanbot'
+              ? 'pet_titanbot'
+              : pet.id === 'pet_celestial'
+                ? 'pet_celestial'
+                : pet.id === 'pet_mechadragon'
+                  ? 'pet_mechadragon'
+                  : 'pet_spark';
+      const petImg = this.images[petKey];
+      ctx.save();
+      ctx.translate(72, -20 + petBob);
+      ctx.strokeStyle = pet.color;
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.72;
       ctx.beginPath();
-      ctx.arc(0, 0, 17, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(0, 22, 22, 8, 0, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.font = '18px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(pet.icon, 0, 1);
+      ctx.globalAlpha = 1;
+      if (petImg && petImg.complete && petImg.naturalWidth > 0) {
+        ctx.drawImage(petImg, -30, -32, 60, 60);
+      } else {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pet.icon, 0, 1);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     ctx.restore();
 
