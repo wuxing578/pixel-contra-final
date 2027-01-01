@@ -2734,7 +2734,7 @@ function renderWardrobe(): void {
     const nextHero = HEROES[(curIdx + 1) % HEROES.length];
     const prevSk = getEquippedSkinForHero(prevHero.id, save.equippedSkinsByHero);
     const nextSk = getEquippedSkinForHero(nextHero.id, save.equippedSkinsByHero);
-    const backSpritePath = `assets/hero_${h.id}_back.png`;
+    const backSpritePath = curSk.battleBackSprite || `assets/hero_${h.id}_back.png`;
     const isMythicPoster = Boolean(curSk.fullPoster && !previewBackView);
     const stageImgSrc = previewBackView ? backSpritePath : (curSk.sprite || h.sprite);
     const stagePoster = curSk.fullPoster || HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;

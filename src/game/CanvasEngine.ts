@@ -238,6 +238,22 @@ type AssetKey =
   | 'hero_alchemist_back'
   | 'hero_sakura_back'
   | 'hero_stella_back'
+  | 'skin_vanguard_knight_back'
+  | 'skin_phantom_back'
+  | 'skin_reaper_back'
+  | 'skin_pyro_demon_back'
+  | 'skin_frostqueen_back'
+  | 'skin_frost_witch_back'
+  | 'skin_void_assassin_back'
+  | 'skin_voidemperor_back'
+  | 'skin_valkyrie_fallen_back'
+  | 'skin_valkyrie_seraph_back'
+  | 'skin_alchemist_plague_back'
+  | 'skin_alchemist_nuke_back'
+  | 'skin_sakura_oni_back'
+  | 'skin_sakura_shogun_back'
+  | 'skin_stella_dj_back'
+  | 'skin_stella_empress_back'
   | 'drone_pulse'
   | 'drone_missile'
   | 'drone_frost'
@@ -256,6 +272,8 @@ type AssetKey =
   | 'pet_celestial'
   | 'pet_skin_whitetiger'
   | 'pet_skin_goldphoenix'
+  | 'pet_skin_icephoenix'
+  | 'pet_skin_omegabot'
   | 'pet_skin_abyssdragon'
   | 'pet_skin_starfox'
   | 'walker'
@@ -264,8 +282,12 @@ type AssetKey =
   | 'spitter'
   | 'boss'
   | 'boss_frost_dragon'
+  | 'boss_bio_queen'
   | 'boss_mecha_overlord'
   | 'boss_void_emperor'
+  | 'boss_star_titan'
+  | 'boss_lava_behemoth'
+  | 'boss_omega_demon'
   | 'truck'
   | 'crate'
   | 'mine'
@@ -535,6 +557,22 @@ export class CanvasEngine {
       hero_alchemist_back: './assets/hero_alchemist_back.png',
       hero_sakura_back: './assets/hero_sakura_back.png',
       hero_stella_back: './assets/hero_stella_back.png',
+      skin_vanguard_knight_back: './assets/skin_vanguard_knight_back.png',
+      skin_phantom_back: './assets/skin_phantom_back.png',
+      skin_reaper_back: './assets/skin_reaper_back.png',
+      skin_pyro_demon_back: './assets/skin_pyro_demon_back.png',
+      skin_frostqueen_back: './assets/skin_frostqueen_back.png',
+      skin_frost_witch_back: './assets/skin_frost_witch_back.png',
+      skin_void_assassin_back: './assets/skin_void_assassin_back.png',
+      skin_voidemperor_back: './assets/skin_voidemperor_back.png',
+      skin_valkyrie_fallen_back: './assets/skin_valkyrie_fallen_back.png',
+      skin_valkyrie_seraph_back: './assets/skin_valkyrie_seraph_back.png',
+      skin_alchemist_plague_back: './assets/skin_alchemist_plague_back.png',
+      skin_alchemist_nuke_back: './assets/skin_alchemist_nuke_back.png',
+      skin_sakura_oni_back: './assets/skin_sakura_oni_back.png',
+      skin_sakura_shogun_back: './assets/skin_sakura_shogun_back.png',
+      skin_stella_dj_back: './assets/skin_stella_dj_back.png',
+      skin_stella_empress_back: './assets/skin_stella_empress_back.png',
       drone_pulse: './assets/drone_pulse.png',
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
@@ -553,6 +591,8 @@ export class CanvasEngine {
       pet_celestial: './assets/pet_celestial.png',
       pet_skin_whitetiger: './assets/pet_skin_whitetiger.png',
       pet_skin_goldphoenix: './assets/pet_skin_goldphoenix.png',
+      pet_skin_icephoenix: './assets/pet_skin_icephoenix.png',
+      pet_skin_omegabot: './assets/pet_skin_omegabot.png',
       pet_skin_abyssdragon: './assets/pet_skin_abyssdragon.png',
       pet_skin_starfox: './assets/pet_skin_starfox.png',
       walker: './assets/zombie_walker.png',
@@ -561,8 +601,12 @@ export class CanvasEngine {
       spitter: './assets/zombie_spitter.png',
       boss: './assets/zombie_boss.png',
       boss_frost_dragon: './assets/boss_frost_dragon.png',
+      boss_bio_queen: './assets/boss_bio_queen.png',
       boss_mecha_overlord: './assets/boss_mecha_overlord.png',
       boss_void_emperor: './assets/boss_void_emperor.png',
+      boss_star_titan: './assets/boss_star_titan.png',
+      boss_lava_behemoth: './assets/boss_lava_behemoth.png',
+      boss_omega_demon: './assets/boss_omega_demon.png',
       truck: './assets/truck.png',
       crate: './assets/crate.png',
       mine: './assets/mine.png',
@@ -3990,25 +4034,19 @@ export class CanvasEngine {
                       : z.kind === 'jammer'
                         ? 'enemy_jammer'
                         : z.isBoss
-                          ? z.bossName && (z.bossName.includes('霜') || z.bossName.includes('冰') || z.bossName.includes('零度'))
-                            ? 'boss_frost_dragon'
-                            : z.bossName &&
-                                (z.bossName.includes('机甲') ||
-                                  z.bossName.includes('磁暴') ||
-                                  z.bossName.includes('天网') ||
-                                  z.bossName.includes('机械') ||
-                                  z.bossName.includes('锻造'))
-                              ? 'boss_mecha_overlord'
-                              : z.bossName &&
-                                  (z.bossName.includes('虚空') ||
-                                    z.bossName.includes('暗星') ||
-                                    z.bossName.includes('奇点') ||
-                                    z.bossName.includes('星穹') ||
-                                    z.bossName.includes('永恒') ||
-                                    z.bossName.includes('多元') ||
-                                    z.bossName.includes('深渊'))
-                                ? 'boss_void_emperor'
-                                : 'boss'
+                          ? (() => {
+                              const bn = z.bossName || '';
+                              if (bn.includes('霜') || bn.includes('冰') || bn.includes('零度')) return 'boss_frost_dragon';
+                              if (bn.includes('毒') || bn.includes('酸') || bn.includes('瘟') || bn.includes('生化') || bn.includes('孢') || bn.includes('母皇') || bn.includes('腐')) return 'boss_bio_queen';
+                              if (bn.includes('机甲') || bn.includes('磁暴') || bn.includes('天网') || bn.includes('机械') || bn.includes('锻造')) return 'boss_mecha_overlord';
+                              if (bn.includes('熔岩') || bn.includes('炎') || bn.includes('地心') || bn.includes('火山') || bn.includes('炽')) return 'boss_lava_behemoth';
+                              if (bn.includes('星穹') || bn.includes('创世') || bn.includes('古神') || bn.includes('奇点') || bn.includes('圣裁')) return 'boss_star_titan';
+                              if (bn.includes('维度') || bn.includes('终焉') || bn.includes('终极') || bn.includes('多元') || bn.includes('永恒') || bn.includes('魔王')) return 'boss_omega_demon';
+                              if (bn.includes('虚空') || bn.includes('暗星') || bn.includes('裂隙') || bn.includes('深渊')) return 'boss_void_emperor';
+                              const chIdx = Math.floor(Math.max(0, STAGES.findIndex((s) => s.id === this.save.selectedStage)) / 8);
+                              const chBoss: AssetKey[] = ['boss', 'boss_frost_dragon', 'boss_bio_queen', 'boss_void_emperor', 'boss_mecha_overlord', 'boss_star_titan', 'boss_lava_behemoth', 'boss_omega_demon'];
+                              return chBoss[chIdx % chBoss.length] || 'boss';
+                            })()
                           : 'walker';
     const img = this.images[key];
     const wobble = z.freezeTimer > 0 ? 0 : Math.sin(this.elapsed * (z.kind === 'runner' ? 14 : 7.5) + z.id);
@@ -4383,6 +4421,24 @@ export class CanvasEngine {
       frost_aurora: 'skin_frostqueen',
       emerald_viper: 'skin_viper'
     };
+    const skinBackKeyMap: Record<string, AssetKey> = {
+      golden_valkyrie: 'skin_vanguard_knight_back',
+      cyber_phantom: 'skin_phantom_back',
+      crimson_reaper: 'skin_reaper_back',
+      pyro_inferno_lord: 'skin_pyro_demon_back',
+      frost_queen: 'skin_frostqueen_back',
+      frost_aurora: 'skin_frost_witch_back',
+      emerald_viper: 'skin_void_assassin_back',
+      void_emperor: 'skin_voidemperor_back',
+      valkyrie_solar: 'skin_valkyrie_fallen_back',
+      valkyrie_seraph: 'skin_valkyrie_seraph_back',
+      alchemist_plague: 'skin_alchemist_plague_back',
+      alchemist_cyberbio: 'skin_alchemist_nuke_back',
+      sakura_moon: 'skin_sakura_oni_back',
+      sakura_shogun: 'skin_sakura_shogun_back',
+      stella_aurora: 'skin_stella_dj_back',
+      stella_empress: 'skin_stella_empress_back'
+    };
     const backKeyMap: Record<string, AssetKey> = {
       vanguard: 'hero_vanguard_back',
       pyro: 'hero_pyro_back',
@@ -4393,7 +4449,7 @@ export class CanvasEngine {
       sakura: 'hero_sakura_back',
       stella: 'hero_stella_back'
     };
-    const backKey = backKeyMap[hero.id] || 'hero_vanguard_back';
+    const backKey = skinBackKeyMap[skin.id] || backKeyMap[hero.id] || 'hero_vanguard_back';
     const backImg = this.images[backKey];
     const hasBackSprite = !!(backImg && backImg.complete && backImg.naturalWidth > 0);
     const heroKey: AssetKey =
