@@ -495,7 +495,7 @@ function renderHud(hud: HudSnapshot): void {
   $('hud-air-pct').textContent =
     hud.airstrikeCharge >= 100
       ? hud.airstrikeFreeLeft > 0
-        ? '免费就绪'
+        ? '免费'
         : '💰150'
       : `${hud.airstrikeCharge}%`;
   airBtn.classList.toggle('ready', hud.airstrikeCharge >= 100);
