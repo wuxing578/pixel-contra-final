@@ -2962,43 +2962,57 @@ function renderWardrobe(): void {
     const nextP = PETS[(pIdx + 1) % PETS.length];
     const prevPSp = getEquippedPetSkin(prevP.id, save.equippedPetSkins)?.sprite || prevP.sprite;
     const nextPSp = getEquippedPetSkin(nextP.id, save.equippedPetSkins)?.sprite || nextP.sprite;
-    const petAwakenSkin = PET_SKINS.find((s) => s.petId === pPet.id) || null;
+    const petSkinsForPet = PET_SKINS.filter((s) => s.petId === pPet.id);
     const pSysLocked = (save.commanderLevel || 1) < 5;
     const pSkinOwned = pSkinPreview ? (save.unlockedPetSkins || []).includes(pSkinPreview.id) : false;
     const pSkinEq = pSkinPreview ? save.equippedPetSkins?.[pPet.id] === pSkinPreview.id : false;
     const pSkinReqLv = pSkinPreview?.unlockCmdLv || 1;
     const pSkinLvLocked = !!(pSkinPreview && !pSkinOwned && (save.commanderLevel || 1) < pSkinReqLv);
+    const isPetCollectorPoster = Boolean(pSkinPreview?.fullPoster);
+    const pTierBadge =
+      pSkinPreview?.tier === 'collector'
+        ? '<span class="skin-tier-badge collector">👑 至臻典藏</span>'
+        : pSkinPreview?.tier === 'mythic'
+          ? '<span class="skin-tier-badge mythic">❤️ 神话</span>'
+          : pSkinPreview?.tier === 'epic'
+            ? '<span class="skin-tier-badge epic">💜 史诗</span>'
+            : pSkinPreview
+              ? '<span class="skin-tier-badge legendary">🧡 传说</span>'
+              : '';
     const pStage = document.createElement('div');
-    pStage.className = 'wardrobe-stage';
-    pStage.style.background = `radial-gradient(circle at 50% 38%, ${pStageColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
+    pStage.className = `wardrobe-stage ${pSkinPreview?.tier === 'collector' || pSkinPreview?.tier === 'mythic' ? 'mythic-stage' : ''}`;
+    pStage.style.background = isPetCollectorPoster
+      ? '#0a1022'
+      : `radial-gradient(circle at 50% 38%, ${pStageColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     pStage.style.borderColor = pStageColor;
     pStage.innerHTML = `
+      ${isPetCollectorPoster ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>` : ''}
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:15px;font-weight:900;">${pStageName} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
-        <span class="gold" style="font-size:11px;font-weight:900;">${pSkinPreview ? '✨ 传说觉醒外观' : pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
+        <span style="font-size:15px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${pStageName}${pTierBadge} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
+        <span class="gold" style="font-size:11px;font-weight:900;">${pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
       </div>
       <div class="stage-arena" style="min-height:274px;">
-        <div class="stage-halo-ring" style="width:228px;height:228px;border-color:${pStageColor}55;box-shadow:0 0 34px ${pStageColor}33;"></div>
+        ${isPetCollectorPoster ? '' : `<div class="stage-halo-ring" style="width:228px;height:228px;border-color:${pStageColor}55;box-shadow:0 0 34px ${pStageColor}33;"></div>`}
         <button id="btn-pet-prev" class="stage-arrow-btn left" title="${prevP.name}">◀</button>
-        ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:270px;height:270px;z-index:2;" />` : ''}
+        ${isPetCollectorPoster ? '<div style="width:270px;height:270px;pointer-events:none;"></div>' : pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:270px;height:270px;z-index:2;" />` : ''}
         <button id="btn-pet-next" class="stage-arrow-btn right" title="${nextP.name}">▶</button>
       </div>
-      ${petAwakenSkin ? '<div class="stage-orb-bar" id="pet-skin-rail"></div>' : ''}
-      <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
-        <div class="muted-xs" style="color:#fef08a;">${pSkinPreview ? pSkinPreview.bonusDesc : `技能【${pPet.skillName}】：${pPet.skillDesc}`}</div>
-        <div class="muted-xs" style="color:#7dd3fc;margin-top:2px;">光环：${pPet.bonusDesc}</div>
+      ${petSkinsForPet.length > 0 ? '<div class="skin-avatar-dock" id="pet-skin-rail"></div>' : ''}
+      <div style="width:100%;background:rgba(10,16,34,0.82);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,0.24);border-radius:12px;padding:7px 10px;text-align:center;">
+        <div style="font-size:11.5px;font-weight:700;color:#f1f5f9;">${pSkinPreview ? pSkinPreview.bonusDesc : `技能【${pPet.skillName}】：${pPet.skillDesc}`}</div>
+        <div style="font-size:10.5px;font-weight:800;color:#7dd3fc;margin-top:3px;">光环：${pPet.bonusDesc}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${!pSysLocked && (pSkinPreview || (pOwned && pLv < PET_MAX_LEVEL)) ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
-        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pSysLocked || pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
-          ${pSysLocked ? '🔒 指挥官 Lv.5 开启战宠系统' : pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
+        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${pSysLocked || pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
+          ${pSysLocked ? '🔒 指挥官 Lv.5 开启战宠系统' : pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 战宠需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
         </button>
         ${
           !pSysLocked && pSkinPreview
-            ? `<button id="btn-stage-petskin-eq" class="btn-mini ${pSkinEq ? 'ghost-tool' : pSkinLvLocked ? 'ghost-tool' : pSkinOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pSkinEq || pSkinLvLocked ? 'disabled' : ''}>
-                ${pSkinEq ? '✅ 皮肤已穿戴' : pSkinLvLocked ? `🔒 需 Lv.${pSkinReqLv}` : pSkinOwned ? '✨ 穿戴传说皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
+            ? `<button id="btn-stage-petskin-eq" class="btn-mini ${!pOwned ? 'ghost-tool' : pSkinEq ? 'ghost-tool' : pSkinLvLocked ? 'ghost-tool' : pSkinOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${!pOwned || pSkinEq || pSkinLvLocked ? 'disabled' : ''}>
+                ${!pOwned ? '🔒 需先领养战宠' : pSkinEq ? '✅ 皮肤已穿戴' : pSkinLvLocked ? `🔒 皮肤需 Lv.${pSkinReqLv}` : pSkinOwned ? '✨ 穿戴该皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
               </button>`
             : !pSysLocked && pOwned && pLv < PET_MAX_LEVEL
-              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
+              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:8px 6px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
               : ''
         }
       </div>
@@ -3009,12 +3023,18 @@ function renderWardrobe(): void {
     pStage.querySelector('#btn-pet-next')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.15); goNextP(); });
     attachStageSwipe(pStage, goPrevP, goNextP);
 
-    if (petAwakenSkin) {
+    if (petSkinsForPet.length > 0) {
       const pRail = pStage.querySelector('#pet-skin-rail')!;
       const eqPsk = getEquippedPetSkin(pPet.id, save.equippedPetSkins);
       const baseOrb = document.createElement('button');
-      baseOrb.className = `stage-orb-pill ${!pSkinPreview ? 'active' : ''}`;
-      baseOrb.innerHTML = `<img src="./${pPet.sprite}" style="width:20px;height:20px;object-fit:contain;border-radius:50%;" /><span>经典${!eqPsk ? '✓' : ''}</span>`;
+      baseOrb.className = `skin-avatar-btn ${!pSkinPreview ? 'active' : ''}`;
+      baseOrb.innerHTML = `
+        <div class="skin-avatar-ring tier-classic">
+          <img src="./${pPet.sprite}" alt="经典" style="object-fit:contain;" />
+          ${pOwned && !eqPsk ? '<span class="skin-avatar-check">✓</span>' : ''}
+        </div>
+        <span class="skin-avatar-name">经典</span>
+      `;
       baseOrb.addEventListener('click', () => {
         previewPetSkinId = null;
         if (save.equippedPetSkins?.[pPet.id]) {
@@ -3025,17 +3045,31 @@ function renderWardrobe(): void {
         }
         renderWardrobe();
       });
-      const skOrb = document.createElement('button');
-      skOrb.className = `stage-orb-pill ${pSkinPreview?.id === petAwakenSkin.id ? 'active' : ''}`;
-      skOrb.innerHTML = `<img src="./${petAwakenSkin.sprite}" style="width:20px;height:20px;object-fit:contain;border-radius:50%;" /><span>${petAwakenSkin.name.slice(0, 5)}${eqPsk?.id === petAwakenSkin.id ? '✓' : ''}</span>`;
-      skOrb.addEventListener('click', () => {
-        previewPetSkinId = petAwakenSkin.id;
-        sound.unlock();
-        sound.playPickup(1.15);
-        renderWardrobe();
-      });
       pRail.appendChild(baseOrb);
-      pRail.appendChild(skOrb);
+
+      for (const psk of petSkinsForPet) {
+        const isAct = pSkinPreview?.id === psk.id;
+        const isEq = eqPsk?.id === psk.id;
+        const tierCls = `tier-${psk.tier || 'legendary'}`;
+        const shortName = psk.name.replace(/·典藏$/, '').slice(0, 5);
+        const skOrb = document.createElement('button');
+        skOrb.className = `skin-avatar-btn ${isAct ? 'active' : ''}`;
+        skOrb.title = `${psk.name}：${psk.bonusDesc}`;
+        skOrb.innerHTML = `
+          <div class="skin-avatar-ring ${tierCls}">
+            <img src="./${psk.sprite}" alt="${shortName}" style="object-fit:${psk.fullPoster ? 'cover' : 'contain'};" />
+            ${pOwned && isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
+          </div>
+          <span class="skin-avatar-name">${shortName}</span>
+        `;
+        skOrb.addEventListener('click', () => {
+          previewPetSkinId = psk.id;
+          sound.unlock();
+          sound.playPickup(1.15);
+          renderWardrobe();
+        });
+        pRail.appendChild(skOrb);
+      }
     }
     pStage.querySelector('#btn-stage-pet-eq')!.addEventListener('click', () => {
       if (pEq) return;
