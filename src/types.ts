@@ -204,7 +204,7 @@ export interface HeroSkinDef {
   heroId: HeroId;
   name: string;
   icon: string;
-  tier?: 'classic' | 'epic' | 'legendary' | 'mythic';
+  tier?: 'classic' | 'epic' | 'legendary' | 'mythic' | 'collector';
   unlockCmdLv?: number;
   fullPoster?: string;
   sprite?: string;
@@ -245,6 +245,8 @@ export interface PetSkinDef {
   petId: string;
   name: string;
   icon: string;
+  tier?: 'classic' | 'epic' | 'legendary' | 'mythic' | 'collector';
+  fullPoster?: string;
   sprite: string;
   cost: number;
   unlockCmdLv?: number;

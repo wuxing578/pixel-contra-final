@@ -254,6 +254,10 @@ type AssetKey =
   | 'skin_sakura_shogun_back'
   | 'skin_stella_dj_back'
   | 'skin_stella_empress_back'
+  | 'skin_vanguard_mythic_back'
+  | 'skin_pyro_mythic_back'
+  | 'skin_frost_mythic_back'
+  | 'skin_void_mythic_back'
   | 'drone_pulse'
   | 'drone_missile'
   | 'drone_frost'
@@ -574,6 +578,10 @@ export class CanvasEngine {
       skin_sakura_shogun_back: './assets/skin_sakura_shogun_back.png',
       skin_stella_dj_back: './assets/skin_stella_dj_back.png',
       skin_stella_empress_back: './assets/skin_stella_empress_back.png',
+      skin_vanguard_mythic_back: './assets/skin_vanguard_mythic_back.png',
+      skin_pyro_mythic_back: './assets/skin_pyro_mythic_back.png',
+      skin_frost_mythic_back: './assets/skin_frost_mythic_back.png',
+      skin_void_mythic_back: './assets/skin_void_mythic_back.png',
       drone_pulse: './assets/drone_pulse.png',
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
@@ -4455,10 +4463,10 @@ export class CanvasEngine {
       sakura_shogun: 'skin_sakura_shogun_back',
       stella_aurora: 'skin_stella_dj_back',
       stella_empress: 'skin_stella_empress_back',
-      vanguard_mythic: 'skin_vanguard_knight_back',
-      pyro_mythic: 'skin_pyro_demon_back',
-      frost_mythic: 'skin_frostqueen_back',
-      void_mythic: 'skin_voidemperor_back',
+      vanguard_mythic: 'skin_vanguard_mythic_back',
+      pyro_mythic: 'skin_pyro_mythic_back',
+      frost_mythic: 'skin_frost_mythic_back',
+      void_mythic: 'skin_void_mythic_back',
       valkyrie_mythic: 'skin_valkyrie_seraph_back',
       alchemist_mythic: 'skin_alchemist_nuke_back',
       sakura_mythic: 'skin_sakura_shogun_back',

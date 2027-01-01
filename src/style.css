@@ -2725,9 +2725,14 @@ body {
   color: #111827;
 }
 .skin-tier-badge.mythic {
+  background: linear-gradient(180deg, #f43f5e, #be123c);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(244, 63, 94, 0.55);
+}
+.skin-tier-badge.collector {
   background: linear-gradient(90deg, #fb7185, #ffd43b, #38bdf8);
   color: #0b1020;
-  box-shadow: 0 0 10px rgba(255, 212, 59, 0.7);
+  box-shadow: 0 0 12px rgba(255, 212, 59, 0.78);
 }
 
 .stage-orb-pill {

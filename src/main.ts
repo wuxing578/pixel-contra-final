@@ -1523,7 +1523,7 @@ function renderGems(): void {
 
   $<HTMLButtonElement>('btn-draw-gem').disabled = save.credits < GEM_DRAW_COST;
   $<HTMLButtonElement>('btn-draw10-gem').disabled = save.credits < GEM_DRAW10_COST;
-  $('gacha-pity-text').textContent = `距离保底神话红宝石：${save.gachaPity} / ${GACHA_PITY_MAX} 抽`;
+  $('gacha-pity-text').textContent = `距离保底 👑 典藏星核：${save.gachaPity} / ${GACHA_PITY_MAX} 抽`;
   $('gacha-pity-fill').style.width = `${Math.min(100, (save.gachaPity / GACHA_PITY_MAX) * 100)}%`;
 
   // 3-slot Equipped Tray
@@ -2762,17 +2762,19 @@ function renderWardrobe(): void {
     const stageImgSrc = previewBackView ? backSpritePath : (curSk.sprite || h.sprite);
     const stagePoster = curSk.fullPoster || HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;
     const tierBadgeHtml =
-      curSk.tier === 'mythic'
-        ? '<span class="skin-tier-badge mythic">👑 至臻典藏·真人</span>'
-        : curSk.tier === 'legendary'
-          ? '<span class="skin-tier-badge legendary">传说</span>'
-          : curSk.tier === 'epic'
-            ? '<span class="skin-tier-badge epic">史诗</span>'
-            : '';
+      curSk.tier === 'collector'
+        ? '<span class="skin-tier-badge collector">👑 至臻典藏</span>'
+        : curSk.tier === 'mythic'
+          ? '<span class="skin-tier-badge mythic">❤️ 神话</span>'
+          : curSk.tier === 'legendary'
+            ? '<span class="skin-tier-badge legendary">🧡 传说</span>'
+            : curSk.tier === 'epic'
+              ? '<span class="skin-tier-badge epic">💜 史诗</span>'
+              : '';
     const skReqLv = curSk.unlockCmdLv || 1;
     const skLvLocked = !skOwned && (save.commanderLevel || 1) < skReqLv;
     const stage = document.createElement('div');
-    stage.className = `wardrobe-stage hero-full-stage ${curSk.tier === 'mythic' ? 'mythic-stage' : ''}`;
+    stage.className = `wardrobe-stage hero-full-stage ${curSk.tier === 'collector' || curSk.tier === 'mythic' ? 'mythic-stage' : ''}`;
     stage.style.borderColor = curSk.haloColor;
     stage.style.background = isMythicPoster
       ? '#0a1022'

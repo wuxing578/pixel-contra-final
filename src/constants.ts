@@ -494,9 +494,9 @@ export function getSkillMasteryCost(lv: number): number {
 export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarity): GemItem {
   const multMap: Record<UpgradeRarity, number> = {
     common: 1,
-    rare: 1.35,
-    epic: 1.85,
-    legendary: 2.6,
+    rare: 1.45,
+    epic: 2.0,
+    legendary: 2.8,
     mythic: 3.8
   };
   const mult = multMap[rarity];
@@ -519,11 +519,11 @@ export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarit
           : 1
       : Math.max(1, Math.round(tpl.base * mult));
   const prefix: Record<UpgradeRarity, string> = {
-    common: '普通',
-    rare: '稀有',
-    epic: '史诗',
-    legendary: '传说',
-    mythic: '神话'
+    common: '经典',
+    rare: '史诗',
+    epic: '传说',
+    legendary: '神话',
+    mythic: '典藏'
   };
   return {
     uid: `gem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -622,11 +622,11 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'vanguard',
     name: '星穹统帅·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 25,
     fullPoster: 'assets/poster_vanguard.jpg',
     sprite: 'assets/poster_vanguard.jpg',
-    battleBackSprite: 'assets/skin_vanguard_knight_back.png',
+    battleBackSprite: 'assets/skin_vanguard_mythic_back.png',
     cost: 6880,
     bonusDesc: '【2.5D真人至臻典藏】全伤 +26% · 暴击 +8% · 冷却 -8% · 防线 +380',
     cssFilter: 'none',
@@ -698,11 +698,11 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'pyro',
     name: '焚天炎帝·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 28,
     fullPoster: 'assets/poster_pyro.jpg',
     sprite: 'assets/poster_pyro.jpg',
-    battleBackSprite: 'assets/skin_pyro_demon_back.png',
+    battleBackSprite: 'assets/skin_pyro_mythic_back.png',
     cost: 6880,
     bonusDesc: '【2.5D真人至臻典藏】全伤 +26% · 暴击 +8% · 冷却 -8% · 防线 +380',
     cssFilter: 'none',
@@ -774,11 +774,11 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'frost',
     name: '极光女皇·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 31,
     fullPoster: 'assets/poster_frost.jpg',
     sprite: 'assets/poster_frost.jpg',
-    battleBackSprite: 'assets/skin_frostqueen_back.png',
+    battleBackSprite: 'assets/skin_frost_mythic_back.png',
     cost: 6880,
     bonusDesc: '【2.5D真人至臻典藏】全伤 +26% · 暴击 +10% · 冷却 -10% · 防线 +380',
     cssFilter: 'none',
@@ -850,11 +850,11 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'void',
     name: '暗星神使·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 34,
     fullPoster: 'assets/poster_void.jpg',
     sprite: 'assets/poster_void.jpg',
-    battleBackSprite: 'assets/skin_voidemperor_back.png',
+    battleBackSprite: 'assets/skin_void_mythic_back.png',
     cost: 7280,
     bonusDesc: '【2.5D真人至臻典藏】全伤 +28% · 暴击 +8% · 冷却 -10% · 防线 +420',
     cssFilter: 'none',
@@ -926,7 +926,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'valkyrie',
     name: '炽天使神谕·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 37,
     fullPoster: 'assets/poster_valkyrie.jpg',
     sprite: 'assets/poster_valkyrie.jpg',
@@ -1000,9 +1000,9 @@ export const HERO_SKINS: HeroSkinDef[] = [
   {
     id: 'alchemist_mythic',
     heroId: 'alchemist',
-    name: '生化女皇·典藏',
+    name: '生化领主·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 40,
     fullPoster: 'assets/poster_alchemist.jpg',
     sprite: 'assets/poster_alchemist.jpg',
@@ -1078,7 +1078,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'sakura',
     name: '绯樱神姬·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 43,
     fullPoster: 'assets/poster_sakura.jpg',
     sprite: 'assets/poster_sakura.jpg',
@@ -1154,7 +1154,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     heroId: 'stella',
     name: '星海女神·典藏',
     icon: '👑',
-    tier: 'mythic',
+    tier: 'collector',
     unlockCmdLv: 45,
     fullPoster: 'assets/poster_stella.jpg',
     sprite: 'assets/poster_stella.jpg',
@@ -1719,9 +1719,9 @@ export const BATTLE_PASS_TIERS: BattlePassTier[] = [
 export function createGemByRarity(rarity: UpgradeRarity): GemItem {
   const multMap: Record<UpgradeRarity, number> = {
     common: 1,
-    rare: 1.35,
-    epic: 1.85,
-    legendary: 2.6,
+    rare: 1.45,
+    epic: 2.0,
+    legendary: 2.8,
     mythic: 3.8
   };
   const mult = multMap[rarity];
@@ -1746,11 +1746,11 @@ export function createGemByRarity(rarity: UpgradeRarity): GemItem {
           : 1
       : Math.max(1, Math.round(tpl.base * mult));
   const prefix: Record<UpgradeRarity, string> = {
-    common: '普通',
-    rare: '稀有',
-    epic: '史诗',
-    legendary: '传说',
-    mythic: '神话'
+    common: '经典',
+    rare: '史诗',
+    epic: '传说',
+    legendary: '神话',
+    mythic: '典藏'
   };
 
   return {
