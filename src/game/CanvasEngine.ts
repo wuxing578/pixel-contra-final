@@ -1602,7 +1602,7 @@ export class CanvasEngine {
           }
           z.burnTimer = Math.max(z.burnTimer, 2.5);
           z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
-          const mLabel = hasBlackhole ? '☄️🌌 灭世陨星' : isWukong ? '🔥 金箍焚天陨石' : '☄️ 天火陨石雨';
+          const mLabel = hasBlackhole ? '☄️🌌 灭世陨星' : isWukong ? '🔥 凤鸣焚天陨石' : '☄️ 天火陨石雨';
           this.damageZombie(z, dmg, i === 0, hasBlackhole ? '#e879f9' : isWukong ? '#facc15' : '#ff7b00', mLabel);
         }
       }

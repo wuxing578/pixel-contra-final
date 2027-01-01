@@ -148,8 +148,8 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'swordlord',
-    name: '青莲剑尊',
-    title: '御剑仙尊',
+    name: '青莲剑姬',
+    title: '玉剑仙姬',
     icon: '⚔️',
     sprite: 'assets/hero_swordlord.png',
     startSkill: 'skill_chainblade',
@@ -176,8 +176,8 @@ export const HEROES: HeroDef[] = [
   },
   {
     id: 'wukong',
-    name: '齐天圣尊',
-    title: '斗战圣神',
+    name: '赤焰木兰',
+    title: '凤鸣女将',
     icon: '🔥',
     sprite: 'assets/hero_wukong.png',
     startSkill: 'skill_meteor',
@@ -1259,17 +1259,17 @@ export const HERO_SKINS: HeroSkinDef[] = [
     wallBonus: 500
   },
 
-  // ===== ⚔️ 青莲剑尊 专属皮肤 =====
+  // ===== ⚔️ 青莲剑姬 专属皮肤 =====
   {
     id: 'swordlord_default',
     heroId: 'swordlord',
-    name: '青莲剑袍',
+    name: '青莲剑影',
     icon: '⚔️',
     tier: 'classic',
     sprite: 'assets/hero_swordlord.png',
     battleBackSprite: 'assets/hero_swordlord_back.png',
     cost: 0,
-    bonusDesc: '青莲剑尊经典白蓝仙侠轻甲',
+    bonusDesc: '青莲剑姬经典白青国风轻甲',
     cssFilter: 'none',
     haloColor: '#38bdf8',
     bulletColor: '#7dd3fc',
@@ -1281,14 +1281,14 @@ export const HERO_SKINS: HeroSkinDef[] = [
   {
     id: 'swordlord_epic',
     heroId: 'swordlord',
-    name: '紫电星剑',
+    name: '紫电剑姬',
     icon: '💜',
     tier: 'epic',
     unlockCmdLv: 38,
     sprite: 'assets/skin_swordlord_epic.png',
     battleBackSprite: 'assets/skin_swordlord_epic_back.png',
     cost: 2880,
-    bonusDesc: '全伤 +18% · 暴击 +6% · 紫金雷霆剑仙甲',
+    bonusDesc: '全伤 +18% · 暴击 +6% · 紫银雷光国风剑甲',
     cssFilter: 'none',
     haloColor: '#a855f7',
     bulletColor: '#c084fc',
@@ -1300,7 +1300,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
   {
     id: 'swordlord_leg',
     heroId: 'swordlord',
-    name: '鎏金太虚剑尊',
+    name: '鎏金玉剑仙',
     icon: '🧡',
     tier: 'legendary',
     unlockCmdLv: 42,
@@ -1327,7 +1327,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     sprite: 'assets/poster_swordlord.jpg',
     battleBackSprite: 'assets/skin_swordlord_mythic_back.png',
     cost: 8880,
-    bonusDesc: '【2.5D仙风至臻典藏】全伤 +32% · 暴击 +10% · 冷却 -10% · 防线 +520',
+    bonusDesc: '【2.5D国风至臻典藏】全伤 +32% · 暴击 +10% · 冷却 -10% · 防线 +520',
     cssFilter: 'none',
     haloColor: '#38bdf8',
     bulletColor: '#bae6fd',
@@ -1415,17 +1415,17 @@ export const HERO_SKINS: HeroSkinDef[] = [
     wallBonus: 540
   },
 
-  // ===== 🔥 齐天圣尊 专属皮肤 =====
+  // ===== 🔥 赤焰木兰 专属皮肤 =====
   {
     id: 'wukong_default',
     heroId: 'wukong',
-    name: '齐天战神甲',
+    name: '赤焰轻甲',
     icon: '🔥',
     tier: 'classic',
     sprite: 'assets/hero_wukong.png',
     battleBackSprite: 'assets/hero_wukong_back.png',
     cost: 0,
-    bonusDesc: '齐天圣尊经典黑金大圣战袍',
+    bonusDesc: '赤焰木兰经典黑红国风女将轻甲',
     cssFilter: 'none',
     haloColor: '#f97316',
     bulletColor: '#fb923c',
@@ -1437,14 +1437,14 @@ export const HERO_SKINS: HeroSkinDef[] = [
   {
     id: 'wukong_epic',
     heroId: 'wukong',
-    name: '幽冥魔猿',
+    name: '紫霄女将',
     icon: '💜',
     tier: 'epic',
     unlockCmdLv: 44,
     sprite: 'assets/skin_wukong_epic.png',
     battleBackSprite: 'assets/skin_wukong_epic_back.png',
     cost: 3280,
-    bonusDesc: '全伤 +19% · 暴击 +7% · 紫黑雷炎圣甲',
+    bonusDesc: '全伤 +19% · 暴击 +7% · 暗紫鎏金女战神甲',
     cssFilter: 'none',
     haloColor: '#a855f7',
     bulletColor: '#c084fc',
@@ -1456,7 +1456,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
   {
     id: 'wukong_leg',
     heroId: 'wukong',
-    name: '烈焰齐天',
+    name: '凤鸣赤焰将',
     icon: '🧡',
     tier: 'legendary',
     unlockCmdLv: 46,
@@ -1475,7 +1475,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
   {
     id: 'wukong_collector',
     heroId: 'wukong',
-    name: '斗战圣佛·典藏',
+    name: '天命凤神·典藏',
     icon: '👑',
     tier: 'collector',
     unlockCmdLv: 48,
@@ -1483,7 +1483,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     sprite: 'assets/poster_wukong.jpg',
     battleBackSprite: 'assets/skin_wukong_mythic_back.png',
     cost: 9280,
-    bonusDesc: '【2.5D仙风至臻典藏】全伤 +34% · 暴击 +12% · 冷却 -10% · 防线 +560',
+    bonusDesc: '【2.5D国风至臻典藏】全伤 +34% · 暴击 +12% · 冷却 -10% · 防线 +560',
     cssFilter: 'none',
     haloColor: '#f97316',
     bulletColor: '#fdba74',
