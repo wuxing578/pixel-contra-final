@@ -326,6 +326,7 @@ export interface SaveData {
   selectedMode: GameMode;
   selectedDifficulty: DifficultyId;
   selectedHero: HeroId;
+  selectedAlly?: HeroId | 'none';
   selectedStage: StageId;
   unlockedHeroes: HeroId[];
   clearedStages: Record<string, number>; // stageKey -> best stars (1..3)

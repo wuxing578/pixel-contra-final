@@ -248,6 +248,7 @@ export function createDefaultSave(): SaveData {
     selectedMode: 'campaign',
     selectedDifficulty: 'normal',
     selectedHero: 'vanguard',
+    selectedAlly: 'frost',
     selectedStage: 'highway',
     unlockedHeroes: ['vanguard'],
     clearedStages: {},
@@ -430,6 +431,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         ? (parsed.selectedDifficulty as DifficultyId)
         : 'normal',
     selectedHero: parsed.selectedHero || 'vanguard',
+    selectedAlly: parsed.selectedAlly !== undefined ? parsed.selectedAlly : 'frost',
     selectedStage: parsed.selectedStage || 'highway',
     unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length > 0 ? parsed.unlockedHeroes : ['vanguard'],
     clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
