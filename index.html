@@ -506,26 +506,20 @@
           <div class="modal-tag">银翼指挥官通行证</div>
           <h2 id="acc-modal-title" class="modal-title" style="margin-bottom:10px;font-size:18px;">🔑 通行证登录</h2>
 
-          <!-- Logged-In View: Account Info + Quick Switch + Logout -->
+          <!-- Logged-In View: Clean Single-Account Info + Switch Account / Logout -->
           <div id="acc-panel-profile">
-            <div class="section-card" style="margin-bottom:8px;">
+            <div class="section-card" style="margin-bottom:10px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                 <div>
-                  <div id="acc-cur-name" style="font-size:14px;font-weight:900;">防线指挥官</div>
-                  <div id="acc-cur-meta" class="muted-xs">UID: 10001 · Lv.1</div>
+                  <div id="acc-cur-name" style="font-size:15px;font-weight:900;">防线指挥官</div>
+                  <div id="acc-cur-meta" class="muted-xs" style="margin-top:3px;">UID: 10001 · Lv.1</div>
                 </div>
                 <button id="btn-acc-rename" class="btn-mini sky-tool">✏️ 改昵称</button>
               </div>
             </div>
-            <div class="section-card" style="margin-bottom:8px;">
-              <div class="section-head" style="margin-bottom:5px;">
-                <span>已登录通行证（进度独立保存在账户内）</span>
-              </div>
-              <div id="acc-list" class="compact-list" style="margin:0;max-height:130px;overflow-y:auto;"></div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-              <button id="btn-acc-to-login" class="btn-mini sky-tool" style="padding:8px;font-size:12px;">➕ 登录/新建账号</button>
-              <button id="btn-acc-logout" class="btn-mini danger-tool" style="padding:8px;font-size:12px;">🚪 退出登录</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
+              <button id="btn-acc-to-login" class="btn-mini sky-tool" style="padding:9px;font-size:12px;">🔄 切换账号</button>
+              <button id="btn-acc-logout" class="btn-mini danger-tool" style="padding:9px;font-size:12px;">🚪 退出登录</button>
             </div>
           </div>
 

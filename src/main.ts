@@ -3318,24 +3318,6 @@ function renderAccountModal(): void {
   const cur = getActiveAccount();
   $('acc-cur-name').textContent = `${cur.nickname} (${cur.username})`;
   $('acc-cur-meta').textContent = `UID: ${cur.uid} · 指挥官 Lv.${save.commanderLevel || 1} · 累计击杀 ${save.totalKills.toLocaleString()}`;
-  const listEl = $('acc-list');
-  listEl.innerHTML = '';
-  for (const a of listAccounts()) {
-    const isCur = a.id === cur.id;
-    const row = document.createElement('div');
-    row.className = `pass-row ${isCur ? 'ready' : ''}`;
-    row.innerHTML = `
-      <div style="min-width:0;">
-        <div style="font-size:12px;font-weight:900;">👤 ${a.nickname} <span class="muted-xs">(${a.username})</span></div>
-        <div class="muted-xs">UID: ${a.uid} · 创建于 ${a.createdAt}</div>
-      </div>
-      <button class="btn-mini ${isCur ? 'ghost-tool' : 'sky-tool'}" ${isCur ? 'disabled' : ''}>${isCur ? '当前' : '切换'}</button>
-    `;
-    row.querySelector('button')!.addEventListener('click', () => {
-      if (!isCur) switchActiveLocalAccount(a.id);
-    });
-    listEl.appendChild(row);
-  }
 }
 
 let activeAccTab: 'profile' | 'login' = 'profile';
