@@ -3385,19 +3385,18 @@ function renderAccountModal(): void {
   }
 }
 
-let activeAccTab: 'profile' | 'login' | 'register' = 'profile';
+let activeAccTab: 'profile' | 'login' = 'profile';
 function syncAccTabs(): void {
-  $('acc-tab-profile').classList.toggle('active', activeAccTab === 'profile');
-  $('acc-tab-login').classList.toggle('active', activeAccTab === 'login');
-  $('acc-tab-register').classList.toggle('active', activeAccTab === 'register');
   $('acc-panel-profile').classList.toggle('hidden', activeAccTab !== 'profile');
   $('acc-panel-login').classList.toggle('hidden', activeAccTab !== 'login');
-  $('acc-panel-register').classList.toggle('hidden', activeAccTab !== 'register');
+  const titleEl = document.getElementById('acc-modal-title');
+  if (titleEl) titleEl.textContent = activeAccTab === 'login' ? '🔑 通行证登录' : '👤 指挥官账号';
 }
 
-$('acc-tab-profile').addEventListener('click', () => { activeAccTab = 'profile'; syncAccTabs(); });
-$('acc-tab-login').addEventListener('click', () => { activeAccTab = 'login'; syncAccTabs(); });
-$('acc-tab-register').addEventListener('click', () => { activeAccTab = 'register'; syncAccTabs(); });
+$('btn-acc-to-login').addEventListener('click', () => {
+  activeAccTab = 'login';
+  syncAccTabs();
+});
 
 $('menu-rank-badge').addEventListener('click', () => {
   activeAccTab = 'profile';
@@ -3431,33 +3430,17 @@ $('btn-acc-rename').addEventListener('click', () => {
     }
   });
 });
-$('btn-acc-do-register').addEventListener('click', () => {
-  const username = ($<HTMLInputElement>('inp-reg-user').value || '').trim();
-  const nickname = ($<HTMLInputElement>('inp-reg-nick').value || '').trim();
-  const password = ($<HTMLInputElement>('inp-reg-pass').value || '').trim();
-  const res = registerLocalAccount(username, password, nickname);
-  if (!res.ok) {
-    showToast(`❌ ${res.error}`, true);
-    return;
-  }
-  $<HTMLInputElement>('inp-reg-user').value = '';
-  $<HTMLInputElement>('inp-reg-nick').value = '';
-  $<HTMLInputElement>('inp-reg-pass').value = '';
-  activeAccTab = 'profile';
-  syncAccTabs();
-  switchActiveLocalAccount(res.account.id);
-  try { localStorage.setItem('sw_auth_ack', '1'); } catch {}
-  syncSplashAccountPill();
-  const sc = document.getElementById('splash-cover');
-  if (sc && sc.style.display !== 'none') {
-    accountModal.classList.add('hidden');
-    dismissSplashCover();
-  }
-});
 $('btn-acc-do-login').addEventListener('click', () => {
   const username = ($<HTMLInputElement>('inp-login-user').value || '').trim();
   const password = ($<HTMLInputElement>('inp-login-pass').value || '').trim();
-  const res = loginLocalAccount(username, password);
+  if (username.length < 3) {
+    showToast('❌ 账号名至少 3 位字符', true);
+    return;
+  }
+  const exists = listAccounts().some((a) => a.username.toLowerCase() === username.toLowerCase());
+  const res = exists
+    ? loginLocalAccount(username, password)
+    : registerLocalAccount(username, password, username);
   if (!res.ok) {
     showToast(`❌ ${res.error}`, true);
     return;
@@ -3466,6 +3449,7 @@ $('btn-acc-do-login').addEventListener('click', () => {
   activeAccTab = 'profile';
   syncAccTabs();
   switchActiveLocalAccount(res.account.id);
+  if (!exists) showToast(`✨ 首次登录，已自动注册并创建独立账号【${res.account.nickname}】！`);
   try { localStorage.setItem('sw_auth_ack', '1'); } catch {}
   syncSplashAccountPill();
   const sc = document.getElementById('splash-cover');
