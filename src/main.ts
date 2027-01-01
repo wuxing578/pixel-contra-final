@@ -791,7 +791,7 @@ function renderBattleView(): void {
   const curAlly = save.selectedAlly ?? 'frost';
   const allyDef = HEROES.find((h) => h.id === curAlly);
   $('ally-status-hint').textContent = allyDef
-    ? `${allyDef.icon} ${allyDef.name}${save.unlockedHeroes.includes(allyDef.id) ? '（满配助战 65%）' : '（免费试用 45%）'}`
+    ? `${allyDef.icon} ${allyDef.name}${save.unlockedHeroes.includes(allyDef.id) ? '（满配助战 45%）' : '（免费试用 30%）'}`
     : '单人作战模式';
   allyStrip.innerHTML = '';
   const noneBtn = document.createElement('button');

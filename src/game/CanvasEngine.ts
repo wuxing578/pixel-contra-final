@@ -56,6 +56,7 @@ interface Bullet {
   incendiary?: boolean;
   knockback?: number;
   weaponColor?: string;
+  sourceLabel?: string;
   angle: number;
 }
 
@@ -705,6 +706,10 @@ export class CanvasEngine {
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
     this.petTimer = 1.6;
+    this.droneGuardCd = 0;
+    this.allyFireTimer = 0.6;
+    this.allySkillTimer = 5.0;
+    this.lastOfferedIds = [];
     this.bossSummonTimer = 8;
     this.rerollsLeft = 2 + (this.hasRelic('lucky_dice') ? 2 : 0);
     this.endlessBonusMult = 1;
@@ -1114,13 +1119,13 @@ export class CanvasEngine {
         const allyY = HERO_Y + 4;
         const rawAng = Math.atan2(allyTarget.y - allyY, allyTarget.x - allyX);
         this.allyAimAngle = Math.max(-Math.PI + 0.3, Math.min(-0.3, rawAng));
-        const powerFactor = this.save.unlockedHeroes.includes(ally.id) ? 0.65 : 0.45;
+        const powerFactor = this.save.unlockedHeroes.includes(ally.id) ? 0.45 : 0.3;
         const allyLabel = `🤝 ${ally.name}`;
         const ringHex = `#${ally.ringColor.toString(16).padStart(6, '0')}`;
 
         this.allyFireTimer -= dt;
         if (this.allyFireTimer <= 0) {
-          this.allyFireTimer = Math.max(0.28, 0.48 * cdFactor);
+          this.allyFireTimer = Math.max(0.32, 0.52 * cdFactor);
           const dmg = 20 * powerFactor * this.getDamageMultiplier();
           this.bullets.push({
             x: allyX + Math.cos(this.allyAimAngle) * 34,
@@ -1134,13 +1139,14 @@ export class CanvasEngine {
             hitIds: new Set(),
             kind: 'normal',
             weaponColor: ringHex,
+            sourceLabel: allyLabel,
             angle: this.allyAimAngle
           });
         }
 
         this.allySkillTimer -= dt;
         if (this.allySkillTimer <= 0) {
-          this.allySkillTimer = Math.max(4.5, 7.5 * cdFactor);
+          this.allySkillTimer = Math.max(5.5, 9.5 * cdFactor);
           const skDmg = 95 * powerFactor * this.getDamageMultiplier();
           if (ally.id === 'pyro') {
             this.spawnExplosionVfx(allyTarget.x, allyTarget.y, 92, '#ff7b00');
@@ -1212,6 +1218,7 @@ export class CanvasEngine {
                 hitIds: new Set(),
                 kind: 'normal',
                 weaponColor: '#38bdf8',
+                sourceLabel: allyLabel,
                 angle: a
               });
             }
@@ -1280,6 +1287,7 @@ export class CanvasEngine {
               hitIds: new Set(),
               kind: 'normal',
               weaponColor: '#38bdf8',
+              sourceLabel: label,
               angle: a + off
             });
           }
@@ -2682,7 +2690,7 @@ export class CanvasEngine {
             b.damage,
             false,
             b.incendiary ? '#ff7b00' : b.weaponColor || '#38bdf8',
-            b.kind === 'cryo' ? '❄️ 干冰急冻弹' : '🔫 主枪射击'
+            b.sourceLabel || (b.kind === 'cryo' ? '❄️ 干冰急冻弹' : '🔫 主枪射击')
           );
           if (b.pierce > 0) {
             b.pierce--;
