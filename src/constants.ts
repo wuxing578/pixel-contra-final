@@ -594,7 +594,9 @@ export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarit
     { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王 BOSS 伤害 +${v}%` },
     { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `每击杀僵尸回复防线血量 +${v}` },
     { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受到的僵尸伤害 -${v}%` },
-    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` }
+    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` },
+    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视敌人护甲与抗性 +${v}%` },
+    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视敌人闪避 +${v}%（克制刺客）` }
   ];
   const tpl = templates.find((t) => t.stat === stat) || templates[0];
   const val =
@@ -2082,7 +2084,9 @@ export function createGemByRarity(rarity: UpgradeRarity): GemItem {
     { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王 BOSS 伤害 +${v}%` },
     { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `每击杀僵尸回复防线血量 +${v}` },
     { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受到的僵尸伤害 -${v}%` },
-    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` }
+    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` },
+    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视敌人护甲与抗性 +${v}%` },
+    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视敌人闪避 +${v}%（克制刺客）` }
   ];
 
   const tpl = templates[Math.floor(Math.random() * templates.length)];

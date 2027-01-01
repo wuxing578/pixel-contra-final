@@ -3047,8 +3047,10 @@ export class CanvasEngine {
       feverCrit +
       weatherCrit +
       dailyCrit;
-    const isCrit = forceCrit || Math.random() < critChance;
-    const heroCritDmg = this.save.selectedHero === 'void' ? 0.35 : 0;
+    const isCrit = forceCrit || Math.random() < Math.min(1, critChance);
+    // Overflow Crit Rate (>100%) converts 1:1.5 into Bonus Crit Damage so stacked stats are never wasted!
+    const overflowCritDmg = critChance > 1 ? (critChance - 1) * 1.5 : 0;
+    const heroCritDmg = this.save.selectedHero === 'void' || this.save.selectedHero === 'change' ? 0.35 : 0;
     const petCoreCritDmg = (this.save.petGear?.core || 0) * 0.06;
     const critMult =
       1.65 +
@@ -3056,6 +3058,7 @@ export class CanvasEngine {
       (this.save.gear?.helmet || 0) * 0.1 +
       heroCritDmg +
       petCoreCritDmg +
+      overflowCritDmg +
       (this.hasRelic('frost_dragon_heart') ? 0.45 : 0);
     const coreBossBonus = (this.save.gear?.core || 0) * 0.08 + this.getEnchantSum('execute') / 100;
     const bossMult =
@@ -3092,12 +3095,14 @@ export class CanvasEngine {
         }
       }
     }
-    // 1) Evasion (Stalker / Assassin evade 25% of primary gun bullets; skills ALWAYS hit!)
+    // 1) Evasion (Stalker / Assassin evade 25% of primary gun bullets; TrueSight gem counters evasion!)
+    const trueSightPct = this.getGemStatSum('trueSight') / 100;
+    const evadeChance = Math.max(0, 0.25 * (1 - Math.min(1, trueSightPct)));
     if (
       sourceLabel === '🔫 主枪射击' &&
       (z.kind === 'stalker' || z.kind === 'assassin') &&
       z.freezeTimer <= 0 &&
-      Math.random() < 0.25
+      Math.random() < evadeChance
     ) {
       this.spawnDamageText(z.x, z.y - z.size * 0.35, '💨 闪避', '#94a3b8', false);
       return;
@@ -3105,27 +3110,31 @@ export class CanvasEngine {
 
     // 2) Per-Enemy Elemental Resistance, Immunity, Armor Reduction & True Armor-Pierce!
     let bossTraitMult = 1;
+    const armorBreakRatio = Math.min(1, this.getGemStatSum('armorBreak') / 100);
     const isMainGun = sourceLabel === '🔫 主枪射击';
     const isFireSrc = sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石');
     const isIceSrc = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
     const isArmored = z.kind === 'shieldbearer' || z.kind === 'bucket';
     if (isArmored && isMainGun) {
-      const hasArmorPierce = this.save.equippedWeapon === 'sniper' || (z.poisonTimer && z.poisonTimer > 0);
+      const hasArmorPierce =
+        this.save.equippedWeapon === 'sniper' ||
+        (z.poisonTimer && z.poisonTimer > 0) ||
+        armorBreakRatio >= 0.35;
       if (hasArmorPierce) {
         bossTraitMult = 1.12;
         if (Math.random() < 0.22) this.spawnDamageText(z.x, z.y - z.size * 0.42, '💥 破甲', '#facc15', false);
       } else {
-        bossTraitMult = 0.55;
+        bossTraitMult = 0.55 + 0.45 * armorBreakRatio;
         if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🛡️ 减伤', '#94a3b8', false);
       }
     } else if (z.kind === 'frostling' && isFireSrc) {
       bossTraitMult = 1.35;
     } else if (z.kind === 'frostling' && isIceSrc) {
-      bossTraitMult = 0.55;
-      if (Math.random() < 0.3) this.spawnDamageText(z.x, z.y - z.size * 0.42, '❄️ 冰抗', '#7dd3fc', false);
+      bossTraitMult = 0.55 + 0.45 * armorBreakRatio;
+      if (armorBreakRatio < 0.5 && Math.random() < 0.3) this.spawnDamageText(z.x, z.y - z.size * 0.42, '❄️ 冰抗', '#7dd3fc', false);
     } else if (z.kind === 'boomer' && isFireSrc) {
-      bossTraitMult = 0.6;
-      if (Math.random() < 0.25) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🛡️ 火抗', '#fb923c', false);
+      bossTraitMult = 0.6 + 0.4 * armorBreakRatio;
+      if (armorBreakRatio < 0.5 && Math.random() < 0.25) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🛡️ 火抗', '#fb923c', false);
     }
     if (z.reflectTimer && z.reflectTimer > 0) {
       bossTraitMult *= 0.45;

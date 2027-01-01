@@ -129,7 +129,9 @@ export type GemStatType =
   | 'bossDmg'
   | 'wallKillHeal'
   | 'startPierce'
-  | 'wallArmor';
+  | 'wallArmor'
+  | 'armorBreak'
+  | 'trueSight';
 
 export interface GemItem {
   uid: string;

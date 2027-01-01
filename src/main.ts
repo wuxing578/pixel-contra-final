@@ -262,7 +262,9 @@ const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v:
   bossDmg: { icon: '👑', short: '首领', fmt: (v) => `+${v}%` },
   wallKillHeal: { icon: '💚', short: '回血', fmt: (v) => `+${v}` },
   wallArmor: { icon: '🛡️', short: '减伤', fmt: (v) => `-${v}%` },
-  startPierce: { icon: '🔩', short: '穿透', fmt: (v) => `+${v}` }
+  startPierce: { icon: '🔩', short: '穿透', fmt: (v) => `+${v}` },
+  armorBreak: { icon: '💥', short: '破甲', fmt: (v) => `+${v}%` },
+  trueSight: { icon: '👁️', short: '必中', fmt: (v) => `+${v}%` }
 };
 
 const engine = new CanvasEngine(canvas, sound, save, {
@@ -1237,7 +1239,9 @@ function renderGemCrystalSvg(stat: GemStatType): string {
     bossDmg: ['#c084fc', '#7e22ce', '#f3e8ff'],
     wallKillHeal: ['#4ade80', '#16a34a', '#dcfce7'],
     wallArmor: ['#22d3ee', '#0e7490', '#cffafe'],
-    startPierce: ['#f472b6', '#be185d', '#fce7f3']
+    startPierce: ['#f472b6', '#be185d', '#fce7f3'],
+    armorBreak: ['#fb923c', '#c2410c', '#ffedd5'],
+    trueSight: ['#fde047', '#a16207', '#fef9c3']
   };
   const [c1, c2, hi] = palette[stat] || palette.gunDmg;
   return `<svg class="gem-crystal-svg" viewBox="0 0 32 32" aria-hidden="true">
@@ -1609,7 +1613,10 @@ function renderGems(): void {
   if (selGem) {
     const eq = save.equippedGemIds.includes(selGem.uid);
     const locked = save.lockedGemIds.includes(selGem.uid);
-    const reforgeCost = 300;
+    const isDiaReforge = selGem.rarity === 'mythic' || selGem.rarity === 'legendary';
+    const reforgeCost = isDiaReforge ? 30 : 300;
+    const canAffordReforge = isDiaReforge ? save.credits >= reforgeCost : save.gold >= reforgeCost;
+    const reforgeLabel = isDiaReforge ? `🎲洗炼💎${reforgeCost}` : `🎲洗炼💰${reforgeCost}`;
     const curStars = selGem.stars || 0;
     const spareMythics =
       selGem.rarity === 'mythic'
@@ -1632,7 +1639,7 @@ function renderGems(): void {
         <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
         ${selGem.rarity === 'mythic' && curStars < 5 ? `<button id="insp-starup" class="btn-mini crimson-btn" ${canStarUp ? '' : 'disabled'}>🌟升星(吃2红)</button>` : ''}
         <button id="insp-lock" class="btn-mini ghost-tool">${locked ? '🔓解锁' : '🔒锁定'}</button>
-        <button id="insp-reforge" class="btn-mini sky-tool" ${save.gold < reforgeCost ? 'disabled' : ''}>🎲洗炼💰${reforgeCost}</button>
+        <button id="insp-reforge" class="btn-mini sky-tool" ${!canAffordReforge ? 'disabled' : ''}>${reforgeLabel}</button>
         ${!eq && !locked ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
       </div>
     `;
@@ -1687,8 +1694,9 @@ function renderGems(): void {
       renderGems();
     });
     $('insp-reforge').addEventListener('click', () => {
-      if (save.gold < reforgeCost) return;
-      save.gold -= reforgeCost;
+      if (!canAffordReforge) return;
+      if (isDiaReforge) save.credits -= reforgeCost;
+      else save.gold -= reforgeCost;
       let next = createGemByRarity(selGem.rarity);
       for (let tries = 0; tries < 5 && next.stat === selGem.stat; tries++) {
         next = createGemByRarity(selGem.rarity);
@@ -2222,7 +2230,9 @@ $('btn-auto-equip-gems').addEventListener('click', () => {
     startPierce: 4,
     bossDmg: 3,
     wallArmor: 2,
-    wallKillHeal: 1
+    wallKillHeal: 1,
+    armorBreak: 6,
+    trueSight: 5
   };
   const scoreGem = (g: GemItem) =>
     rank[g.rarity] * 1000 + (g.stars || 0) * 350 + statWeight[g.stat] * 25 + Math.min(20, g.value * 0.2);
@@ -2582,7 +2592,7 @@ function renderSmeltModal(): void {
 
   const statBox = $('smelt-stat-picks');
   statBox.innerHTML = '';
-  (['gunDmg', 'cooldown', 'critRate', 'bossDmg', 'startPierce', 'wallArmor', 'wallKillHeal'] as GemStatType[]).forEach(
+  (['gunDmg', 'cooldown', 'critRate', 'bossDmg', 'startPierce', 'wallArmor', 'wallKillHeal', 'armorBreak', 'trueSight'] as GemStatType[]).forEach(
     (st) => {
       const m = GEM_STAT_META[st];
       const b = document.createElement('button');
