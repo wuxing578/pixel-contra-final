@@ -787,10 +787,24 @@ function renderBattleView(): void {
   const portraitAura = $('hero-portrait-aura');
   portraitAura.style.borderColor = auraColor;
   portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
+  portraitAura.style.overflow = 'hidden';
   const portraitImg = document.getElementById('hero-portrait-img') as HTMLImageElement | null;
   if (portraitImg) {
     portraitImg.src = `./${activeSkin.sprite || activeHero.sprite}`;
     portraitImg.style.filter = activeSkin.cssFilter || 'none';
+    if (activeSkin.fullPoster) {
+      portraitImg.style.width = '100%';
+      portraitImg.style.height = '100%';
+      portraitImg.style.objectFit = 'cover';
+      portraitImg.style.objectPosition = 'center 14%';
+      portraitImg.style.animation = 'none';
+    } else {
+      portraitImg.style.width = '68px';
+      portraitImg.style.height = '68px';
+      portraitImg.style.objectFit = 'contain';
+      portraitImg.style.objectPosition = 'center';
+      portraitImg.style.animation = '';
+    }
   }
   const heroStageCard = document.querySelector('.hero-stage-card') as HTMLElement | null;
   if (heroStageCard) {
