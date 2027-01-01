@@ -719,7 +719,7 @@ export class CanvasEngine {
     const setTier = getGearSetTier(this.save.gear);
     const skin = this.getCurrentSkin();
     const setWallBonus =
-      setTier >= 5 ? 1200 : setTier >= 4 ? 750 : setTier >= 3 ? 400 : 0;
+      setTier >= 5 ? 1500 : setTier >= 4 ? 1000 : setTier >= 3 ? 650 : setTier >= 2 ? 350 : setTier >= 1 ? 150 : 0;
     const baseWallHp =
       1000 +
       meta.wallHp * 120 +
@@ -1027,7 +1027,7 @@ export class CanvasEngine {
     // Bucket 3: Core Gems + Gear Set Resonance
     const setTier = getGearSetTier(this.save.gear);
     const setDmg =
-      setTier === 5 ? 1.85 : setTier === 4 ? 1.65 : setTier === 3 ? 1.45 : setTier === 2 ? 1.28 : setTier === 1 ? 1.15 : 1;
+      setTier === 5 ? 2.3 : setTier === 4 ? 1.9 : setTier === 3 ? 1.6 : setTier === 2 ? 1.35 : setTier === 1 ? 1.15 : 1;
     const gemMult = 1 + this.getGemStatSum('gunDmg') / 100;
 
     // Bucket 4: In-Run Scaling (Pierce + Endless Overflow + Pre-Battle Buff)
@@ -2938,7 +2938,7 @@ export class CanvasEngine {
       this.getCurrentWeapon().critBonus +
       (this.save.petTalents?.pt_crit || 0) * 0.012;
     const setTier = getGearSetTier(this.save.gear);
-    const setCrit = setTier >= 5 ? 0.25 : setTier >= 4 ? 0.2 : setTier >= 3 ? 0.15 : setTier >= 2 ? 0.1 : 0;
+    const setCrit = setTier >= 5 ? 0.3 : setTier >= 4 ? 0.22 : setTier >= 3 ? 0.15 : setTier >= 2 ? 0.08 : 0;
     const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
     const critChance =
       0.08 +

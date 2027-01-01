@@ -423,12 +423,39 @@ export function getGearUpgradeCost(lv: number): number {
   return 180 + lv * 140 + lv * lv * 18;
 }
 
+export interface FiveTierMeta {
+  tierIndex: number; // 0..4
+  prefix: string;
+  tierLabel: string;
+  rarityClass: string;
+}
+
+export function getFiveTierMeta(lv: number, maxLv: number): FiveTierMeta {
+  if (lv <= 0) {
+    return { tierIndex: 0, prefix: '制式', tierLabel: '🔷经典', rarityClass: '' };
+  }
+  const ratio = lv / Math.max(1, maxLv);
+  if (ratio > 0.8) {
+    return { tierIndex: 4, prefix: '创世', tierLabel: '👑典藏', rarityClass: 'rarity-collector' };
+  }
+  if (ratio > 0.6) {
+    return { tierIndex: 3, prefix: '星陨', tierLabel: '❤️神话', rarityClass: 'rarity-mythic' };
+  }
+  if (ratio > 0.4) {
+    return { tierIndex: 2, prefix: '苍穹', tierLabel: '🧡传说', rarityClass: 'rarity-legendary' };
+  }
+  if (ratio > 0.2) {
+    return { tierIndex: 1, prefix: '精工', tierLabel: '💜史诗', rarityClass: 'rarity-epic' };
+  }
+  return { tierIndex: 0, prefix: '制式', tierLabel: '🔷经典', rarityClass: 'rarity-rare' };
+}
+
 export function getGearRarity(lv: number): UpgradeRarity {
-  if (lv >= 25) return 'mythic';
-  if (lv >= 15) return 'legendary';
-  if (lv >= 8) return 'epic';
-  if (lv >= 4) return 'rare';
-  return 'common';
+  if (lv > 40) return 'mythic';
+  if (lv > 30) return 'mythic';
+  if (lv > 20) return 'legendary';
+  if (lv > 10) return 'epic';
+  return 'rare';
 }
 
 export function getGearSetTier(gear: Record<GearSlotId, number>): number {
@@ -440,11 +467,11 @@ export function getGearSetTier(gear: Record<GearSlotId, number>): number {
     gear.boots || 0,
     gear.core || 0
   );
-  if (minLv >= 40) return 5;
-  if (minLv >= 25) return 4;
-  if (minLv >= 15) return 3;
-  if (minLv >= 10) return 2;
-  if (minLv >= 5) return 1;
+  if (minLv >= 50) return 5;
+  if (minLv >= 40) return 4;
+  if (minLv >= 30) return 3;
+  if (minLv >= 20) return 2;
+  if (minLv >= 10) return 1;
   return 0;
 }
 

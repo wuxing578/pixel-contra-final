@@ -18,6 +18,7 @@ import {
   getDroneUpgradeCost,
   getEquippedPetSkin,
   getEquippedSkinForHero,
+  getFiveTierMeta,
   getGearRarity,
   getGearSetTier,
   getGearUpgradeCost,
@@ -975,12 +976,12 @@ function renderGear(): void {
 
   const tier = getGearSetTier(save.gear);
   const banner = $('gear-set-banner');
-  if (tier === 5) banner.textContent = '🌟 至尊共鸣 (Lv.40+)：全伤 +100% · 暴击 +25% · 防线 +1200';
-  else if (tier === 4) banner.textContent = '❤️ 神话共鸣 (Lv.25+)：全伤 +75% · 暴击 +20% · 防线 +750';
-  else if (tier === 3) banner.textContent = '✨ 终极共鸣 (Lv.15+)：全伤 +50% · 暴击 +15% · 防线 +400';
-  else if (tier === 2) banner.textContent = '🧡 高阶共鸣 (Lv.10+)：全伤 +30% · 暴击 +10%（全Lv.15升三阶）';
-  else if (tier === 1) banner.textContent = '💜 初阶共鸣 (Lv.5+)：全伤 +15%（全套Lv.10升二阶）';
-  else banner.textContent = '套装共鸣：6 部位全达 Lv.5 激活全伤 +15%';
+  if (tier === 5) banner.textContent = '👑 创世终极共鸣 (Lv.50)：全伤 +130% · 暴击 +30% · 防线 +1500';
+  else if (tier === 4) banner.textContent = '👑 典藏共鸣 (Lv.40+)：全伤 +90% · 暴击 +22% · 防线 +1000';
+  else if (tier === 3) banner.textContent = '❤️ 神话共鸣 (Lv.30+)：全伤 +60% · 暴击 +15% · 防线 +650';
+  else if (tier === 2) banner.textContent = '🧡 传说共鸣 (Lv.20+)：全伤 +35% · 暴击 +8% · 防线 +350';
+  else if (tier === 1) banner.textContent = '💜 史诗共鸣 (Lv.10+)：全伤 +15% · 防线 +150（全Lv.20升传说）';
+  else banner.textContent = '5 阶套装共鸣：6 部位全达 Lv.10 激活史诗共鸣（全伤 +15%）';
 
   const activeWep = WEAPONS.find((w) => w.id === save.equippedWeapon) || WEAPONS[0];
   const cmdCap = Math.min(GEAR_MAX_LEVEL, save.commanderLevel || 1);
@@ -991,20 +992,21 @@ function renderGear(): void {
     const maxed = lv >= GEAR_MAX_LEVEL;
     const cappedByCmd = !maxed && lv >= cmdCap;
     const cost = getGearUpgradeCost(lv);
-    const rarity = getGearRarity(lv);
+    const tierMeta = getFiveTierMeta(lv, GEAR_MAX_LEVEL);
     const ench = save.gearEnchants?.[g.id];
     const slotIcon = g.id === 'weapon' ? activeWep.icon : g.icon;
-    const slotName = g.id === 'weapon' ? activeWep.name : g.name;
+    const baseName = g.id === 'weapon' ? activeWep.name : g.name;
+    const slotName = `${tierMeta.prefix}·${baseName}`;
     const enchBadge = ench
       ? `<div class="muted-xs" style="color:${ench.rarity === 'legendary' ? '#ffd43b' : ench.rarity === 'epic' ? '#e879f9' : '#7dd3fc'};font-weight:900;">✨${ench.icon}${ench.name} ${ench.desc}</div>`
       : `<div class="muted-xs" style="opacity:0.6;">未附魔</div>`;
     const card = document.createElement('div');
-    card.className = `tech-card rarity-${rarity}`;
+    card.className = `tech-card ${tierMeta.rarityClass}`;
     card.innerHTML = `
       <div>
         <div class="tech-head">
           <span>${slotIcon} ${slotName}</span>
-          <span class="gold">Lv.${lv}/${cmdCap}</span>
+          <span class="gold" style="font-size:10px;">${tierMeta.tierLabel} Lv.${lv}/${cmdCap}</span>
         </div>
         <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
         <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
@@ -1056,13 +1058,14 @@ function renderMastery(): void {
     const lv = save.skillMastery[sk.id] || 0;
     const maxed = lv >= SKILL_MASTERY_MAX;
     const cost = getSkillMasteryCost(lv);
+    const tm = getFiveTierMeta(lv, SKILL_MASTERY_MAX);
     const card = document.createElement('div');
-    card.className = `tech-card ${lv >= 8 ? 'rarity-legendary' : lv >= 4 ? 'rarity-epic' : lv >= 1 ? 'rarity-rare' : ''}`;
+    card.className = `tech-card ${tm.rarityClass}`;
     card.innerHTML = `
       <div>
         <div class="tech-head">
           <span>${sk.icon} ${sk.name}</span>
-          <span class="gold">Lv.${lv}/${SKILL_MASTERY_MAX}</span>
+          <span class="gold" style="font-size:10px;">${lv > 0 ? `${tm.tierLabel} ` : ''}Lv.${lv}/${SKILL_MASTERY_MAX}</span>
         </div>
         <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / SKILL_MASTERY_MAX) * 100).toFixed(0)}%"></div></div>
         <div class="tech-desc" style="min-height:18px;color:#e2e8f0;font-weight:800;">永久伤害 +${lv * 10}%</div>
@@ -1095,14 +1098,14 @@ function renderTalents(): void {
   for (const t of TALENTS) {
     const lv = save.talents[t.id] || 0;
     const maxed = lv >= t.maxLevel;
-    const branchColor = t.branch === 'offense' ? 'rarity-mythic' : t.branch === 'control' ? 'rarity-rare' : 'rarity-epic';
+    const tm = getFiveTierMeta(lv, t.maxLevel);
     const card = document.createElement('div');
-    card.className = `tech-card ${lv > 0 ? branchColor : ''}`;
+    card.className = `tech-card ${tm.rarityClass}`;
     card.innerHTML = `
       <div>
         <div class="tech-head">
           <span>${t.icon} ${t.name}</span>
-          <span class="gold">Lv.${lv}/${t.maxLevel}</span>
+          <span class="gold" style="font-size:10px;">${lv > 0 ? `${tm.tierLabel} ` : ''}Lv.${lv}/${t.maxLevel}</span>
         </div>
         <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / t.maxLevel) * 100).toFixed(0)}%"></div></div>
         <div class="tech-desc" style="min-height:24px;color:#e2e8f0;">${t.desc(Math.max(1, lv))}</div>
@@ -1159,14 +1162,15 @@ function renderShop(): void {
     const lv = save.meta[def.id] || 0;
     const maxed = lv >= def.maxLevel;
     const cost = getMetaUpgradeCost(def, lv);
+    const tm = getFiveTierMeta(lv, def.maxLevel);
 
     const item = document.createElement('div');
-    item.className = 'tech-card';
+    item.className = `tech-card ${tm.rarityClass}`;
     item.innerHTML = `
       <div>
         <div class="tech-head">
           <span>${def.icon} ${def.name}</span>
-          <span class="gold">Lv.${lv}/${def.maxLevel}</span>
+          <span class="gold" style="font-size:10px;">${lv > 0 ? `${tm.tierLabel} ` : ''}Lv.${lv}/${def.maxLevel}</span>
         </div>
         <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / def.maxLevel) * 100).toFixed(0)}%"></div></div>
         <div class="tech-desc">${def.desc}</div>

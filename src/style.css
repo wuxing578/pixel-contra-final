@@ -2724,6 +2724,12 @@ body {
   background: linear-gradient(180deg, #f59e0b, #d97706);
   color: #111827;
 }
+.rarity-collector {
+  border-color: #ffd43b !important;
+  background: linear-gradient(155deg, rgba(131, 24, 67, 0.55), rgba(30, 27, 75, 0.92) 55%, rgba(120, 53, 15, 0.55)) !important;
+  box-shadow: 0 0 14px rgba(255, 212, 59, 0.42), inset 0 0 12px rgba(251, 113, 133, 0.22);
+}
+
 .skin-tier-badge.mythic {
   background: linear-gradient(180deg, #f43f5e, #be123c);
   color: #fff;
