@@ -17,6 +17,7 @@ import type {
   MetaUpgradeDef,
   PetDef,
   PetGearDef,
+  PetSkinDef,
   PetTalentDef,
   RelicDef,
   StageDef,
@@ -116,8 +117,47 @@ export const HEROES: HeroDef[] = [
     unlockCost: 3980,
     unlockStageIndex: 8,
     unlockCmdLv: 16
+  },
+  {
+    id: 'sakura',
+    name: '绯樱剑姬',
+    title: '瞬刃武神',
+    icon: '🌸',
+    sprite: 'assets/hero_sakura.png',
+    startSkill: 'skill_chainblade',
+    passiveDesc: '开局自带【链式光刃 Lv.1】，主枪射速 +18%，暴击率 +10%，光刃伤害 +30%',
+    tintHex: 0xfda4af,
+    ringColor: 0xfb7185,
+    unlockCost: 4280,
+    unlockStageIndex: 10,
+    unlockCmdLv: 18
+  },
+  {
+    id: 'stella',
+    name: '星海歌姬',
+    title: '奇点主宰',
+    icon: '🔮',
+    sprite: 'assets/hero_stella.png',
+    startSkill: 'skill_blackhole',
+    passiveDesc: '开局自带【黑洞奇点 Lv.1】，全技能伤害 +16%，技能冷却 -10%',
+    tintHex: 0xd8b4fe,
+    ringColor: 0xa855f7,
+    unlockCost: 4580,
+    unlockStageIndex: 12,
+    unlockCmdLv: 20
   }
 ];
+
+export const HERO_POSTERS: Record<HeroId, string> = {
+  vanguard: 'assets/poster_vanguard.jpg',
+  pyro: 'assets/poster_pyro.jpg',
+  frost: 'assets/poster_frost.jpg',
+  void: 'assets/poster_void.jpg',
+  valkyrie: 'assets/poster_valkyrie.jpg',
+  alchemist: 'assets/poster_alchemist.jpg',
+  sakura: 'assets/poster_sakura.jpg',
+  stella: 'assets/poster_void.jpg'
+};
 
 export const STAGES: StageDef[] = [
   {
@@ -820,8 +860,168 @@ export const HERO_SKINS: HeroSkinDef[] = [
     critBonus: 0.05,
     cdBonus: 0.06,
     wallBonus: 260
+  },
+
+  // ===== 🌸 绯樱剑姬 专属皮肤 =====
+  {
+    id: 'sakura_default',
+    heroId: 'sakura',
+    name: '绯樱轻甲',
+    icon: '🌸',
+    sprite: 'assets/hero_sakura.png',
+    cost: 0,
+    bonusDesc: '绯樱剑姬经典高周波武士轻甲',
+    cssFilter: 'none',
+    haloColor: '#fb7185',
+    bulletColor: '#fda4af',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'sakura_moon',
+    heroId: 'sakura',
+    name: '月影夜樱',
+    icon: '🌙',
+    sprite: 'assets/hero_sakura.png',
+    cost: 2880,
+    bonusDesc: '全伤 +16% · 暴击 +6% · 幽紫月刃弹道',
+    cssFilter: 'hue-rotate(240deg) saturate(1.25) brightness(1.04)',
+    haloColor: '#c084fc',
+    bulletColor: '#e879f9',
+    dmgBonus: 0.16,
+    critBonus: 0.06,
+    cdBonus: 0.04,
+    wallBonus: 180
+  },
+  {
+    id: 'sakura_shogun',
+    heroId: 'sakura',
+    name: '炽金樱神将',
+    icon: '👑',
+    sprite: 'assets/hero_sakura.png',
+    cost: 4280,
+    bonusDesc: '全伤 +22% · 暴击 +7% · 冷却 -7% · 炽金樱舞刀光',
+    cssFilter: 'hue-rotate(38deg) saturate(1.38) brightness(1.06)',
+    haloColor: '#facc15',
+    bulletColor: '#fef08a',
+    dmgBonus: 0.22,
+    critBonus: 0.07,
+    cdBonus: 0.07,
+    wallBonus: 280
+  },
+
+  // ===== 🔮 星海歌姬 专属皮肤 =====
+  {
+    id: 'stella_default',
+    heroId: 'stella',
+    name: '星穹歌姬装',
+    icon: '🔮',
+    sprite: 'assets/hero_stella.png',
+    cost: 0,
+    bonusDesc: '星海歌姬经典银河浮游战术甲',
+    cssFilter: 'none',
+    haloColor: '#a855f7',
+    bulletColor: '#d8b4fe',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'stella_aurora',
+    heroId: 'stella',
+    name: '极光歌姬',
+    icon: '🌌',
+    sprite: 'assets/hero_stella.png',
+    cost: 2980,
+    bonusDesc: '全伤 +16% · 冷却 -6% · 冰青极光星弹',
+    cssFilter: 'hue-rotate(-80deg) saturate(1.25) brightness(1.06)',
+    haloColor: '#38bdf8',
+    bulletColor: '#7dd3fc',
+    dmgBonus: 0.16,
+    critBonus: 0.05,
+    cdBonus: 0.06,
+    wallBonus: 200
+  },
+  {
+    id: 'stella_empress',
+    heroId: 'stella',
+    name: '创世星辰皇',
+    icon: '✨',
+    sprite: 'assets/hero_stella.png',
+    cost: 4380,
+    bonusDesc: '全伤 +22% · 暴击 +6% · 冷却 -8% · 玫瑰星云光环',
+    cssFilter: 'hue-rotate(60deg) saturate(1.32) brightness(1.06)',
+    haloColor: '#fb7185',
+    bulletColor: '#fda4af',
+    dmgBonus: 0.22,
+    critBonus: 0.06,
+    cdBonus: 0.08,
+    wallBonus: 300
   }
 ];
+
+export const PET_SKINS: PetSkinDef[] = [
+  {
+    id: 'pet_skin_whitetiger',
+    petId: 'drone_spark',
+    name: '圣兽白虎机甲',
+    icon: '🐯',
+    sprite: 'assets/pet_skin_whitetiger.png',
+    cost: 1680,
+    bonusDesc: '宠技伤 +25% · 主暴击 +4% · 银白雷电白虎形态',
+    dmgBonus: 0.12,
+    critBonus: 0.04,
+    ringColor: '#38bdf8'
+  },
+  {
+    id: 'pet_skin_goldphoenix',
+    petId: 'pet_phoenix',
+    name: '九天玄凤',
+    icon: '🔥',
+    sprite: 'assets/pet_skin_goldphoenix.png',
+    cost: 2280,
+    bonusDesc: '宠技伤 +30% · 全伤 +14% · 炽金神凰觉醒形态',
+    dmgBonus: 0.14,
+    critBonus: 0.04,
+    ringColor: '#facc15'
+  },
+  {
+    id: 'pet_skin_abyssdragon',
+    petId: 'pet_mechadragon',
+    name: '灭世魔龙',
+    icon: '🐲',
+    sprite: 'assets/pet_skin_abyssdragon.png',
+    cost: 2880,
+    bonusDesc: '宠技伤 +35% · 全伤 +16% · 黑金猩红魔龙形态',
+    dmgBonus: 0.16,
+    critBonus: 0.05,
+    ringColor: '#fb7185'
+  },
+  {
+    id: 'pet_skin_starfox',
+    petId: 'pet_celestial',
+    name: '创世九尾神狐',
+    icon: '🦊',
+    sprite: 'assets/pet_skin_starfox.png',
+    cost: 3680,
+    bonusDesc: '宠技伤 +40% · 全伤 +20% · 暴击 +6% · 银河九尾神兽',
+    dmgBonus: 0.2,
+    critBonus: 0.06,
+    ringColor: '#e879f9'
+  }
+];
+
+export function getEquippedPetSkin(
+  petId: string,
+  equippedPetSkins?: Record<string, string>
+): PetSkinDef | null {
+  const sid = equippedPetSkins?.[petId];
+  if (!sid) return null;
+  return PET_SKINS.find((s) => s.id === sid && s.petId === petId) || null;
+}
 
 export function getHeroDefaultSkinId(heroId: HeroId): string {
   return `${heroId}_default`;

@@ -23,7 +23,7 @@ export type ZombieKind =
 
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
-export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void' | 'valkyrie' | 'alchemist';
+export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void' | 'valkyrie' | 'alchemist' | 'sakura' | 'stella';
 export type WeaponId = 'rifle' | 'shotgun' | 'gatling' | 'sniper';
 export type DroneId = 'drone_pulse' | 'drone_missile' | 'drone_frost' | 'drone_rail';
 export type DroneChipId = 'hunter' | 'swarm' | 'guardian';
@@ -237,6 +237,19 @@ export interface WeaponDef {
   recommendedHero: HeroId;
 }
 
+export interface PetSkinDef {
+  id: string;
+  petId: string;
+  name: string;
+  icon: string;
+  sprite: string;
+  cost: number;
+  bonusDesc: string;
+  dmgBonus: number;
+  critBonus: number;
+  ringColor: string;
+}
+
 export interface PetGearDef {
   id: PetGearSlotId;
   name: string;
@@ -306,6 +319,8 @@ export interface SaveData {
   unlockedPets: string[];
   equippedPet: string;
   petLevels: Record<string, number>;
+  unlockedPetSkins?: string[];
+  equippedPetSkins?: Record<string, string>;
   petGear: Record<PetGearSlotId, number>;
   petGearEnchants: Partial<Record<PetGearSlotId, GearEnchant>>;
   petTalents: Record<string, number>;

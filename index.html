@@ -16,6 +16,18 @@
     <div class="stage-backdrop"></div>
     <div class="stage-shell">
       <div id="app-toast" class="app-toast hidden"></div>
+      <!-- 9:16 COMMERCIAL LAUNCH SPLASH COVER -->
+      <div id="splash-cover" style="position:absolute;inset:0;z-index:95;background:url('./assets/splash_cover.jpg') center/cover no-repeat;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:42px 22px 34px;cursor:pointer;transition:opacity 0.35s ease;">
+        <div style="text-align:center;text-shadow:0 4px 18px rgba(0,0,0,0.85);">
+          <img src="./assets/logo.png" alt="银翼防线" style="width:74px;height:74px;border-radius:18px;border:2.5px solid rgba(255,212,59,0.9);box-shadow:0 8px 26px rgba(0,0,0,0.65);margin-bottom:8px;" />
+          <div style="font-size:32px;font-weight:900;letter-spacing:3px;color:#fff;">银翼防线 <span style="color:#ffd43b;">EX</span></div>
+          <div style="font-size:11px;letter-spacing:3px;color:#bae6fd;font-weight:800;margin-top:2px;">末日科幻机甲肉鸽防线</div>
+        </div>
+        <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <button id="btn-enter-game" class="btn-primary" style="width:86%;padding:13px 18px;font-size:16px;box-shadow:0 8px 26px rgba(0,0,0,0.65);">🔫 点击进入防线</button>
+          <div style="font-size:10px;color:rgba(226,232,240,0.85);text-shadow:0 2px 6px rgba(0,0,0,0.9);">全系 8 英雄 · 8 大章节战场 · 60 帧极速爽刷</div>
+        </div>
+      </div>
       <canvas id="game-canvas"></canvas>
 
       <!-- IN-GAME HUD (Scoped cleanly inside the 9:16 vertical stage!) -->
@@ -100,7 +112,7 @@
           <!-- TAB 0: HERO ROSTER (6 HEROES + INLINE EXCLUSIVE SKINS, 6 PETS, 4 DRONES) -->
           <section id="view-hero" class="app-view hidden">
             <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);">
-              <button id="wd-tab-heroes" class="mode-pill active" style="font-size:11px;">🦸 英雄与皮肤(6)</button>
+              <button id="wd-tab-heroes" class="mode-pill active" style="font-size:11px;">🦸 英雄与皮肤(8)</button>
               <button id="wd-tab-pets" class="mode-pill" style="font-size:11px;">🐾 战宠(6)</button>
               <button id="wd-tab-drones" class="mode-pill" style="font-size:11px;">🛸 无人机(4)</button>
             </div>

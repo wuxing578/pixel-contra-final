@@ -2,6 +2,7 @@ import {
   BOSS_ROSTER_16,
   DIFFICULTIES,
   DRONES,
+  getEquippedPetSkin,
   getEquippedSkinForHero,
   getGearSetTier,
   getStageClearKey,
@@ -218,17 +219,25 @@ type AssetKey =
   | 'bg_frost'
   | 'bg_toxic'
   | 'bg_void'
+  | 'bg_lava'
+  | 'bg_cyber'
+  | 'bg_desert'
+  | 'bg_cosmos'
   | 'wall'
   | 'hero'
   | 'hero_pyro'
   | 'hero_frost'
   | 'hero_void'
+  | 'hero_sakura'
+  | 'hero_stella'
   | 'hero_vanguard_back'
   | 'hero_pyro_back'
   | 'hero_frost_back'
   | 'hero_void_back'
   | 'hero_valkyrie_back'
   | 'hero_alchemist_back'
+  | 'hero_sakura_back'
+  | 'hero_stella_back'
   | 'drone_pulse'
   | 'drone_missile'
   | 'drone_frost'
@@ -245,11 +254,18 @@ type AssetKey =
   | 'pet_mechadragon'
   | 'pet_titanbot'
   | 'pet_celestial'
+  | 'pet_skin_whitetiger'
+  | 'pet_skin_goldphoenix'
+  | 'pet_skin_abyssdragon'
+  | 'pet_skin_starfox'
   | 'walker'
   | 'bucket'
   | 'boomer'
   | 'spitter'
   | 'boss'
+  | 'boss_frost_dragon'
+  | 'boss_mecha_overlord'
+  | 'boss_void_emperor'
   | 'truck'
   | 'crate'
   | 'mine'
@@ -500,17 +516,25 @@ export class CanvasEngine {
       bg_frost: './assets/bg_frost.jpg',
       bg_toxic: './assets/bg_toxic.jpg',
       bg_void: './assets/bg_void.jpg',
+      bg_lava: './assets/bg_lava.jpg',
+      bg_cyber: './assets/bg_cyber.jpg',
+      bg_desert: './assets/bg_desert.jpg',
+      bg_cosmos: './assets/bg_cosmos.jpg',
       wall: './assets/wall_tex.jpg',
       hero: './assets/hero.png',
       hero_pyro: './assets/hero_pyro.png',
       hero_frost: './assets/hero_frost.png',
       hero_void: './assets/hero_void.png',
+      hero_sakura: './assets/hero_sakura.png',
+      hero_stella: './assets/hero_stella.png',
       hero_vanguard_back: './assets/hero_vanguard_back.png',
       hero_pyro_back: './assets/hero_pyro_back.png',
       hero_frost_back: './assets/hero_frost_back.png',
       hero_void_back: './assets/hero_void_back.png',
       hero_valkyrie_back: './assets/hero_valkyrie_back.png',
       hero_alchemist_back: './assets/hero_alchemist_back.png',
+      hero_sakura_back: './assets/hero_sakura_back.png',
+      hero_stella_back: './assets/hero_stella_back.png',
       drone_pulse: './assets/drone_pulse.png',
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
@@ -527,11 +551,18 @@ export class CanvasEngine {
       pet_mechadragon: './assets/pet_mechadragon.png',
       pet_titanbot: './assets/pet_titanbot.png',
       pet_celestial: './assets/pet_celestial.png',
+      pet_skin_whitetiger: './assets/pet_skin_whitetiger.png',
+      pet_skin_goldphoenix: './assets/pet_skin_goldphoenix.png',
+      pet_skin_abyssdragon: './assets/pet_skin_abyssdragon.png',
+      pet_skin_starfox: './assets/pet_skin_starfox.png',
       walker: './assets/zombie_walker.png',
       bucket: './assets/zombie_bucket.png',
       boomer: './assets/zombie_boomer.png',
       spitter: './assets/zombie_spitter.png',
       boss: './assets/zombie_boss.png',
+      boss_frost_dragon: './assets/boss_frost_dragon.png',
+      boss_mecha_overlord: './assets/boss_mecha_overlord.png',
+      boss_void_emperor: './assets/boss_void_emperor.png',
       truck: './assets/truck.png',
       crate: './assets/crate.png',
       mine: './assets/mine.png',
@@ -905,10 +936,12 @@ export class CanvasEngine {
       (this.save.defeatedBosses?.length || 0) * 0.02 +
       Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04;
     const enchantBonus = (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
+    const petSkin = getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins);
     const loadoutMult =
       (1 +
         this.getCurrentSkin().dmgBonus +
         this.getCurrentPet().dmgBonus +
+        (petSkin?.dmgBonus || 0) +
         this.getCurrentDrone().dmgBonus +
         enchantBonus +
         codexBonus) *
@@ -933,7 +966,7 @@ export class CanvasEngine {
     const talentCd = (this.save.talents?.t_overload || 0) * 0.03;
     const skinCd = this.getCurrentSkin().cdBonus;
     const droneCd = this.getCurrentDrone().cdBonus;
-    const heroCd = this.save.selectedHero === 'void' ? 0.12 : 0;
+    const heroCd = this.save.selectedHero === 'void' ? 0.12 : this.save.selectedHero === 'stella' ? 0.1 : 0;
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
     return Math.max(
       0.26,
@@ -1105,7 +1138,8 @@ export class CanvasEngine {
       const wep = this.getCurrentWeapon();
       const jammed = this.zombies.some((z) => z.hp > 0 && z.kind === 'jammer' && z.y > 80);
       const jamMult = jammed ? 0.78 : 1;
-      this.fireTimer = Math.max(0.045, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult * wep.fireRateMult * jamMult));
+      const sakuraSpd = this.save.selectedHero === 'sakura' ? 1.18 : 1;
+      this.fireTimer = Math.max(0.045, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult * wep.fireRateMult * jamMult * sakuraSpd));
       this.firePrimaryGun();
     }
 
@@ -2814,7 +2848,8 @@ export class CanvasEngine {
   ): void {
     if (z.hp <= 0) return;
     const heroId = this.getCurrentHero().id;
-    const heroCrit = heroId === 'frost' ? 0.12 : heroId === 'valkyrie' ? 0.14 : 0;
+    const heroCrit = heroId === 'frost' ? 0.12 : heroId === 'valkyrie' ? 0.14 : heroId === 'sakura' ? 0.1 : 0;
+    const petSkinCrit = getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins)?.critBonus || 0;
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
     const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
@@ -2822,6 +2857,7 @@ export class CanvasEngine {
     const skinPetCrit =
       this.getCurrentSkin().critBonus +
       this.getCurrentPet().critBonus +
+      petSkinCrit +
       this.getCurrentWeapon().critBonus +
       (this.save.petTalents?.pt_crit || 0) * 0.012;
     const setTier = getGearSetTier(this.save.gear);
@@ -2896,6 +2932,10 @@ export class CanvasEngine {
     }
     if (heroId === 'valkyrie' && (sourceLabel.includes('射线') || sourceLabel.includes('离子炮'))) {
       bossTraitMult *= 1.3;
+    } else if (heroId === 'sakura' && sourceLabel.includes('光刃')) {
+      bossTraitMult *= 1.3;
+    } else if (heroId === 'stella' && sourceLabel !== '🔫 主枪射击') {
+      bossTraitMult *= 1.16;
     }
     if (heroId === 'alchemist' && !sourceLabel.includes('剧毒')) {
       z.poisonTimer = Math.max(z.poisonTimer || 0, 3.0);
@@ -3474,21 +3514,25 @@ export class CanvasEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // 1. Hand-Painted Stage-Themed Highway Background (4 Distinct Chapter Biomes!)
+    // 1. Hand-Painted Stage-Themed Highway Background (8 Chapters = 8 Unique Maps!)
     const curSt = this.getCurrentStage();
-    const isFrostStage = curSt.id === 'frostland' || (curSt.index >= 9 && curSt.index <= 16);
-    const isToxicStage =
-      (curSt.index >= 17 && curSt.index <= 24) || (curSt.index >= 33 && curSt.index <= 40);
-    const isVoidStage =
-      (curSt.index >= 25 && curSt.index <= 32) || curSt.index >= 41;
-    const bg =
-      (isFrostStage
-        ? this.images.bg_frost
-        : isToxicStage
-          ? this.images.bg_toxic
-          : isVoidStage
-            ? this.images.bg_void
-            : this.images.highway) || this.images.highway;
+    const bgKey: AssetKey =
+      curSt.id === 'frostland' || (curSt.index >= 9 && curSt.index <= 16)
+        ? 'bg_frost'
+        : curSt.index >= 17 && curSt.index <= 24
+          ? 'bg_toxic'
+          : curSt.index >= 25 && curSt.index <= 32
+            ? 'bg_void'
+            : curSt.index >= 33 && curSt.index <= 40
+              ? 'bg_lava'
+              : curSt.index >= 41 && curSt.index <= 48
+                ? 'bg_cyber'
+                : curSt.index >= 49 && curSt.index <= 56
+                  ? 'bg_desert'
+                  : curSt.index >= 57
+                    ? 'bg_cosmos'
+                    : 'highway';
+    const bg = this.images[bgKey] || this.images.highway;
     if (bg && bg.complete && bg.naturalWidth > 0) {
       ctx.drawImage(bg, 0, 0, STAGE_W, STAGE_H);
     } else {
@@ -3938,7 +3982,25 @@ export class CanvasEngine {
                       : z.kind === 'jammer'
                         ? 'enemy_jammer'
                         : z.isBoss
-                          ? 'boss'
+                          ? z.bossName && (z.bossName.includes('霜') || z.bossName.includes('冰') || z.bossName.includes('零度'))
+                            ? 'boss_frost_dragon'
+                            : z.bossName &&
+                                (z.bossName.includes('机甲') ||
+                                  z.bossName.includes('磁暴') ||
+                                  z.bossName.includes('天网') ||
+                                  z.bossName.includes('机械') ||
+                                  z.bossName.includes('锻造'))
+                              ? 'boss_mecha_overlord'
+                              : z.bossName &&
+                                  (z.bossName.includes('虚空') ||
+                                    z.bossName.includes('暗星') ||
+                                    z.bossName.includes('奇点') ||
+                                    z.bossName.includes('星穹') ||
+                                    z.bossName.includes('永恒') ||
+                                    z.bossName.includes('多元') ||
+                                    z.bossName.includes('深渊'))
+                                ? 'boss_void_emperor'
+                                : 'boss'
                           : 'walker';
     const img = this.images[key];
     const wobble = z.freezeTimer > 0 ? 0 : Math.sin(this.elapsed * (z.kind === 'runner' ? 14 : 7.5) + z.id);
@@ -4319,7 +4381,9 @@ export class CanvasEngine {
       frost: 'hero_frost_back',
       void: 'hero_void_back',
       valkyrie: 'hero_valkyrie_back',
-      alchemist: 'hero_alchemist_back'
+      alchemist: 'hero_alchemist_back',
+      sakura: 'hero_sakura_back',
+      stella: 'hero_stella_back'
     };
     const backKey = backKeyMap[hero.id] || 'hero_vanguard_back';
     const backImg = this.images[backKey];
@@ -4436,10 +4500,12 @@ export class CanvasEngine {
     }
     ctx.restore();
 
-    // Anime Painted Hovering Battle Pet Sprite!
+    // Anime Painted Hovering Battle Pet Sprite (supports Legendary Pet Skins!)
     const petBob = Math.cos(this.elapsed * 4.8) * 6;
-    const petKey: AssetKey =
-      pet.id === 'pet_phoenix'
+    const activePetSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
+    const petKey: AssetKey = activePetSkin
+      ? (activePetSkin.id as AssetKey)
+      : pet.id === 'pet_phoenix'
         ? 'pet_phoenix'
         : pet.id === 'pet_frostowl'
           ? 'pet_frostowl'

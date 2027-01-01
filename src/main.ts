@@ -16,6 +16,7 @@ import {
   GEM_DRAW10_COST,
   GEM_DRAW_COST,
   getDroneUpgradeCost,
+  getEquippedPetSkin,
   getEquippedSkinForHero,
   getGearRarity,
   getGearSetTier,
@@ -27,6 +28,7 @@ import {
   getStageClearKey,
   getTodayDailyModifier,
   HEROES,
+  HERO_POSTERS,
   HERO_SKINS,
   LOGIN_REWARDS_28D,
   LOGIN_REWARDS_7D,
@@ -35,6 +37,7 @@ import {
   PET_GEAR_MAX_LEVEL,
   PET_GEAR_SLOTS,
   PET_MAX_LEVEL,
+  PET_SKINS,
   PET_TALENTS,
   PETS,
   RELICS,
@@ -687,11 +690,18 @@ function renderBattleView(): void {
     portraitImg.src = `./${activeSkin.sprite || activeHero.sprite}`;
     portraitImg.style.filter = activeSkin.cssFilter || 'none';
   }
+  const heroStageCard = document.querySelector('.hero-stage-card') as HTMLElement | null;
+  if (heroStageCard) {
+    const posterUrl = HERO_POSTERS[activeHero.id] || HERO_POSTERS.vanguard;
+    heroStageCard.style.background = `linear-gradient(180deg, rgba(11, 18, 38, 0.72), rgba(15, 23, 46, 0.88)), url('./${posterUrl}') center 28% / cover no-repeat`;
+  }
+  const activePetSkin = getEquippedPetSkin(activePet.id, save.equippedPetSkins);
   const petBadge = $('home-pet-badge');
-  petBadge.innerHTML = activePet.sprite
-    ? `<img src="./${activePet.sprite}" alt="${activePet.name}" style="width:100%;height:100%;object-fit:contain;" />`
+  const petSpriteSrc = activePetSkin?.sprite || activePet.sprite;
+  petBadge.innerHTML = petSpriteSrc
+    ? `<img src="./${petSpriteSrc}" alt="${activePetSkin?.name || activePet.name}" style="width:100%;height:100%;object-fit:contain;" />`
     : activePet.icon;
-  petBadge.style.borderColor = activePet.color;
+  petBadge.style.borderColor = activePetSkin?.ringColor || activePet.color;
 
   const stageBox = $('stage-selector');
   stageBox.className = 'route-map-wrap';
@@ -815,8 +825,8 @@ function renderGear(): void {
     card.className = `tech-card ${eq ? 'rarity-legendary' : owned ? 'rarity-rare' : ''}`;
     card.innerHTML = `
       <div>
-        <div class="tech-head">
-          <span>${w.icon} ${w.name}</span>
+        <div class="tech-head" style="align-items:center;gap:6px;">
+          <span style="display:flex;align-items:center;gap:5px;"><img src="./assets/wep_${w.id}.png" alt="${w.name}" style="width:28px;height:28px;object-fit:contain;border-radius:6px;background:rgba(15,23,46,0.75);padding:2px;" /> ${w.name}</span>
           <span class="gold" style="font-size:10px;">${w.tag}</span>
         </div>
         <div class="tech-desc" style="min-height:24px;color:#cbd5e1;margin-top:2px;">${w.desc}</div>
@@ -2687,7 +2697,9 @@ function renderWardrobe(): void {
                 frost: 'frost_default',
                 void: 'void_default',
                 valkyrie: 'valkyrie_default',
-                alchemist: 'alchemist_default'
+                alchemist: 'alchemist_default',
+                sakura: 'sakura_default',
+                stella: 'stella_default'
               };
             }
             save.equippedSkinsByHero[h.id] = sk.id;
@@ -2713,15 +2725,17 @@ function renderWardrobe(): void {
       const eq = save.equippedPet === p.id;
       const lv = save.petLevels[p.id] || 1;
       const upCost = getPetUpgradeCost(lv);
+      const eqPetSkin = getEquippedPetSkin(p.id, save.equippedPetSkins);
+      const displayPetSprite = eqPetSkin?.sprite || p.sprite;
       const row = document.createElement('div');
       row.className = `pass-row ${eq ? 'ready' : ''}`;
       row.innerHTML = `
         <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-          <div class="pass-tier-badge" style="border-color:${p.color};width:46px;height:46px;padding:2px;overflow:hidden;flex-shrink:0;">
-            ${p.sprite ? `<img src="./${p.sprite}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;" />` : `<span style="font-size:20px;">${p.icon}</span>`}
+          <div class="pass-tier-badge" style="border-color:${eqPetSkin?.ringColor || p.color};width:46px;height:46px;padding:2px;overflow:hidden;flex-shrink:0;">
+            ${displayPetSprite ? `<img src="./${displayPetSprite}" alt="${p.name}" style="width:100%;height:100%;object-fit:contain;" />` : `<span style="font-size:20px;">${p.icon}</span>`}
           </div>
           <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:900;">${p.name} ${owned ? `<span class="gold">技能 Lv.${lv}/${PET_MAX_LEVEL}</span>` : ''}</div>
+            <div style="font-size:12px;font-weight:900;">${p.name} ${eqPetSkin ? `<span style="color:#e879f9;font-size:10px;">[${eqPetSkin.name}]</span> ` : ''}${owned ? `<span class="gold">技能 Lv.${lv}/${PET_MAX_LEVEL}</span>` : ''}</div>
             <div class="muted-xs" style="color:#fef08a;">技能【${p.skillName}】：${p.skillDesc}</div>
             <div class="muted-xs" style="color:#7dd3fc;">光环：${p.bonusDesc}</div>
           </div>
@@ -2769,6 +2783,68 @@ function renderWardrobe(): void {
       }
       list.appendChild(row);
     }
+
+    // Legendary Awakened Pet Skins (4 Skins!)
+    const petSkinBanner = document.createElement('div');
+    petSkinBanner.className = 'section-head';
+    petSkinBanner.style.cssText = 'margin-top:10px;padding:0 2px;';
+    petSkinBanner.innerHTML =
+      '<span>✨ 战宠传说觉醒皮肤 (4)</span><span class="muted-xs" style="color:#e879f9;">解锁即变身 + 永久加成</span>';
+    list.appendChild(petSkinBanner);
+
+    const petSkinGrid = document.createElement('div');
+    petSkinGrid.className = 'tech-grid-2';
+    for (const psk of PET_SKINS) {
+      const targetPet = PETS.find((x) => x.id === psk.petId);
+      const petOwned = save.unlockedPets.includes(psk.petId);
+      const skinOwned = (save.unlockedPetSkins || []).includes(psk.id);
+      const skinEq = save.equippedPetSkins?.[psk.petId] === psk.id;
+      const card = document.createElement('div');
+      card.className = `tech-card ${skinEq ? 'rarity-mythic' : skinOwned ? 'rarity-legendary' : 'rarity-epic'}`;
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <img src="./${psk.sprite}" alt="${psk.name}" style="width:42px;height:42px;object-fit:contain;border-radius:8px;border:1.5px solid ${psk.ringColor};background:#0f172e;flex-shrink:0;" />
+          <div style="min-width:0;">
+            <div style="font-size:11px;font-weight:900;">${psk.icon} ${psk.name}</div>
+            <div class="muted-xs" style="font-size:9px;color:#fef08a;">专属：${targetPet?.name || ''}</div>
+          </div>
+        </div>
+        <div class="tech-desc" style="min-height:22px;color:#e2e8f0;font-size:10px;">${psk.bonusDesc}</div>
+        <button class="shop-buy-btn" style="padding:5px 6px;font-size:10px;margin:4px 0 0;">
+          ${skinEq ? '卸下恢复原皮' : skinOwned ? '穿戴觉醒外观' : `💎${psk.cost} 解锁`}
+        </button>
+      `;
+      card.querySelector('button')!.addEventListener('click', () => {
+        if (!save.unlockedPetSkins) save.unlockedPetSkins = [];
+        if (!save.equippedPetSkins) save.equippedPetSkins = {};
+        if (skinEq) {
+          delete save.equippedPetSkins[psk.petId];
+          showToast(`已恢复【${targetPet?.name}】经典外观`);
+        } else {
+          if (!skinOwned) {
+            if (save.credits < psk.cost) {
+              showToast(`需要 💎${psk.cost} 解锁传说宠皮【${psk.name}】`, true);
+              return;
+            }
+            save.credits -= psk.cost;
+            save.unlockedPetSkins.push(psk.id);
+            showToast(`✨ 解锁传说战宠皮肤：${psk.name}！`);
+          }
+          if (!petOwned) {
+            showToast(`提示：已穿戴【${psk.name}】，解锁对应战宠【${targetPet?.name}】后即可出战`);
+          }
+          save.equippedPetSkins[psk.petId] = psk.id;
+        }
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      });
+      petSkinGrid.appendChild(card);
+    }
+    list.appendChild(petSkinGrid);
 
     // Pet Equipment & Enchanting (3 Slots, Lv.1..30 + Enchant + 1-Tap Balanced Forge!)
     const petCmdCap = Math.min(PET_GEAR_MAX_LEVEL, save.commanderLevel || 1);
@@ -3424,6 +3500,19 @@ window.addEventListener('keydown', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && engine.state === 'playing') engine.togglePause();
 });
+
+// Startup Splash Cover dismissal (1-tap enter + audio unlock!)
+const splashCover = document.getElementById('splash-cover');
+if (splashCover) {
+  const dismissSplash = () => {
+    sound.unlock();
+    sound.playOverdrive();
+    splashCover.style.opacity = '0';
+    splashCover.style.pointerEvents = 'none';
+    window.setTimeout(() => splashCover.remove(), 360);
+  };
+  splashCover.addEventListener('click', dismissSplash, { once: true });
+}
 
 // Periodic patrol clock refresh while in Lobby
 setInterval(() => {

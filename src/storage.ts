@@ -217,7 +217,9 @@ export function createDefaultSave(): SaveData {
       'frost_default',
       'void_default',
       'valkyrie_default',
-      'alchemist_default'
+      'alchemist_default',
+      'sakura_default',
+      'stella_default'
     ],
     equippedSkin: 'vanguard_default',
     equippedSkinsByHero: {
@@ -226,11 +228,15 @@ export function createDefaultSave(): SaveData {
       frost: 'frost_default',
       void: 'void_default',
       valkyrie: 'valkyrie_default',
-      alchemist: 'alchemist_default'
+      alchemist: 'alchemist_default',
+      sakura: 'sakura_default',
+      stella: 'stella_default'
     },
     unlockedPets: ['drone_spark'],
     equippedPet: 'drone_spark',
     petLevels: { drone_spark: 1 },
+    unlockedPetSkins: [],
+    equippedPetSkins: {},
     petGear: { ...DEFAULT_PET_GEAR },
     petGearEnchants: {},
     petTalents: {},
@@ -350,6 +356,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         'void_default',
         'valkyrie_default',
         'alchemist_default',
+        'sakura_default',
+        'stella_default',
         ...(Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : [])
       ])
     ),
@@ -361,6 +369,8 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       void: 'void_default',
       valkyrie: 'valkyrie_default',
       alchemist: 'alchemist_default',
+      sakura: 'sakura_default',
+      stella: 'stella_default',
       ...(parsed.equippedSkinsByHero || {})
     },
     unlockedPets:
@@ -372,6 +382,11 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       parsed.petLevels && typeof parsed.petLevels === 'object'
         ? { drone_spark: 1, ...parsed.petLevels }
         : { drone_spark: 1 },
+    unlockedPetSkins: Array.isArray(parsed.unlockedPetSkins) ? parsed.unlockedPetSkins : [],
+    equippedPetSkins:
+      parsed.equippedPetSkins && typeof parsed.equippedPetSkins === 'object'
+        ? { ...parsed.equippedPetSkins }
+        : {},
     petGear: { ...DEFAULT_PET_GEAR, ...(parsed.petGear || {}) },
     petGearEnchants:
       parsed.petGearEnchants && typeof parsed.petGearEnchants === 'object'
