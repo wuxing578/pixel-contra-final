@@ -1048,10 +1048,16 @@ export class CanvasEngine {
       (this.save.gear?.weapon || 0) * 0.06 +
       (this.save.petGear?.wing || 0) * 0.05;
 
-    // Bucket 2: Loadout & Collection (Skin + Pet + Drone + Enchants + Codex)
+    // Bucket 2: Loadout & Collection (Skin + Pet + Drone + Enchants + Codex + Wardrobe Collection Bonus)
     const codexBonus =
       (this.save.defeatedBosses?.length || 0) * 0.02 +
       Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04;
+    const wardrobeCount =
+      Math.max(0, (this.save.unlockedSkins?.length || 0) - 1) +
+      (this.save.unlockedPetSkins?.length || 0) +
+      Math.max(0, (this.save.unlockedPets?.length || 1) - 1) +
+      Math.max(0, (this.save.unlockedDrones?.length || 1) - 1);
+    const wardrobeBonus = Math.min(0.36, wardrobeCount * 0.006);
     const enchantBonus = (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
     const petSkin = getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins);
     const loadoutMult =
@@ -1061,7 +1067,8 @@ export class CanvasEngine {
         (petSkin?.dmgBonus || 0) +
         this.getCurrentDrone().dmgBonus +
         enchantBonus +
-        codexBonus) *
+        codexBonus +
+        wardrobeBonus) *
       (this.hasRelic('void_singularity_core') ? 1.25 : 1);
 
     // Bucket 3: Core Gems + Gear Set Resonance
@@ -1544,11 +1551,15 @@ export class CanvasEngine {
     const radius = 84 + lv * 10;
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     for (let i = 0; i < count; i++) {
+      const isWukong = this.save.selectedHero === 'wukong';
       const target = sorted[i % sorted.length];
       const tx = target ? target.x + (Math.random() - 0.5) * 40 : ROAD_LEFT + 60 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 120);
       const ty = target ? target.y + (Math.random() - 0.5) * 30 : 220 + Math.random() * 380;
-      this.spawnExplosionVfx(tx, ty, radius, hasBlackhole ? '#a855f7' : '#ff5500');
-      this.spawnLightningBolt(tx + 90, 0, tx, ty, hasBlackhole ? '#e879f9' : '#ff9f1c');
+      const mColor = hasBlackhole ? '#a855f7' : isWukong ? '#facc15' : '#ff5500';
+      const mBeam = hasBlackhole ? '#e879f9' : isWukong ? '#fef08a' : '#ff9f1c';
+      this.spawnExplosionVfx(tx, ty, radius, mColor);
+      if (isWukong) this.spawnRing(tx, ty, '#f97316', radius * 1.15, 0.36);
+      this.spawnLightningBolt(tx + 90, 0, tx, ty, mBeam);
       this.fireZones.push({
         x: tx,
         y: ty,
@@ -1567,7 +1578,8 @@ export class CanvasEngine {
           }
           z.burnTimer = Math.max(z.burnTimer, 2.5);
           z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
-          this.damageZombie(z, dmg, i === 0, hasBlackhole ? '#e879f9' : '#ff7b00', hasBlackhole ? '☄️🌌 灭世陨星' : '☄️ 天火陨石雨');
+          const mLabel = hasBlackhole ? '☄️🌌 灭世陨星' : isWukong ? '🔥 金箍焚天陨石' : '☄️ 天火陨石雨';
+          this.damageZombie(z, dmg, i === 0, hasBlackhole ? '#e879f9' : isWukong ? '#facc15' : '#ff7b00', mLabel);
         }
       }
     }
@@ -1595,11 +1607,16 @@ export class CanvasEngine {
       }
       if (!best) break;
       hitSet.add(best.id);
-      this.spawnLightningBolt(curX, curY, best.x, best.y, hasCryo ? '#7dd3fc' : '#e879f9');
-      this.spawnRing(best.x, best.y, hasCryo ? '#bae6fd' : '#c084fc', 38, 0.22);
+      const isSwordlord = this.save.selectedHero === 'swordlord';
+      const bladeCol = isSwordlord ? '#38bdf8' : hasCryo ? '#7dd3fc' : '#e879f9';
+      const ringCol = isSwordlord ? '#fde047' : hasCryo ? '#bae6fd' : '#c084fc';
+      this.spawnLightningBolt(curX, curY, best.x, best.y, bladeCol);
+      this.spawnRing(best.x, best.y, ringCol, isSwordlord ? 48 : 38, 0.25);
+      if (isSwordlord) this.spawnRing(best.x, best.y, '#38bdf8', 28, 0.18);
       best.stunTimer = Math.max(best.stunTimer, 0.4);
       if (hasCryo) best.freezeTimer = Math.max(best.freezeTimer, best.isBoss ? 0.35 : 1.2);
-      this.damageZombie(best, dmg, step === 0, hasCryo ? '#bae6fd' : '#e879f9', hasCryo ? '⚡❄️ 极光瞬刃' : '⚡ 链式光刃');
+      const cLabel = hasCryo ? '⚡❄️ 极光瞬刃' : isSwordlord ? '⚔️ 青莲飞剑光刃' : '⚡ 链式光刃';
+      this.damageZombie(best, dmg, step === 0, ringCol, cLabel);
       curX = best.x;
       curY = best.y;
     }
@@ -1805,16 +1822,22 @@ export class CanvasEngine {
     const len = 1050;
     const x2 = this.muzzleX + Math.cos(a) * len;
     const y2 = this.muzzleY + Math.sin(a) * len;
-    const width = 26 + lv * 8;
-    const dmg = (145 + lv * 65) * this.getDamageMultiplier();
+    const hasOrbitalBeam = (this.upgrades.skill_orbital || 0) > 0;
+    const width = (26 + lv * 8) * (hasOrbitalBeam ? 1.4 : 1);
+    const dmg = (145 + lv * 65) * this.getDamageMultiplier() * (hasOrbitalBeam ? 1.35 : 1);
 
     this.lasers.push({ x1: this.muzzleX, y1: this.muzzleY, x2, y2, width, life: 0.42, maxLife: 0.42 });
+    if (hasOrbitalBeam) {
+      this.spawnExplosionVfx(target.x, target.y, 85, '#facc15');
+    }
     this.sound.playRailgun();
-    this.shake = Math.max(this.shake, 10);
+    this.shake = Math.max(this.shake, hasOrbitalBeam ? 13 : 10);
 
     const dx = Math.cos(a);
     const dy = Math.sin(a);
     const hasFrostBeam = (this.upgrades.skill_cryo || 0) > 0;
+    const beamLabel = hasOrbitalBeam ? '☄️🛰️ 歼星轨道射线' : hasFrostBeam ? '☄️❄️ 极寒射线' : '☄️ 高能射线';
+    const beamCol = hasOrbitalBeam ? '#fde047' : hasFrostBeam ? '#bae6fd' : '#38bdf8';
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];
       const zx = z.x - this.muzzleX;
@@ -1826,7 +1849,7 @@ export class CanvasEngine {
         if (hasFrostBeam) {
           z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.6 : 1.4);
         }
-        this.damageZombie(z, dmg, true, hasFrostBeam ? '#bae6fd' : '#38bdf8', hasFrostBeam ? '☄️❄️ 极寒射线' : '☄️ 高能射线');
+        this.damageZombie(z, dmg, true, beamCol, beamLabel);
       }
     }
   }
@@ -2901,6 +2924,7 @@ export class CanvasEngine {
         });
       }
 
+      const hasMineTruck = (this.upgrades.skill_mines || 0) > 0;
       for (let j = this.zombies.length - 1; j >= 0; j--) {
         const z = this.zombies[j];
         if (t.hitIds.has(z.id)) continue;
@@ -2908,8 +2932,13 @@ export class CanvasEngine {
           t.hitIds.add(z.id);
           z.y = Math.max(20, z.y - (z.isBoss ? 26 : 110));
           z.stunTimer = Math.max(z.stunTimer, 0.7);
-          this.spawnSparks(z.x, z.y, '#ffd43b', 10);
-          this.damageZombie(z, t.damage, true, '#ffd43b', '🚛 装甲车碾压');
+          if (hasMineTruck) {
+            this.spawnExplosionVfx(z.x, z.y, 72, '#fb923c');
+            this.damageZombie(z, t.damage * 1.3, true, '#fb923c', '🚛💣 爆破装甲车');
+          } else {
+            this.spawnSparks(z.x, z.y, '#ffd43b', 10);
+            this.damageZombie(z, t.damage, true, '#ffd43b', '🚛 装甲车碾压');
+          }
         }
       }
       if (t.y < -120) this.trucks.splice(i, 1);
@@ -4142,20 +4171,22 @@ export class CanvasEngine {
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
     }
 
-    // Orbital Ion Pillars from Sky!
+    // Orbital Ion Pillars from Sky! (Feitian renders Golden Dunhuang Lotus Pillar!)
+    const isFeitian = this.save.selectedHero === 'feitian';
     for (const op of this.orbitalPillars) {
       const a = op.life / op.maxLife;
       const w = op.radius * (0.45 + a * 0.45);
       const grad = ctx.createLinearGradient(op.x - w, 0, op.x + w, 0);
-      grad.addColorStop(0, 'rgba(168, 85, 247, 0)');
-      grad.addColorStop(0.3, `rgba(168, 85, 247, ${0.75 * a})`);
+      const pRgb = isFeitian ? '251, 191, 36' : '168, 85, 247';
+      grad.addColorStop(0, `rgba(${pRgb}, 0)`);
+      grad.addColorStop(0.3, `rgba(${pRgb}, ${0.78 * a})`);
       grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.95 * a})`);
-      grad.addColorStop(0.7, `rgba(168, 85, 247, ${0.75 * a})`);
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      grad.addColorStop(0.7, `rgba(${pRgb}, ${0.78 * a})`);
+      grad.addColorStop(1, `rgba(${pRgb}, 0)`);
       ctx.fillStyle = grad;
       ctx.fillRect(op.x - w, 0, w * 2, op.y + 20);
 
-      ctx.strokeStyle = `rgba(232, 121, 249, ${a})`;
+      ctx.strokeStyle = isFeitian ? `rgba(253, 224, 71, ${a})` : `rgba(232, 121, 249, ${a})`;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
@@ -5008,25 +5039,52 @@ export class CanvasEngine {
         ctx.lineTo(-2, -3);
         ctx.closePath();
         ctx.fill();
+      } else if (this.save.selectedHero === 'swordlord') {
+        // Qinglian Flying Sword Energy Blade!
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(22, 0);
+        ctx.lineTo(-4, 5.5);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-4, -5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-10, -7, 3, 14);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-4, 2);
+        ctx.lineTo(-12, 0);
+        ctx.lineTo(-4, -2);
+        ctx.closePath();
+        ctx.fill();
       } else {
-        const outerCol = b.incendiary ? '#ff5500' : b.weaponColor || (skin.id !== 'default' ? skin.bulletColor : '#38bdf8');
-        const grad = ctx.createLinearGradient(-26, 0, 12, 0);
+        const wepId = this.save.equippedWeapon;
+        const isCollector = skin.tier === 'collector';
+        const outerCol = b.incendiary
+          ? '#ff5500'
+          : isCollector
+            ? '#facc15'
+            : b.weaponColor || (skin.id !== 'default' ? skin.bulletColor : '#38bdf8');
+        const tailLen = wepId === 'sniper' ? -44 : wepId === 'gatling' ? -30 : wepId === 'shotgun' ? -18 : -26;
+        const grad = ctx.createLinearGradient(tailLen, 0, 12, 0);
         grad.addColorStop(0, 'rgba(0,0,0,0)');
-        grad.addColorStop(0.6, outerCol);
+        grad.addColorStop(0.55, outerCol);
         grad.addColorStop(1, '#ffffff');
         ctx.strokeStyle = grad;
-        ctx.lineWidth = b.incendiary ? 9 : 7;
+        ctx.lineWidth = b.incendiary ? 9 : wepId === 'sniper' ? 8.5 : wepId === 'shotgun' ? 6 : 7;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(-26, 0);
-        ctx.lineTo(10, 0);
+        ctx.moveTo(tailLen, 0);
+        ctx.lineTo(11, 0);
         ctx.stroke();
 
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = isCollector ? '#fef9c3' : '#ffffff';
+        ctx.lineWidth = wepId === 'sniper' ? 3.5 : 2.8;
         ctx.beginPath();
-        ctx.moveTo(-14, 0);
-        ctx.lineTo(10, 0);
+        ctx.moveTo(tailLen * 0.55, 0);
+        ctx.lineTo(11, 0);
         ctx.stroke();
       }
     } else if (b.kind === 'split') {
@@ -5234,7 +5292,14 @@ export class CanvasEngine {
             name: boss.bossName || 'BOSS',
             hp: Math.max(0, Math.ceil(boss.hp)),
             maxHp: boss.maxHp,
-            phase: boss.hp < boss.maxHp * 0.5 ? 2 : 1
+            phase: boss.hp < boss.maxHp * 0.5 ? 2 : 1,
+            traits: [
+              ...(boss.shieldHp && boss.shieldHp > 0 ? ['🛡️ 能量盾'] : []),
+              ...(boss.bossSkill === 'laser_beam' ? ['☄️ 蓄力激光'] : []),
+              ...(boss.bossSkill === 'portal_summon' ? ['🌀 虚空召唤'] : []),
+              ...(boss.bossSkill === 'hazard_zone' ? ['☣️ 污染领域'] : []),
+              ...(boss.bossSkill === 'rage_dash' ? ['🔥 狂暴冲锋'] : [])
+            ]
           }
         : null,
       activeSkills,
@@ -5277,6 +5342,12 @@ export class CanvasEngine {
     }
     if ((this.upgrades.skill_chainblade || 0) > 0 && (this.upgrades.skill_cryo || 0) > 0) {
       activeSynergies.push({ icon: '⚡❄️', name: '极光瞬刃' });
+    }
+    if ((this.upgrades.skill_beam || 0) > 0 && (this.upgrades.skill_orbital || 0) > 0) {
+      activeSynergies.push({ icon: '☄️🛰️', name: '歼星轨道炮' });
+    }
+    if ((this.upgrades.skill_truck || 0) > 0 && (this.upgrades.skill_mines || 0) > 0) {
+      activeSynergies.push({ icon: '🚛💣', name: '爆破战车' });
     }
     return activeSynergies;
   }

@@ -425,6 +425,7 @@ export interface HudSnapshot {
     hp: number;
     maxHp: number;
     phase: number;
+    traits?: string[];
   } | null;
   activeSkills: {
     id: string;

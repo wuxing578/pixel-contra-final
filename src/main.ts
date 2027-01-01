@@ -449,7 +449,8 @@ function renderHud(hud: HudSnapshot): void {
   if (hud.boss) {
     bossBar.classList.remove('hidden');
     $('boss-name').textContent = hud.boss.name;
-    $('boss-phase').textContent = hud.boss.phase === 2 ? '狂暴' : '尸王';
+    const traitStr = hud.boss.traits && hud.boss.traits.length > 0 ? ` · ${hud.boss.traits.slice(0, 2).join(' ')}` : '';
+    $('boss-phase').textContent = `${hud.boss.phase === 2 ? '狂暴' : '尸王'}${traitStr}`;
     $('boss-hp-fill').style.width = `${Math.max(0, (hud.boss.hp / hud.boss.maxHp) * 100)}%`;
   } else {
     bossBar.classList.add('hidden');
@@ -522,7 +523,9 @@ function getSynergyHintForCard(upgradeId: string): string | null {
     ['skill_sawblade', 'skill_thermobaric', '🌀🔥 烈焰电锯'],
     ['skill_blackhole', 'skill_lightning', '🌌⚡ 虚空雷暴'],
     ['skill_meteor', 'skill_blackhole', '☄️🌌 灭世陨星'],
-    ['skill_chainblade', 'skill_cryo', '⚡❄️ 极光瞬刃']
+    ['skill_chainblade', 'skill_cryo', '⚡❄️ 极光瞬刃'],
+    ['skill_beam', 'skill_orbital', '☄️🛰️ 歼星轨道炮'],
+    ['skill_truck', 'skill_mines', '🚛💣 爆破战车']
   ];
   for (const [a, b, label] of pairs) {
     if (upgradeId === a && engine.getUpgradeLevel(b) > 0 && engine.getUpgradeLevel(a) === 0) return label;
