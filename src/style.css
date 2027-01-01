@@ -1790,6 +1790,7 @@ body {
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  animation: auraPulse 3s ease-in-out infinite;
 }
 
 .hero-portrait-img {
@@ -1797,6 +1798,7 @@ body {
   height: 62px;
   object-fit: contain;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+  animation: stageFloat 3.4s ease-in-out infinite;
 }
 
 .hero-showcase-info {
@@ -2893,6 +2895,57 @@ body {
   line-height: 1;
 }
 
+#view-battle:not(.hidden) {
+  min-height: 100%;
+  justify-content: space-between;
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px rgba(125, 211, 252, 0.72);
+  }
+}
+
+@keyframes petBob {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.06);
+  }
+}
+
+@keyframes pinPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.45), 0 0 12px rgba(56, 189, 248, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 212, 59, 0.25), 0 0 20px rgba(56, 189, 248, 0.95);
+  }
+}
+
+.launch-cta,
+#btn-enter-game {
+  position: relative;
+  overflow: hidden;
+}
+
+.launch-cta::after,
+#btn-enter-game::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: mythicSweep 3.8s ease-in-out infinite;
+}
+
 .home-pet-badge {
   position: absolute;
   right: -6px;
@@ -2907,13 +2960,14 @@ body {
   justify-content: center;
   font-size: 15px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  animation: petBob 2.6s ease-in-out infinite;
 }
 
 /* S-CURVE TACTICAL CAMPAIGN ROUTE MAP */
 .route-map-wrap {
   position: relative;
   width: 100%;
-  height: 156px;
+  height: 192px;
   border-radius: 12px;
   background:
     radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.14), transparent 45%),
@@ -2973,6 +3027,7 @@ body {
   background: linear-gradient(180deg, #0ea5e9, #1d4ed8);
   box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.45), 0 0 14px rgba(56, 189, 248, 0.75);
   transform: scale(1.12);
+  animation: pinPulse 2.2s ease-in-out infinite;
 }
 
 .map-node.locked {
