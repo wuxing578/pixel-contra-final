@@ -293,7 +293,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
       }
     }
 
-    const plunderMult = 1 + (save.talents?.t_plunder || 0) * 0.1;
+    const plunderMult = 1 + (save.talents?.t_plunder || 0) * 0.05;
     const goldEarned = Math.round(summary.goldEarned * plunderMult);
     const finalDiaEarned = Math.round(summary.creditsEarned);
 
@@ -1064,14 +1064,14 @@ function renderMastery(): void {
     card.innerHTML = `
       <div>
         <div class="tech-head">
-          <span>${sk.icon} ${sk.name}</span>
-          <span class="gold" style="font-size:10px;">${lv > 0 ? `${tm.tierLabel} ` : ''}Lv.${lv}/${SKILL_MASTERY_MAX}</span>
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${sk.icon} ${sk.name}</span>
+          <span class="gold" style="font-size:9px;">${lv > 0 ? `${tm.tierLabel} ` : ''}Lv.${lv}/${SKILL_MASTERY_MAX}</span>
         </div>
-        <div class="dps-track" style="margin:4px 0;"><div class="dps-fill" style="width:${((lv / SKILL_MASTERY_MAX) * 100).toFixed(0)}%"></div></div>
-        <div class="tech-desc" style="min-height:18px;color:#e2e8f0;font-weight:800;">永久伤害 +${lv * 10}%</div>
+        <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / SKILL_MASTERY_MAX) * 100).toFixed(0)}%"></div></div>
+        <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;font-size:10px;">伤害 +${lv * 10}%</div>
       </div>
-      <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-        ${maxed ? '已满级 MAX' : `专精 · 💰 ${cost.toLocaleString()}`}
+      <button class="shop-buy-btn" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+        ${maxed ? '已满级' : `💰${cost.toLocaleString()}`}
       </button>
     `;
     card.querySelector('button')!.addEventListener('click', () => {
@@ -3447,13 +3447,13 @@ const REDEEM_CODES: Record<string, { label: string; apply: () => void }> = {
   ZOMBIE2026: { label: '❤️ 免费神话红宝石 1 颗', apply: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } },
   BOSS999: { label: '💰+5,000 金币 · 🎖️+800 战令XP', apply: () => { save.gold += 5000; save.passXp += 800; } },
   GMMAX: {
-    label: '👑 测试满配神号：Lv.50 + 全英雄/皮肤/战宠/无人机/武器 + 全满级创世装',
+    label: '👑 终极测试满配神号：Lv.50 + 无限金币/钻石 + 全系统真正满级',
     apply: () => {
       save.commanderLevel = 50;
       save.commanderXp = 0;
-      save.gold = Math.max(save.gold, 9999999);
-      save.credits = Math.max(save.credits, 999999);
-      save.smeltCharge = Math.max(save.smeltCharge || 0, 500);
+      save.gold = 999999999;
+      save.credits = 999999999;
+      save.smeltCharge = 9999;
       save.monthlyCardExpiry = Date.now() + 999 * 86400000;
       save.unlockedHeroes = HEROES.map((h) => h.id);
       save.unlockedSkins = HERO_SKINS.map((s) => s.id);
@@ -3500,11 +3500,11 @@ $('btn-redeem-code').addEventListener('click', () => {
         showToast('❌ 无效兑换码，请检查拼写', true);
         return;
       }
-      if (save.redeemedCodes.includes(code)) {
+      if (code !== 'GMMAX' && save.redeemedCodes.includes(code)) {
         showToast('该兑换码已领取过啦！', true);
         return;
       }
-      save.redeemedCodes.push(code);
+      if (!save.redeemedCodes.includes(code)) save.redeemedCodes.push(code);
       def.apply();
       persistSave(save);
       engine.updateSaveRef(save);

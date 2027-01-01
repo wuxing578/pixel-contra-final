@@ -1612,64 +1612,64 @@ export const TALENTS: TalentDef[] = [
     branch: 'offense',
     name: '致命斩杀',
     icon: '💀',
-    maxLevel: 10,
-    desc: (lv) => `普通/精英僵尸血量低于 ${5 + lv * 2.5}% 时直接一击斩杀`
+    maxLevel: 25,
+    desc: (lv) => `普通/精英僵尸血量低于 ${(5 + lv * 1.0).toFixed(0)}% 时直接一击斩杀`
   },
   {
     id: 't_overkill',
     branch: 'offense',
     name: '毁灭增幅',
     icon: '⚔️',
-    maxLevel: 10,
-    desc: (lv) => `全武器与技能基础伤害永久 +${lv * 8}%`
+    maxLevel: 25,
+    desc: (lv) => `全武器与技能基础伤害永久 +${lv * 4}%`
   },
   {
     id: 't_shatter',
     branch: 'control',
     name: '碎冰裂解',
     icon: '❄️',
-    maxLevel: 10,
-    desc: (lv) => `对被冰冻僵尸造成的伤害额外 +${lv * 10}%`
+    maxLevel: 25,
+    desc: (lv) => `对被冰冻僵尸造成的伤害额外 +${lv * 5}%`
   },
   {
     id: 't_overload',
     branch: 'control',
     name: '元素超载',
     icon: '⚡',
-    maxLevel: 10,
-    desc: (lv) => `全技能冷却时间额外缩短 -${(lv * 2.2).toFixed(1)}%`
+    maxLevel: 25,
+    desc: (lv) => `全技能冷却时间额外缩短 -${(lv * 1.0).toFixed(1)}%`
   },
   {
     id: 't_regen',
     branch: 'fortress',
     name: '纳米自愈',
     icon: '💚',
-    maxLevel: 10,
-    desc: (lv) => `防线每秒自动回复 +${lv * 6} 点血量`
+    maxLevel: 25,
+    desc: (lv) => `防线每秒自动回复 +${lv * 4} 点血量`
   },
   {
     id: 't_emp_fast',
     branch: 'fortress',
     name: '护盾超频',
     icon: '🛡️',
-    maxLevel: 10,
-    desc: (lv) => `EMP 城墙护盾冷却缩短 -${lv} 秒，无敌延长 +${(lv * 0.2).toFixed(1)} 秒`
+    maxLevel: 25,
+    desc: (lv) => `EMP 城墙护盾冷却缩短 -${(lv * 0.4).toFixed(1)} 秒，无敌延长 +${(lv * 0.1).toFixed(1)} 秒`
   },
   {
     id: 't_pyro_lord',
     branch: 'offense',
     name: '烈焰主宰',
     icon: '🔥',
-    maxLevel: 10,
-    desc: (lv) => `所有灼烧与爆炸伤害永久 +${lv * 12}%`
+    maxLevel: 25,
+    desc: (lv) => `所有灼烧与爆炸伤害永久 +${lv * 6}%`
   },
   {
     id: 't_plunder',
     branch: 'fortress',
     name: '战利掠夺',
     icon: '💰',
-    maxLevel: 10,
-    desc: (lv) => `战斗结算金币与钻石额外 +${lv * 10}%`
+    maxLevel: 25,
+    desc: (lv) => `战斗结算金币与钻石额外 +${lv * 5}%`
   }
 ];
 

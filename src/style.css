@@ -2855,6 +2855,24 @@ body {
   background: linear-gradient(180deg, #f59e0b, #d97706);
   color: #111827;
 }
+.tech-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tech-grid-3 .tech-card {
+  padding: 7px 6px;
+  gap: 4px;
+}
+
+.tech-grid-3 .tech-head {
+  font-size: 10.5px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
 .rarity-collector {
   border-color: #ffd43b !important;
   background: linear-gradient(155deg, rgba(131, 24, 67, 0.55), rgba(30, 27, 75, 0.92) 55%, rgba(120, 53, 15, 0.55)) !important;

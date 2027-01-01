@@ -676,9 +676,9 @@ export class CanvasEngine {
     if (this.state !== 'playing' || this.empShieldCd > 0) return;
     if ((this.save.commanderLevel || 1) < 3) return;
     const empLv = this.save.talents?.t_emp_fast || 0;
-    this.empShieldMaxCd = Math.max(8, 22 - empLv);
+    this.empShieldMaxCd = Math.max(8, 22 - empLv * 0.4);
     this.empShieldCd = this.empShieldMaxCd * this.getCooldownFactor();
-    this.wallInvulnTimer = 2.6 + empLv * 0.2;
+    this.wallInvulnTimer = 2.6 + empLv * 0.1;
     this.sound.playOverdrive();
     this.shake = Math.max(this.shake, 10);
     this.spawnRing(HERO_X, WALL_Y, '#38bdf8', 290, 0.5);
@@ -1004,7 +1004,7 @@ export class CanvasEngine {
     const baseGrowth =
       1 +
       this.save.meta.gunDmg * 0.12 +
-      (this.save.talents?.t_overkill || 0) * 0.08 +
+      (this.save.talents?.t_overkill || 0) * 0.04 +
       (this.save.gear?.weapon || 0) * 0.06 +
       (this.save.petGear?.wing || 0) * 0.05;
 
@@ -1040,7 +1040,7 @@ export class CanvasEngine {
     const gemCd = this.getGemStatSum('cooldown') / 100;
     const bootsCd = Math.min(0.25, (this.save.gear?.boots || 0) * 0.015);
     const enchantCd = Math.min(0.25, this.getEnchantSum('thunder') / 100);
-    const talentCd = (this.save.talents?.t_overload || 0) * 0.03;
+    const talentCd = (this.save.talents?.t_overload || 0) * 0.01;
     const skinCd = this.getCurrentSkin().cdBonus;
     const droneCd = this.getCurrentDrone().cdBonus;
     const heroCd = this.save.selectedHero === 'void' ? 0.12 : this.save.selectedHero === 'stella' ? 0.1 : 0;
@@ -1094,7 +1094,7 @@ export class CanvasEngine {
     // Talent: Nano Wall Regen (+4 HP/s per level)
     const regenLv = this.save.talents?.t_regen || 0;
     if (regenLv > 0 && this.wallHp > 0 && this.wallHp < this.wallMaxHp) {
-      this.regenAccum += regenLv * 6 * dt;
+      this.regenAccum += regenLv * 4 * dt;
       if (this.regenAccum >= 1) {
         const heal = Math.floor(this.regenAccum);
         this.regenAccum -= heal;
@@ -2966,7 +2966,7 @@ export class CanvasEngine {
     const bossMult =
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
       ((z.isBoss || z.isElite) && this.hasRelic('kingslayer_crown') ? 1.25 : 1);
-    const shatterBonus = (this.save.talents?.t_shatter || 0) * 0.12;
+    const shatterBonus = (this.save.talents?.t_shatter || 0) * 0.05;
     const freezeMult =
       z.freezeTimer > 0
         ? (this.hasRelic('permafrost_core') ? 1.25 : 1) + shatterBonus
@@ -3032,7 +3032,7 @@ export class CanvasEngine {
     const pyroTalentMult =
       (sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('地雷')) &&
       (this.save.talents?.t_pyro_lord || 0) > 0
-        ? 1 + (this.save.talents.t_pyro_lord || 0) * 0.12
+        ? 1 + (this.save.talents.t_pyro_lord || 0) * 0.06
         : 1;
     const finalDmg = Math.max(
       1,
@@ -3082,7 +3082,7 @@ export class CanvasEngine {
 
     // Talent: Lethal Execution on low-HP non-boss zombies!
     const execLv = this.save.talents?.t_execute || 0;
-    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= (5 + execLv * 2.5) / 100) {
+    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= (5 + execLv * 1.0) / 100) {
       z.hp = 0;
       this.spawnDamageText(z.x, z.y - z.size * 0.4, '💀 斩杀!', '#ff2e4c', true);
     }
