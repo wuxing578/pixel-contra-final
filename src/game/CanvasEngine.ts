@@ -621,6 +621,7 @@ export class CanvasEngine {
 
   public tryEmpShield(): void {
     if (this.state !== 'playing' || this.empShieldCd > 0) return;
+    if ((this.save.commanderLevel || 1) < 3) return;
     const empLv = this.save.talents?.t_emp_fast || 0;
     this.empShieldMaxCd = Math.max(8, 22 - empLv);
     this.empShieldCd = this.empShieldMaxCd * this.getCooldownFactor();
@@ -698,7 +699,13 @@ export class CanvasEngine {
     this.kills = 0;
     this.combo = 0;
     this.comboTimer = 0;
-    this.airstrikeCharge = buffs?.fullAir ? 100 : this.hasRelic('overcharge_cell') ? 50 : 0;
+    this.airstrikeCharge = (this.save.commanderLevel || 1) < 5
+      ? 0
+      : buffs?.fullAir
+        ? 100
+        : this.hasRelic('overcharge_cell')
+          ? 50
+          : 0;
     this.runBuffDmgMult = buffs?.dmgBoost ? 1.2 : 1;
 
     this.upgrades = { [hero.startSkill]: 1 };
@@ -848,6 +855,7 @@ export class CanvasEngine {
 
   public tryAirstrike(): void {
     if (this.state !== 'playing' || this.airstrikeCharge < 100) return;
+    if ((this.save.commanderLevel || 1) < 5) return;
     this.airstrikeCharge = 0;
     this.sound.playOverdrive();
     this.sound.playExplosion(true);
@@ -1078,8 +1086,8 @@ export class CanvasEngine {
     this.updatePet(dt);
     this.updateVfx(dt);
 
-    // Auto-Airstrike when enabled!
-    if (this.save.settings.autoAirstrike && this.airstrikeCharge >= 100 && this.zombies.length > 0) {
+    // Auto-Airstrike when enabled (requires Commander Lv.5 unlock)!
+    if ((this.save.commanderLevel || 1) >= 5 && this.save.settings.autoAirstrike && this.airstrikeCharge >= 100 && this.zombies.length > 0) {
       this.tryAirstrike();
     }
 

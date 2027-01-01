@@ -471,17 +471,22 @@ function renderHud(hud: HudSnapshot): void {
     banner.classList.add('hidden');
   }
 
+  const cmdLvHud = save.commanderLevel || 1;
+  const airBtn = $('btn-airstrike');
+  airBtn.classList.toggle('hidden', cmdLvHud < 5);
   $('hud-air-fill').style.width = `${hud.airstrikeCharge}%`;
   $('hud-air-pct').textContent = hud.airstrikeCharge >= 100 ? '就绪' : `${hud.airstrikeCharge}%`;
-  $('btn-airstrike').classList.toggle('ready', hud.airstrikeCharge >= 100);
+  airBtn.classList.toggle('ready', hud.airstrikeCharge >= 100);
 
+  const shieldBtn = $('btn-shield');
+  shieldBtn.classList.toggle('hidden', cmdLvHud < 3);
   $('hud-shield-fill').style.width = `${Math.round(hud.empShieldRatio * 100)}%`;
   $('hud-shield-pct').textContent = hud.wallInvuln
     ? '生效!'
     : hud.empShieldRatio >= 1
       ? '就绪'
       : `${Math.round(hud.empShieldRatio * 100)}%`;
-  $('btn-shield').classList.toggle('ready', hud.empShieldRatio >= 1);
+  shieldBtn.classList.toggle('ready', hud.empShieldRatio >= 1);
 
   $('synergy-strip').innerHTML = hud.activeSynergies
     .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon} ${s.name}</div>`)
@@ -657,12 +662,14 @@ function updateTopBarAndDots(): void {
   $('toggle-bgm').classList.toggle('active', save.settings.bgm);
   $('toggle-sfx').textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
   $('toggle-sfx').classList.toggle('active', save.settings.sfx);
-  $('toggle-autoair').textContent = `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
+  const buffAirEl = document.getElementById('buff-air');
+  if (buffAirEl) buffAirEl.classList.toggle('hidden', (save.commanderLevel || 1) < 5);
+  $('toggle-autoair').textContent = (save.commanderLevel || 1) < 5 ? '🔒 自动轰炸 (Lv.5)' : `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
   $('toggle-autoair').classList.toggle('active', autoAirOn);
   $('toggle-autopick').textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
   $('toggle-autopick').classList.toggle('active', autoPickOn);
 
-  $('pause-toggle-autoair').textContent = `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
+  $('pause-toggle-autoair').textContent = (save.commanderLevel || 1) < 5 ? '🔒 自动轰炸 (Lv.5)' : `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
   $('pause-toggle-autoair').classList.toggle('active', autoAirOn);
   $('pause-toggle-autopick').textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
   $('pause-toggle-autopick').classList.toggle('active', autoPickOn);
@@ -3486,6 +3493,10 @@ $('toggle-sfx').addEventListener('click', () => {
   updateTopBarAndDots();
 });
 $('toggle-autoair').addEventListener('click', () => {
+  if ((save.commanderLevel || 1) < 5) {
+    showToast('🔒 指挥官 Lv.5 解锁【✈️ 战术地毯轰炸】后可开启自动轰炸', true);
+    return;
+  }
   save.settings.autoAirstrike = !save.settings.autoAirstrike;
   persistSave(save);
   engine.updateSaveRef(save);
@@ -3502,6 +3513,10 @@ $('toggle-autopick').addEventListener('click', () => {
   updateTopBarAndDots();
 });
 $('pause-toggle-autoair').addEventListener('click', () => {
+  if ((save.commanderLevel || 1) < 5) {
+    showToast('🔒 指挥官 Lv.5 解锁【✈️ 战术地毯轰炸】后可开启自动轰炸', true);
+    return;
+  }
   save.settings.autoAirstrike = !save.settings.autoAirstrike;
   persistSave(save);
   engine.updateSaveRef(save);
