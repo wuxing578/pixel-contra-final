@@ -1083,11 +1083,18 @@ export class CanvasEngine {
     const talentCd = (this.save.talents?.t_overload || 0) * 0.01;
     const skinCd = this.getCurrentSkin().cdBonus;
     const droneCd = this.getCurrentDrone().cdBonus;
-    const heroCd = this.save.selectedHero === 'void' ? 0.12 : this.save.selectedHero === 'stella' ? 0.1 : 0;
+    const heroCd =
+      this.save.selectedHero === 'change'
+        ? 0.14
+        : this.save.selectedHero === 'void'
+          ? 0.12
+          : this.save.selectedHero === 'stella'
+            ? 0.1
+            : 0;
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
     return Math.max(
       0.26,
-      (1 - this.save.meta.cooldown * 0.05 - gemCd - bootsCd - enchantCd - talentCd - skinCd - droneCd - heroCd) * dailyCd
+      (1 - this.save.meta.cooldown * 0.015 - gemCd - bootsCd - enchantCd - talentCd - skinCd - droneCd - heroCd) * dailyCd
     );
   }
 
@@ -1602,7 +1609,8 @@ export class CanvasEngine {
   private firePrimaryGun(): void {
     const wep = this.getCurrentWeapon();
     const volleyLv = this.upgrades.gun_volley || 0;
-    const heroPierce = this.save.selectedHero === 'valkyrie' ? 1 : 0;
+    const heroPierce =
+      this.save.selectedHero === 'swordlord' ? 2 : this.save.selectedHero === 'valkyrie' ? 1 : 0;
     const pierceLv = (this.upgrades.gun_pierce || 0) + this.getGemStatSum('startPierce') + wep.pierceBonus + heroPierce;
     const incendiary = (this.upgrades.skill_thermobaric || 0) > 0 && volleyLv > 0;
     const totalCount = wep.pellets + volleyLv;
@@ -3020,7 +3028,16 @@ export class CanvasEngine {
   ): void {
     if (z.hp <= 0) return;
     const heroId = this.getCurrentHero().id;
-    const heroCrit = heroId === 'frost' ? 0.12 : heroId === 'valkyrie' ? 0.14 : heroId === 'sakura' ? 0.1 : 0;
+    const heroCrit =
+      heroId === 'wukong'
+        ? 0.16
+        : heroId === 'valkyrie'
+          ? 0.14
+          : heroId === 'frost'
+            ? 0.12
+            : heroId === 'sakura'
+              ? 0.1
+              : 0;
     const petSkinCrit = getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins)?.critBonus || 0;
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
@@ -3037,7 +3054,7 @@ export class CanvasEngine {
     const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
     const critChance =
       0.08 +
-      this.save.meta.crit * 0.04 +
+      this.save.meta.crit * 0.02 +
       (this.upgrades.gun_rapid || 0) * 0.05 +
       heroCrit +
       gemCrit +
@@ -3054,7 +3071,7 @@ export class CanvasEngine {
     const petCoreCritDmg = (this.save.petGear?.core || 0) * 0.06;
     const critMult =
       1.65 +
-      this.save.meta.crit * 0.15 +
+      this.save.meta.crit * 0.1 +
       (this.save.gear?.helmet || 0) * 0.1 +
       heroCritDmg +
       petCoreCritDmg +
@@ -3145,6 +3162,15 @@ export class CanvasEngine {
       bossTraitMult *= 1.3;
     } else if (heroId === 'stella' && sourceLabel !== '🔫 主枪射击') {
       bossTraitMult *= 1.16;
+    } else if (heroId === 'swordlord' && sourceLabel.includes('光刃')) {
+      bossTraitMult *= 1.35;
+    } else if (heroId === 'feitian') {
+      bossTraitMult *= 1.16;
+      if (sourceLabel.includes('射线') || sourceLabel.includes('离子炮')) bossTraitMult *= 1.35;
+    } else if (heroId === 'wukong' && isFireSrc) {
+      bossTraitMult *= 1.35;
+    } else if (heroId === 'change' && isIceSrc) {
+      bossTraitMult *= 1.35;
     }
     if (heroId === 'alchemist' && !sourceLabel.includes('剧毒')) {
       z.poisonTimer = Math.max(z.poisonTimer || 0, 3.0);
@@ -3474,7 +3500,7 @@ export class CanvasEngine {
       return;
     }
     const gemArmor = this.getGemStatSum('wallArmor') / 100;
-    const mult = Math.max(0.35, 1 - this.save.meta.wallArmor * 0.06 - gemArmor);
+    const mult = Math.max(0.28, 1 - this.save.meta.wallArmor * 0.02 - gemArmor);
     const dmg = Math.max(1, Math.round(raw * mult));
     this.wallHp = Math.max(0, this.wallHp - dmg);
     this.wallHitFlash = 1;

@@ -2410,7 +2410,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'crit',
     name: '爆头弱点瞄准镜',
     icon: '🎯',
-    desc: '每级永久增加 +4% 暴击率与 +15% 暴击伤害',
+    desc: '每级永久增加 +2% 暴击率与 +10% 暴击伤害',
     maxLevel: 25,
     baseCost: 100,
     costStep: 85
@@ -2419,7 +2419,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'cooldown',
     name: '战术技能充能',
     icon: '⏱️',
-    desc: '每级永久缩短 -5% 所有大招冷却时间',
+    desc: '每级永久缩短 -1.5% 所有大招冷却时间',
     maxLevel: 25,
     baseCost: 110,
     costStep: 95
@@ -2428,7 +2428,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'wallArmor',
     name: '防线减伤装甲',
     icon: '🛡️',
-    desc: '每级永久减少僵尸对防线造成的 6% 伤害',
+    desc: '每级永久减少僵尸对防线造成的 2% 伤害',
     maxLevel: 25,
     baseCost: 90,
     costStep: 80
@@ -2437,7 +2437,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'greed',
     name: '战利品回收无人机',
     icon: '💎',
-    desc: '每级永久增加 +15% 战斗金币获取',
+    desc: '每级永久增加 +8% 战斗金币获取',
     maxLevel: 25,
     baseCost: 100,
     costStep: 90
