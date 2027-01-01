@@ -926,10 +926,10 @@ function renderGear(): void {
       <span style="font-size:14px;font-weight:900;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length})</span></span>
       <span class="gold" style="font-size:11px;font-weight:900;">${w.tag}</span>
     </div>
-    <div class="stage-arena" style="min-height:142px;">
-      <button id="btn-wep-prev" class="stage-peek left"><img src="./assets/wep_${prevW.id}.png" style="width:66px;height:66px;" /><span class="stage-peek-tag">◀ ${prevW.name.slice(0, 4)}</span></button>
-      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:138px;height:138px;z-index:2;" />
-      <button id="btn-wep-next" class="stage-peek right"><img src="./assets/wep_${nextW.id}.png" style="width:66px;height:66px;" /><span class="stage-peek-tag">${nextW.name.slice(0, 4)} ▶</span></button>
+    <div class="stage-arena" style="min-height:190px;">
+      <button id="btn-wep-prev" class="stage-peek left"><img src="./assets/wep_${prevW.id}.png" style="width:86px;height:86px;" /><span class="stage-peek-tag">◀ ${prevW.name.slice(0, 4)}</span></button>
+      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:210px;height:176px;z-index:2;" />
+      <button id="btn-wep-next" class="stage-peek right"><img src="./assets/wep_${nextW.id}.png" style="width:86px;height:86px;" /><span class="stage-peek-tag">${nextW.name.slice(0, 4)} ▶</span></button>
     </div>
     <div class="muted-xs" style="color:#e2e8f0;text-align:center;line-height:1.4;">${w.desc}</div>
     <button id="btn-stage-wep-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
@@ -2628,9 +2628,9 @@ function renderWardrobe(): void {
         <span style="font-size:15px;font-weight:900;">${d.icon} ${d.name} <span class="muted-xs">(${dIdx + 1}/${DRONES.length})</span></span>
         <span class="gold" style="font-size:11px;font-weight:900;">${owned ? `Lv.${lv}/${DRONE_MAX_LEVEL}` : '未解锁'}</span>
       </div>
-      <div class="stage-arena" style="min-height:198px;">
+      <div class="stage-arena" style="min-height:270px;">
         <button id="btn-dr-prev" class="stage-peek left"><img src="./assets/${prevD.id}.png" /><span class="stage-peek-tag">◀ ${prevD.name.slice(0, 4)}</span></button>
-        <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:194px;height:194px;z-index:2;" />
+        <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:252px;height:252px;z-index:2;" />
         <button id="btn-dr-next" class="stage-peek right"><img src="./assets/${nextD.id}.png" /><span class="stage-peek-tag">${nextD.name.slice(0, 4)} ▶</span></button>
       </div>
       <div class="stage-orb-bar" id="drone-chip-rail"></div>
@@ -2731,20 +2731,20 @@ function renderWardrobe(): void {
     const stageImgSrc = previewBackView ? backSpritePath : (curSk.sprite || h.sprite);
     const stagePoster = HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;
     const stage = document.createElement('div');
-    stage.className = 'wardrobe-stage';
+    stage.className = 'wardrobe-stage hero-full-stage';
     stage.style.borderColor = curSk.haloColor;
-    stage.style.background = `linear-gradient(180deg, rgba(10,16,34,0.6) 0%, rgba(10,16,34,0.92) 78%), url('./${stagePoster}') center 25% / cover no-repeat`;
+    stage.style.background = `linear-gradient(180deg, rgba(10,16,34,0.52) 0%, rgba(10,16,34,0.92) 82%), url('./${stagePoster}') center 22% / cover no-repeat`;
     stage.innerHTML = `
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div>
-          <div style="font-size:16px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:11px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
+          <div style="font-size:17px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:11px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
           <div style="font-size:11px;color:#fef08a;font-weight:800;">${curSk.icon} ${curSk.name}</div>
         </div>
-        <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 8px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
+        <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:5px 9px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
       <div class="stage-arena">
         <button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
-        <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:224px;height:224px;z-index:2;" />
+        <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:288px;height:288px;z-index:2;" />
         <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>
       </div>
       <div class="stage-orb-bar" id="hero-skin-rail"></div>
@@ -2881,9 +2881,9 @@ function renderWardrobe(): void {
         <span style="font-size:15px;font-weight:900;">${pStageName} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
         <span class="gold" style="font-size:11px;font-weight:900;">${pSkinPreview ? '✨ 传说觉醒外观' : pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
       </div>
-      <div class="stage-arena" style="min-height:202px;">
+      <div class="stage-arena" style="min-height:274px;">
         <button id="btn-pet-prev" class="stage-peek left"><img src="./${prevPSp}" /><span class="stage-peek-tag">◀ ${prevP.name.slice(0, 4)}</span></button>
-        ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:198px;height:198px;z-index:2;" />` : ''}
+        ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:256px;height:256px;z-index:2;" />` : ''}
         <button id="btn-pet-next" class="stage-peek right"><img src="./${nextPSp}" /><span class="stage-peek-tag">${nextP.name.slice(0, 4)} ▶</span></button>
       </div>
       ${petAwakenSkin ? '<div class="stage-orb-bar" id="pet-skin-rail"></div>' : ''}
