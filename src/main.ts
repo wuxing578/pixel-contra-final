@@ -2794,11 +2794,17 @@ function renderWardrobe(): void {
       </div>
       <div class="stage-arena">
         ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 38px ${curSk.haloColor}33, inset 0 0 28px ${curSk.haloColor}22;"></div>`}
-        <button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
-        ${isMythicPoster ? '<div style="width:300px;height:300px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:304px;height:304px;z-index:2;" />`}
-        <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>
+        ${
+          isMythicPoster
+            ? `<button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
+               <div style="width:280px;height:310px;pointer-events:none;"></div>
+               <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>`
+            : `<button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
+               <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:304px;height:304px;z-index:2;" />
+               <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>`
+        }
       </div>
-      <div class="stage-orb-bar hero-skin-grid" id="hero-skin-rail"></div>
+      <div class="skin-avatar-dock" id="hero-skin-rail"></div>
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
         <div style="font-size:11px;color:#e2e8f0;line-height:1.35;">${h.passiveDesc}</div>
         <div class="muted-xs" style="color:#fde68a;margin-top:2px;">皮肤加成：${curSk.bonusDesc}</div>
@@ -2830,11 +2836,18 @@ function renderWardrobe(): void {
     for (const sk of heroSkins) {
       const isAct = curSk.id === sk.id;
       const isEq = equippedSkin.id === sk.id;
+      const tierCls = `tier-${sk.tier || 'classic'}`;
       const orb = document.createElement('button');
-      orb.className = `stage-orb-pill ${isAct ? 'active' : ''}`;
+      orb.className = `skin-avatar-btn ${isAct ? 'active' : ''}`;
       orb.title = `${sk.name}：${sk.bonusDesc}`;
       const shortSkinName = sk.name.replace(/·典藏$/, '').slice(0, 5);
-      orb.innerHTML = `<img src="./${sk.sprite || h.sprite}" style="width:20px;height:20px;object-fit:cover;border-radius:50%;" /><span>${shortSkinName}${isEq ? '✓' : ''}</span>`;
+      orb.innerHTML = `
+        <div class="skin-avatar-ring ${tierCls}">
+          <img src="./${sk.sprite || h.sprite}" alt="${shortSkinName}" />
+          ${isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
+        </div>
+        <span class="skin-avatar-name">${shortSkinName}</span>
+      `;
       orb.addEventListener('click', () => {
         previewSkinId = sk.id;
         sound.unlock();
