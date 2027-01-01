@@ -2604,6 +2604,20 @@ body {
   z-index: 6;
 }
 
+.stage-orb-bar.hero-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  width: 100%;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.stage-orb-bar.hero-skin-grid .stage-orb-pill {
+  justify-content: center;
+  padding: 4px 8px;
+}
+
 .wardrobe-stage.mythic-stage {
   border: 2.5px solid #ffd43b !important;
   box-shadow: 0 0 28px rgba(255, 212, 59, 0.45), inset 0 0 24px rgba(251, 113, 133, 0.28);

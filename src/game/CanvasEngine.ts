@@ -4454,7 +4454,15 @@ export class CanvasEngine {
       sakura_moon: 'skin_sakura_oni_back',
       sakura_shogun: 'skin_sakura_shogun_back',
       stella_aurora: 'skin_stella_dj_back',
-      stella_empress: 'skin_stella_empress_back'
+      stella_empress: 'skin_stella_empress_back',
+      vanguard_mythic: 'skin_vanguard_knight_back',
+      pyro_mythic: 'skin_pyro_demon_back',
+      frost_mythic: 'skin_frostqueen_back',
+      void_mythic: 'skin_voidemperor_back',
+      valkyrie_mythic: 'skin_valkyrie_seraph_back',
+      alchemist_mythic: 'skin_alchemist_nuke_back',
+      sakura_mythic: 'skin_sakura_shogun_back',
+      stella_mythic: 'skin_stella_empress_back'
     };
     const backKeyMap: Record<string, AssetKey> = {
       vanguard: 'hero_vanguard_back',

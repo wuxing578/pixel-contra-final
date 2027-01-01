@@ -2633,7 +2633,7 @@ function renderWardrobe(): void {
     const nextD = DRONES[(dIdx + 1) % DRONES.length];
     const dStage = document.createElement('div');
     dStage.className = 'wardrobe-stage';
-    dStage.style.background = `radial-gradient(circle at 50% 42%, ${d.color}36, rgba(11,18,38,0.96) 72%)`;
+    dStage.style.background = `radial-gradient(circle at 50% 38%, ${d.color}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     dStage.style.borderColor = d.color;
     dStage.innerHTML = `
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
@@ -2772,7 +2772,7 @@ function renderWardrobe(): void {
         ${isMythicPoster ? '<div style="width:300px;height:300px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:304px;height:304px;z-index:2;" />`}
         <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>
       </div>
-      <div class="stage-orb-bar" id="hero-skin-rail"></div>
+      <div class="stage-orb-bar hero-skin-grid" id="hero-skin-rail"></div>
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
         <div style="font-size:11px;color:#e2e8f0;line-height:1.35;">${h.passiveDesc}</div>
         <div class="muted-xs" style="color:#fde68a;margin-top:2px;">皮肤加成：${curSk.bonusDesc}</div>
@@ -2895,9 +2895,13 @@ function renderWardrobe(): void {
     const prevPSp = getEquippedPetSkin(prevP.id, save.equippedPetSkins)?.sprite || prevP.sprite;
     const nextPSp = getEquippedPetSkin(nextP.id, save.equippedPetSkins)?.sprite || nextP.sprite;
     const petAwakenSkin = PET_SKINS.find((s) => s.petId === pPet.id) || null;
+    const pSkinOwned = pSkinPreview ? (save.unlockedPetSkins || []).includes(pSkinPreview.id) : false;
+    const pSkinEq = pSkinPreview ? save.equippedPetSkins?.[pPet.id] === pSkinPreview.id : false;
+    const pSkinReqLv = pSkinPreview?.unlockCmdLv || 1;
+    const pSkinLvLocked = !!(pSkinPreview && !pSkinOwned && (save.commanderLevel || 1) < pSkinReqLv);
     const pStage = document.createElement('div');
     pStage.className = 'wardrobe-stage';
-    pStage.style.background = `radial-gradient(circle at 50% 42%, ${pStageColor}36, rgba(11,18,38,0.96) 72%)`;
+    pStage.style.background = `radial-gradient(circle at 50% 38%, ${pStageColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     pStage.style.borderColor = pStageColor;
     pStage.innerHTML = `
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
@@ -2914,11 +2918,19 @@ function renderWardrobe(): void {
         <div class="muted-xs" style="color:#fef08a;">${pSkinPreview ? pSkinPreview.bonusDesc : `技能【${pPet.skillName}】：${pPet.skillDesc}`}</div>
         <div class="muted-xs" style="color:#7dd3fc;margin-top:2px;">光环：${pPet.bonusDesc}</div>
       </div>
-      <div style="width:100%;display:grid;grid-template-columns:${pOwned && pLv < PET_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
+      <div style="width:100%;display:grid;grid-template-columns:${pSkinPreview ? '1fr 1fr' : pOwned && pLv < PET_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
         <button id="btn-stage-pet-eq" class="btn-mini ${pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
-          ${pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 需指挥官 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
+          ${pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
         </button>
-        ${pOwned && pLv < PET_MAX_LEVEL ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>` : ''}
+        ${
+          pSkinPreview
+            ? `<button id="btn-stage-petskin-eq" class="btn-mini ${pSkinEq ? 'ghost-tool' : pSkinLvLocked ? 'ghost-tool' : pSkinOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${pSkinEq || pSkinLvLocked ? 'disabled' : ''}>
+                ${pSkinEq ? '✅ 皮肤已穿戴' : pSkinLvLocked ? `🔒 需 Lv.${pSkinReqLv}` : pSkinOwned ? '✨ 穿戴传说皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
+              </button>`
+            : pOwned && pLv < PET_MAX_LEVEL
+              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
+              : ''
+        }
       </div>
     `;
     const goPrevP = () => { previewPetId = prevP.id; previewPetSkinId = null; renderWardrobe(); };
@@ -2975,6 +2987,30 @@ function renderWardrobe(): void {
       renderWardrobe();
       refreshAllLobbyViews();
     });
+    const pSkinBtn = pStage.querySelector('#btn-stage-petskin-eq');
+    if (pSkinBtn && pSkinPreview) {
+      pSkinBtn.addEventListener('click', () => {
+        if (pSkinEq || pSkinLvLocked) return;
+        if (!save.unlockedPetSkins) save.unlockedPetSkins = [];
+        if (!save.equippedPetSkins) save.equippedPetSkins = {};
+        if (!pSkinOwned) {
+          if (save.credits < pSkinPreview.cost) {
+            showToast(`需要 💎${pSkinPreview.cost} 解锁传说战宠皮肤【${pSkinPreview.name}】`, true);
+            return;
+          }
+          save.credits -= pSkinPreview.cost;
+          save.unlockedPetSkins.push(pSkinPreview.id);
+          showToast(`✨ 解锁传说战宠皮肤：${pSkinPreview.name}！`);
+        }
+        save.equippedPetSkins[pPet.id] = pSkinPreview.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      });
+    }
     const pUpBtn = pStage.querySelector('#btn-stage-pet-up');
     if (pUpBtn) {
       pUpBtn.addEventListener('click', () => {
