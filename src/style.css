@@ -2474,6 +2474,35 @@ body {
 }
 
 /* Crisp mobile tactile press feedback on all interactive buttons */
+@keyframes stageFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-7px) scale(1.03);
+  }
+}
+
+.wardrobe-stage {
+  position: relative;
+  border-radius: 16px;
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  overflow: hidden;
+  padding: 12px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.wardrobe-stage-img {
+  width: 158px;
+  height: 158px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+  animation: stageFloat 3.2s ease-in-out infinite;
+}
 .btn-primary:active:not(:disabled),
 .btn-secondary:active:not(:disabled),
 .btn-ghost:active:not(:disabled),
