@@ -2805,16 +2805,16 @@ function renderWardrobe(): void {
         }
       </div>
       <div class="skin-avatar-dock" id="hero-skin-rail"></div>
-      <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
-        <div style="font-size:11px;color:#e2e8f0;line-height:1.35;">${h.passiveDesc}</div>
-        <div class="muted-xs" style="color:#fde68a;margin-top:2px;">皮肤加成：${curSk.bonusDesc}</div>
+      <div style="width:100%;background:rgba(10,16,34,0.82);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,0.24);border-radius:12px;padding:7px 10px;text-align:center;">
+        <div style="font-size:11.5px;font-weight:700;color:#f1f5f9;line-height:1.4;letter-spacing:0.2px;">${h.passiveDesc}</div>
+        <div style="font-size:10.5px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">皮肤加成：${curSk.bonusDesc}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;">
-        <button id="btn-stage-hero-eq" class="btn-mini ${eqHero ? 'ghost-tool' : lvLocked ? 'ghost-tool' : ownedHero ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${eqHero || lvLocked ? 'disabled' : ''}>
-          ${eqHero ? '✅ 英雄出战中' : lvLocked ? `🔒 需 Lv.${h.unlockCmdLv}` : ownedHero ? '🦸 出战该英雄' : `💎${h.unlockCost} 解锁英雄`}
+        <button id="btn-stage-hero-eq" class="btn-mini ${eqHero ? 'ghost-tool' : lvLocked ? 'ghost-tool' : ownedHero ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${eqHero || lvLocked ? 'disabled' : ''}>
+          ${eqHero ? '✅ 英雄出战中' : lvLocked ? `🔒 英雄需 Lv.${h.unlockCmdLv}` : ownedHero ? '🦸 出战该英雄' : `💎${h.unlockCost} 解锁英雄`}
         </button>
-        <button id="btn-stage-skin-eq" class="btn-mini ${skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${skEq || skLvLocked || (!ownedHero && skOwned) ? 'disabled' : ''}>
-          ${skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 需 Lv.${skReqLv}` : !ownedHero && skOwned ? '需先解锁英雄' : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
+        <button id="btn-stage-skin-eq" class="btn-mini ${skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${skEq || skLvLocked || (!ownedHero && skOwned) ? 'disabled' : ''}>
+          ${skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 皮肤需 Lv.${skReqLv}` : !ownedHero && skOwned ? '需先解锁英雄' : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
         </button>
       </div>
     `;
