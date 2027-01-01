@@ -2603,6 +2603,14 @@ function renderWardrobe(): void {
         ? `💎${d.costDiamonds} 解锁`
         : `💰${d.costGold.toLocaleString()} 解锁`;
 
+    const curChip = save.droneChip || 'hunter';
+    const chips: { id: 'hunter' | 'swarm' | 'guardian'; icon: string; name: string; short: string; desc: string }[] = [
+      { id: 'hunter', icon: '🎯', name: '斩首芯片', short: '斩首', desc: '优先锁 Boss/精英/干扰体，首领精英伤 +30%' },
+      { id: 'swarm', icon: '🌪️', name: '清潮芯片', short: '清潮', desc: '优先锁近墙小怪，无人机攻速 +20%' },
+      { id: 'guardian', icon: '🛡️', name: '护卫芯片', short: '护卫', desc: '每6秒自动拦截火球/酸液并回血 +1.5%' }
+    ];
+    const activeChipDef = chips.find((c) => c.id === curChip) || chips[0];
+
     const dStage = document.createElement('div');
     dStage.className = 'wardrobe-stage';
     dStage.style.background = `radial-gradient(circle at 50% 42%, ${d.color}36, rgba(11,18,38,0.96) 72%)`;
@@ -2612,10 +2620,12 @@ function renderWardrobe(): void {
         <span style="font-size:15px;font-weight:900;">${d.icon} ${d.name}</span>
         <span class="gold" style="font-size:11px;font-weight:900;">${owned ? `Lv.${lv}/${DRONE_MAX_LEVEL}` : '未解锁'}</span>
       </div>
-      <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:176px;height:176px;" />
+      <div class="stage-orb-rail" id="drone-chip-rail"></div>
+      <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:190px;height:190px;" />
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
         <div class="muted-xs" style="color:#fef08a;">武器【${d.skillName}】：${d.skillDesc}</div>
-        <div class="muted-xs" style="color:#7dd3fc;margin-top:2px;">光环：${d.bonusDesc}</div>
+        <div class="muted-xs" style="color:#38bdf8;margin-top:2px;">当前芯片【${activeChipDef.icon} ${activeChipDef.name}】：${activeChipDef.desc}</div>
+        <div class="muted-xs" style="color:#cbd5e1;margin-top:2px;">光环：${d.bonusDesc}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${owned && lv < DRONE_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
         <button id="btn-stage-dr-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
@@ -2624,6 +2634,25 @@ function renderWardrobe(): void {
         ${owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
       </div>
     `;
+    const chipRail = dStage.querySelector('#drone-chip-rail')!;
+    for (const ch of chips) {
+      const isAct = curChip === ch.id;
+      const orb = document.createElement('button');
+      orb.className = `stage-orb ${isAct ? 'active' : ''}`;
+      orb.title = `${ch.name}：${ch.desc}`;
+      orb.innerHTML = `<span style="font-size:16px;line-height:1;">${ch.icon}</span><span style="font-size:8px;font-weight:900;margin-top:1px;">${ch.short}</span>${isAct ? '<span class="stage-orb-badge">启用</span>' : ''}`;
+      orb.addEventListener('click', () => {
+        if (curChip === ch.id) return;
+        save.droneChip = ch.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playPickup(1.2);
+        renderWardrobe();
+        showToast(`🛸 已切换无人机战术芯片：${ch.icon} ${ch.name}`);
+      });
+      chipRail.appendChild(orb);
+    }
     dStage.querySelector('#btn-stage-dr-eq')!.addEventListener('click', () => {
       if (eq) return;
       if (!owned) {
@@ -2684,45 +2713,6 @@ function renderWardrobe(): void {
       })
     );
 
-    // 3-in-1 Drone Tactical Chip Selector (Free instant switching!)
-    const curChip = save.droneChip || 'hunter';
-    const chips: { id: 'hunter' | 'swarm' | 'guardian'; icon: string; name: string; desc: string }[] = [
-      { id: 'hunter', icon: '🎯', name: '斩首芯片', desc: '优先锁 Boss/精英/干扰体，首领精英伤 +30%' },
-      { id: 'swarm', icon: '🌪️', name: '清潮芯片', desc: '优先锁近墙小怪，无人机攻速 +20%' },
-      { id: 'guardian', icon: '🛡️', name: '护卫芯片', desc: '每6秒自动拦截火球/酸液并回血 +1.5%' }
-    ];
-    const chipBox = document.createElement('div');
-    chipBox.className = 'section-card';
-    chipBox.style.cssText = 'padding:8px 9px;margin-top:2px;';
-    chipBox.innerHTML = `
-      <div class="section-head" style="margin-bottom:6px;">
-        <span>🛸 无人机战术芯片（3 选 1）</span>
-        <span class="muted-xs" style="color:#7dd3fc;">免费随时切换</span>
-      </div>
-      <div id="drone-chip-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;"></div>
-    `;
-    const cGrid = chipBox.querySelector('#drone-chip-grid')!;
-    for (const ch of chips) {
-      const active = curChip === ch.id;
-      const btn = document.createElement('button');
-      btn.style.cssText = `background:${active ? 'linear-gradient(180deg,#1e3a8a,#172554)' : 'rgba(15,23,46,0.75)'};border:1.5px solid ${active ? '#38bdf8' : 'rgba(148,163,184,0.22)'};border-radius:10px;padding:6px 5px;color:#f8fafc;cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:3px;`;
-      btn.innerHTML = `
-        <div style="font-size:11px;font-weight:900;color:${active ? '#fef08a' : '#e2e8f0'};">${ch.icon} ${ch.name}</div>
-        <div style="font-size:9px;line-height:1.25;color:#94a3b8;">${ch.desc}</div>
-      `;
-      btn.addEventListener('click', () => {
-        if (curChip === ch.id) return;
-        save.droneChip = ch.id;
-        persistSave(save);
-        engine.updateSaveRef(save);
-        sound.unlock();
-        sound.playPickup(1.2);
-        renderWardrobe();
-        showToast(`🛸 已切换无人机战术芯片：${ch.icon} ${ch.name}`);
-      });
-      cGrid.appendChild(btn);
-    }
-    list.appendChild(chipBox);
     return;
   }
 
@@ -2756,7 +2746,8 @@ function renderWardrobe(): void {
         </div>
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 8px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
-      <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="${curSk.cssFilter !== 'none' ? `filter:${curSk.cssFilter} drop-shadow(0 10px 18px rgba(0,0,0,0.75));` : ''}" />
+      <div class="stage-orb-rail" id="hero-skin-rail"></div>
+      <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="${curSk.cssFilter !== 'none' ? `filter:${curSk.cssFilter} drop-shadow(0 14px 24px rgba(0,0,0,0.78));` : ''}" />
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
         <div style="font-size:11px;color:#e2e8f0;line-height:1.35;">${h.passiveDesc}</div>
         <div class="muted-xs" style="color:#fde68a;margin-top:2px;">皮肤加成：${curSk.bonusDesc}</div>
@@ -2770,6 +2761,23 @@ function renderWardrobe(): void {
         </button>
       </div>
     `;
+    const hSkinRail = stage.querySelector('#hero-skin-rail')!;
+    for (const sk of heroSkins) {
+      const isAct = curSk.id === sk.id;
+      const isEq = equippedSkin.id === sk.id;
+      const orb = document.createElement('button');
+      orb.className = `stage-orb ${isAct ? 'active' : ''}`;
+      orb.title = `${sk.name}：${sk.bonusDesc}`;
+      orb.innerHTML = `<img src="./${sk.sprite || h.sprite}" style="width:36px;height:36px;object-fit:contain;border-radius:50%;${sk.cssFilter !== 'none' ? `filter:${sk.cssFilter};` : ''}" />${isEq ? '<span class="stage-orb-badge">已穿</span>' : ''}`;
+      orb.addEventListener('click', () => {
+        previewSkinId = sk.id;
+        previewBackView = false;
+        sound.unlock();
+        sound.playPickup(1.15);
+        renderWardrobe();
+      });
+      hSkinRail.appendChild(orb);
+    }
     stage.querySelector('#btn-toggle-view-angle')!.addEventListener('click', () => {
       previewBackView = !previewBackView;
       renderWardrobe();
@@ -2827,36 +2835,7 @@ function renderWardrobe(): void {
     });
     list.appendChild(stage);
 
-    // 2. Exclusive Skins Center-Focus Coverflow Carousel!
-    const skIdx = Math.max(0, heroSkins.findIndex((s) => s.id === curSk.id));
-    const skinHead = document.createElement('div');
-    skinHead.className = 'section-head';
-    skinHead.style.cssText = 'padding:0 2px;margin-top:2px;';
-    skinHead.innerHTML = `<span>🎭 左右切换专属皮肤 (${skIdx + 1}/${heroSkins.length})</span><span class="muted-xs">${h.name}</span>`;
-    list.appendChild(skinHead);
-
-    list.appendChild(
-      createCoverflowCarousel({
-        items: heroSkins,
-        activeIndex: skIdx,
-        onSelect: (idx) => {
-          previewSkinId = heroSkins[idx].id;
-          previewBackView = false;
-          renderWardrobe();
-        },
-        renderSlot: (sk, isCenter) => {
-          const isEq = equippedSkin.id === sk.id;
-          const isOwn = sk.cost === 0 || save.unlockedSkins.includes(sk.id);
-          return `
-            ${isEq ? '<span style="position:absolute;top:2px;right:3px;font-size:8px;background:#22c55e;color:#052e16;padding:0 4px;border-radius:99px;font-weight:900;">已穿</span>' : !isOwn ? '<span style="position:absolute;top:2px;right:3px;font-size:9px;">🔒</span>' : ''}
-            <img src="./${sk.sprite || h.sprite}" style="width:${isCenter ? 48 : 34}px;height:${isCenter ? 48 : 34}px;object-fit:contain;${sk.cssFilter !== 'none' ? `filter:${sk.cssFilter};` : ''}" />
-            <div style="font-size:${isCenter ? 10 : 9}px;font-weight:900;white-space:nowrap;">${sk.icon} ${sk.name.slice(0, 5)}</div>
-          `;
-        }
-      })
-    );
-
-    // 3. AAA Center-Focus Coverflow Carousel for 8 Heroes (◀ [Prev] [CENTER FOCUS] [Next] ▶)
+    // 2. Single Clean AAA Center-Focus Coverflow Carousel for 8 Heroes!
     const curIdx = HEROES.findIndex((x) => x.id === h.id);
     const prevIdx = (curIdx - 1 + HEROES.length) % HEROES.length;
     const nextIdx = (curIdx + 1) % HEROES.length;
@@ -2942,6 +2921,7 @@ function renderWardrobe(): void {
     const pStageName = pSkinPreview ? `${pSkinPreview.icon} ${pSkinPreview.name}` : `${pPet.icon} ${pPet.name}`;
     const pStageColor = pSkinPreview?.ringColor || pPet.color;
 
+    const petAwakenSkin = PET_SKINS.find((s) => s.petId === pPet.id) || null;
     const pStage = document.createElement('div');
     pStage.className = 'wardrobe-stage';
     pStage.style.background = `radial-gradient(circle at 50% 42%, ${pStageColor}36, rgba(11,18,38,0.96) 72%)`;
@@ -2951,7 +2931,8 @@ function renderWardrobe(): void {
         <span style="font-size:15px;font-weight:900;">${pStageName}</span>
         <span class="gold" style="font-size:11px;font-weight:900;">${pSkinPreview ? '✨ 传说觉醒外观' : pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
       </div>
-      ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:180px;height:180px;" />` : ''}
+      ${petAwakenSkin ? '<div class="stage-orb-rail" id="pet-skin-rail"></div>' : ''}
+      ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:194px;height:194px;" />` : ''}
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
         <div class="muted-xs" style="color:#fef08a;">${pSkinPreview ? pSkinPreview.bonusDesc : `技能【${pPet.skillName}】：${pPet.skillDesc}`}</div>
         <div class="muted-xs" style="color:#7dd3fc;margin-top:2px;">光环：${pPet.bonusDesc}</div>
@@ -2963,6 +2944,36 @@ function renderWardrobe(): void {
         ${pOwned && pLv < PET_MAX_LEVEL ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>` : ''}
       </div>
     `;
+    if (petAwakenSkin) {
+      const pRail = pStage.querySelector('#pet-skin-rail')!;
+      const eqPsk = getEquippedPetSkin(pPet.id, save.equippedPetSkins);
+      const baseOrb = document.createElement('button');
+      baseOrb.className = `stage-orb ${!pSkinPreview ? 'active' : ''}`;
+      baseOrb.title = `${pPet.name}（经典外观）`;
+      baseOrb.innerHTML = `<img src="./${pPet.sprite}" style="width:36px;height:36px;object-fit:contain;border-radius:50%;" />${!eqPsk ? '<span class="stage-orb-badge">经典</span>' : ''}`;
+      baseOrb.addEventListener('click', () => {
+        previewPetSkinId = null;
+        if (save.equippedPetSkins?.[pPet.id]) {
+          delete save.equippedPetSkins[pPet.id];
+          persistSave(save);
+          engine.updateSaveRef(save);
+          refreshAllLobbyViews();
+        }
+        renderWardrobe();
+      });
+      const skOrb = document.createElement('button');
+      skOrb.className = `stage-orb ${pSkinPreview?.id === petAwakenSkin.id ? 'active' : ''}`;
+      skOrb.title = `${petAwakenSkin.name}：${petAwakenSkin.bonusDesc}`;
+      skOrb.innerHTML = `<img src="./${petAwakenSkin.sprite}" style="width:36px;height:36px;object-fit:contain;border-radius:50%;" />${eqPsk?.id === petAwakenSkin.id ? '<span class="stage-orb-badge">已穿</span>' : ''}`;
+      skOrb.addEventListener('click', () => {
+        previewPetSkinId = petAwakenSkin.id;
+        sound.unlock();
+        sound.playPickup(1.15);
+        renderWardrobe();
+      });
+      pRail.appendChild(baseOrb);
+      pRail.appendChild(skOrb);
+    }
     pStage.querySelector('#btn-stage-pet-eq')!.addEventListener('click', () => {
       if (pEq) return;
       if (!pOwned) {

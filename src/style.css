@@ -2497,11 +2497,61 @@ body {
 }
 
 .wardrobe-stage-img {
-  width: 196px;
-  height: 196px;
+  width: 216px;
+  height: 216px;
   object-fit: contain;
-  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.72));
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.78));
   animation: stageFloat 3.2s ease-in-out infinite;
+}
+
+/* Right-Edge Vertical Floating Orb Rail inside Big Showcase Stage */
+.stage-orb-rail {
+  position: absolute;
+  right: 10px;
+  top: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 6;
+}
+
+.stage-orb {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  background: rgba(11, 18, 38, 0.85);
+  backdrop-filter: blur(4px);
+  padding: 3px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  color: #e2e8f0;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.stage-orb.active {
+  border-color: #ffd43b;
+  transform: scale(1.1);
+  box-shadow: 0 0 14px rgba(255, 212, 59, 0.65);
+  background: linear-gradient(180deg, rgba(30, 58, 138, 0.92), rgba(15, 23, 46, 0.95));
+}
+
+.stage-orb-badge {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 8px;
+  font-weight: 900;
+  padding: 0 4px;
+  border-radius: 99px;
+  white-space: nowrap;
+  background: #22c55e;
+  color: #052e16;
 }
 
 /* AAA Center-Focus Coverflow Carousel (Left / Center Focus / Right) */
