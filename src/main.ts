@@ -941,9 +941,9 @@ function renderGear(): void {
     </div>
     <div class="stage-arena" style="min-height:156px;">
       <div class="stage-halo-ring" style="width:154px;height:154px;border-color:${eq ? 'rgba(255,212,59,0.45)' : 'rgba(56,189,248,0.42)'};"></div>
-      <button id="btn-wep-prev" class="stage-peek left"><img src="./assets/wep_${prevW.id}.png" style="width:70px;height:70px;" /><span class="stage-peek-tag">◀ ${prevW.name.slice(0, 4)}</span></button>
-      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:186px;height:150px;z-index:2;" />
-      <button id="btn-wep-next" class="stage-peek right"><img src="./assets/wep_${nextW.id}.png" style="width:70px;height:70px;" /><span class="stage-peek-tag">${nextW.name.slice(0, 4)} ▶</span></button>
+      <button id="btn-wep-prev" class="stage-arrow-btn left" title="${prevW.name}">◀</button>
+      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:196px;height:156px;z-index:2;" />
+      <button id="btn-wep-next" class="stage-arrow-btn right" title="${nextW.name}">▶</button>
     </div>
     <div class="muted-xs" style="color:#e2e8f0;text-align:center;line-height:1.4;">${w.desc}</div>
     <button id="btn-stage-wep-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
@@ -2662,10 +2662,10 @@ function renderWardrobe(): void {
         <span class="gold" style="font-size:11px;font-weight:900;">${owned ? `Lv.${lv}/${DRONE_MAX_LEVEL}` : '未解锁'}</span>
       </div>
       <div class="stage-arena" style="min-height:270px;">
-        <div class="stage-halo-ring" style="width:210px;height:210px;border-color:${d.color}55;box-shadow:0 0 32px ${d.color}33;"></div>
-        <button id="btn-dr-prev" class="stage-peek left"><img src="./assets/${prevD.id}.png" /><span class="stage-peek-tag">◀ ${prevD.name.slice(0, 4)}</span></button>
-        <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:252px;height:252px;z-index:2;" />
-        <button id="btn-dr-next" class="stage-peek right"><img src="./assets/${nextD.id}.png" /><span class="stage-peek-tag">${nextD.name.slice(0, 4)} ▶</span></button>
+        <div class="stage-halo-ring" style="width:224px;height:224px;border-color:${d.color}55;box-shadow:0 0 32px ${d.color}33;"></div>
+        <button id="btn-dr-prev" class="stage-arrow-btn left" title="${prevD.name}">◀</button>
+        <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:268px;height:268px;z-index:2;" />
+        <button id="btn-dr-next" class="stage-arrow-btn right" title="${nextD.name}">▶</button>
       </div>
       <div class="stage-orb-bar" id="drone-chip-rail"></div>
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
@@ -2793,16 +2793,10 @@ function renderWardrobe(): void {
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:5px 9px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
       <div class="stage-arena">
-        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 38px ${curSk.haloColor}33, inset 0 0 28px ${curSk.haloColor}22;"></div>`}
-        ${
-          isMythicPoster
-            ? `<button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
-               <div style="width:280px;height:310px;pointer-events:none;"></div>
-               <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>`
-            : `<button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
-               <img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:304px;height:304px;z-index:2;" />
-               <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>`
-        }
+        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="width:${previewBackView ? 268 : 248}px;height:${previewBackView ? 268 : 248}px;border-color:${curSk.haloColor}55;box-shadow:0 0 38px ${curSk.haloColor}33, inset 0 0 28px ${curSk.haloColor}22;"></div>`}
+        <button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
+        ${isMythicPoster ? '<div style="width:280px;height:310px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:${previewBackView ? 332 : 312}px;height:${previewBackView ? 332 : 312}px;z-index:2;" />`}
+        <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>
       </div>
       <div class="skin-avatar-dock" id="hero-skin-rail"></div>
       <div style="width:100%;background:rgba(10,16,34,0.82);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,0.24);border-radius:12px;padding:7px 10px;text-align:center;">
@@ -2813,8 +2807,8 @@ function renderWardrobe(): void {
         <button id="btn-stage-hero-eq" class="btn-mini ${eqHero ? 'ghost-tool' : lvLocked ? 'ghost-tool' : ownedHero ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${eqHero || lvLocked ? 'disabled' : ''}>
           ${eqHero ? '✅ 英雄出战中' : lvLocked ? `🔒 英雄需 Lv.${h.unlockCmdLv}` : ownedHero ? '🦸 出战该英雄' : `💎${h.unlockCost} 解锁英雄`}
         </button>
-        <button id="btn-stage-skin-eq" class="btn-mini ${skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${skEq || skLvLocked || (!ownedHero && skOwned) ? 'disabled' : ''}>
-          ${skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 皮肤需 Lv.${skReqLv}` : !ownedHero && skOwned ? '需先解锁英雄' : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
+        <button id="btn-stage-skin-eq" class="btn-mini ${!ownedHero ? 'ghost-tool' : skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${!ownedHero || skEq || skLvLocked ? 'disabled' : ''}>
+          ${!ownedHero ? '🔒 需先解锁英雄' : skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 皮肤需 Lv.${skReqLv}` : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
         </button>
       </div>
     `;
@@ -2843,8 +2837,8 @@ function renderWardrobe(): void {
       const shortSkinName = sk.name.replace(/·典藏$/, '').slice(0, 5);
       orb.innerHTML = `
         <div class="skin-avatar-ring ${tierCls}">
-          <img src="./${sk.sprite || h.sprite}" alt="${shortSkinName}" />
-          ${isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
+          <img src="./${sk.sprite || h.sprite}" alt="${shortSkinName}" style="object-fit:${sk.fullPoster ? 'cover' : 'contain'};" />
+          ${ownedHero && isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
         </div>
         <span class="skin-avatar-name">${shortSkinName}</span>
       `;
@@ -2948,10 +2942,10 @@ function renderWardrobe(): void {
         <span class="gold" style="font-size:11px;font-weight:900;">${pSkinPreview ? '✨ 传说觉醒外观' : pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
       </div>
       <div class="stage-arena" style="min-height:274px;">
-        <div class="stage-halo-ring" style="width:218px;height:218px;border-color:${pStageColor}55;box-shadow:0 0 34px ${pStageColor}33;"></div>
-        <button id="btn-pet-prev" class="stage-peek left"><img src="./${prevPSp}" /><span class="stage-peek-tag">◀ ${prevP.name.slice(0, 4)}</span></button>
-        ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:256px;height:256px;z-index:2;" />` : ''}
-        <button id="btn-pet-next" class="stage-peek right"><img src="./${nextPSp}" /><span class="stage-peek-tag">${nextP.name.slice(0, 4)} ▶</span></button>
+        <div class="stage-halo-ring" style="width:228px;height:228px;border-color:${pStageColor}55;box-shadow:0 0 34px ${pStageColor}33;"></div>
+        <button id="btn-pet-prev" class="stage-arrow-btn left" title="${prevP.name}">◀</button>
+        ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:270px;height:270px;z-index:2;" />` : ''}
+        <button id="btn-pet-next" class="stage-arrow-btn right" title="${nextP.name}">▶</button>
       </div>
       ${petAwakenSkin ? '<div class="stage-orb-bar" id="pet-skin-rail"></div>' : ''}
       <div style="width:100%;background:rgba(12,18,36,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:6px 8px;text-align:center;">
