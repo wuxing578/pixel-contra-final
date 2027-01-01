@@ -2641,6 +2641,7 @@ function renderWardrobe(): void {
         <span class="gold" style="font-size:11px;font-weight:900;">${owned ? `Lv.${lv}/${DRONE_MAX_LEVEL}` : '未解锁'}</span>
       </div>
       <div class="stage-arena" style="min-height:270px;">
+        <div class="stage-halo-ring" style="width:210px;height:210px;border-color:${d.color}55;box-shadow:0 0 32px ${d.color}33;"></div>
         <button id="btn-dr-prev" class="stage-peek left"><img src="./assets/${prevD.id}.png" /><span class="stage-peek-tag">◀ ${prevD.name.slice(0, 4)}</span></button>
         <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:252px;height:252px;z-index:2;" />
         <button id="btn-dr-next" class="stage-peek right"><img src="./assets/${nextD.id}.png" /><span class="stage-peek-tag">${nextD.name.slice(0, 4)} ▶</span></button>
@@ -2757,9 +2758,10 @@ function renderWardrobe(): void {
     stage.className = `wardrobe-stage hero-full-stage ${curSk.tier === 'mythic' ? 'mythic-stage' : ''}`;
     stage.style.borderColor = curSk.haloColor;
     stage.style.background = isMythicPoster
-      ? `linear-gradient(180deg, rgba(10,16,34,0.28) 0%, rgba(10,16,34,0.06) 44%, rgba(10,16,34,0.92) 86%), url('./${stagePoster}') center 18% / cover no-repeat`
-      : `radial-gradient(circle at 50% 38%, ${curSk.haloColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
+      ? '#0a1022'
+      : `radial-gradient(circle at 50% 38%, ${curSk.haloColor}44 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     stage.innerHTML = `
+      ${isMythicPoster ? `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>` : ''}
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div>
           <div style="font-size:17px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:11px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
@@ -2768,6 +2770,7 @@ function renderWardrobe(): void {
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:5px 9px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
       <div class="stage-arena">
+        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 38px ${curSk.haloColor}33, inset 0 0 28px ${curSk.haloColor}22;"></div>`}
         <button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
         ${isMythicPoster ? '<div style="width:300px;height:300px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:304px;height:304px;z-index:2;" />`}
         <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>
@@ -2909,6 +2912,7 @@ function renderWardrobe(): void {
         <span class="gold" style="font-size:11px;font-weight:900;">${pSkinPreview ? '✨ 传说觉醒外观' : pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
       </div>
       <div class="stage-arena" style="min-height:274px;">
+        <div class="stage-halo-ring" style="width:218px;height:218px;border-color:${pStageColor}55;box-shadow:0 0 34px ${pStageColor}33;"></div>
         <button id="btn-pet-prev" class="stage-peek left"><img src="./${prevPSp}" /><span class="stage-peek-tag">◀ ${prevP.name.slice(0, 4)}</span></button>
         ${pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="width:256px;height:256px;z-index:2;" />` : ''}
         <button id="btn-pet-next" class="stage-peek right"><img src="./${nextPSp}" /><span class="stage-peek-tag">${nextP.name.slice(0, 4)} ▶</span></button>

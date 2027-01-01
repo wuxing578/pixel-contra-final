@@ -74,7 +74,7 @@ export const HEROES: HeroDef[] = [
     ringColor: 0x7dd3fc,
     unlockCost: 1680,
     unlockStageIndex: 2,
-    unlockCmdLv: 6
+    unlockCmdLv: 7
   },
   {
     id: 'void',
@@ -88,7 +88,7 @@ export const HEROES: HeroDef[] = [
     ringColor: 0xc084fc,
     unlockCost: 2680,
     unlockStageIndex: 4,
-    unlockCmdLv: 10
+    unlockCmdLv: 12
   },
   {
     id: 'valkyrie',
@@ -102,7 +102,7 @@ export const HEROES: HeroDef[] = [
     ringColor: 0xfacc15,
     unlockCost: 3280,
     unlockStageIndex: 6,
-    unlockCmdLv: 13
+    unlockCmdLv: 17
   },
   {
     id: 'alchemist',
@@ -116,7 +116,7 @@ export const HEROES: HeroDef[] = [
     ringColor: 0x4ade80,
     unlockCost: 3880,
     unlockStageIndex: 8,
-    unlockCmdLv: 16
+    unlockCmdLv: 22
   },
   {
     id: 'sakura',
@@ -130,7 +130,7 @@ export const HEROES: HeroDef[] = [
     ringColor: 0xfb7185,
     unlockCost: 4280,
     unlockStageIndex: 10,
-    unlockCmdLv: 19
+    unlockCmdLv: 28
   },
   {
     id: 'stella',
@@ -144,7 +144,7 @@ export const HEROES: HeroDef[] = [
     ringColor: 0xa855f7,
     unlockCost: 4680,
     unlockStageIndex: 12,
-    unlockCmdLv: 22
+    unlockCmdLv: 35
   }
 ];
 
@@ -623,7 +623,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '星穹统帅·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 18,
+    unlockCmdLv: 25,
     fullPoster: 'assets/poster_vanguard.jpg',
     sprite: 'assets/poster_vanguard.jpg',
     battleBackSprite: 'assets/skin_vanguard_knight_back.png',
@@ -699,7 +699,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '焚天炎帝·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 19,
+    unlockCmdLv: 28,
     fullPoster: 'assets/poster_pyro.jpg',
     sprite: 'assets/poster_pyro.jpg',
     battleBackSprite: 'assets/skin_pyro_demon_back.png',
@@ -775,7 +775,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '极光女皇·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 20,
+    unlockCmdLv: 31,
     fullPoster: 'assets/poster_frost.jpg',
     sprite: 'assets/poster_frost.jpg',
     battleBackSprite: 'assets/skin_frostqueen_back.png',
@@ -851,7 +851,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '暗星神使·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 22,
+    unlockCmdLv: 34,
     fullPoster: 'assets/poster_void.jpg',
     sprite: 'assets/poster_void.jpg',
     battleBackSprite: 'assets/skin_voidemperor_back.png',
@@ -927,7 +927,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '炽天使神谕·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 25,
+    unlockCmdLv: 37,
     fullPoster: 'assets/poster_valkyrie.jpg',
     sprite: 'assets/poster_valkyrie.jpg',
     battleBackSprite: 'assets/skin_valkyrie_seraph_back.png',
@@ -1003,7 +1003,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '生化女皇·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 24,
+    unlockCmdLv: 40,
     fullPoster: 'assets/poster_alchemist.jpg',
     sprite: 'assets/poster_alchemist.jpg',
     battleBackSprite: 'assets/skin_alchemist_nuke_back.png',
@@ -1079,7 +1079,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '绯樱神姬·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 26,
+    unlockCmdLv: 43,
     fullPoster: 'assets/poster_sakura.jpg',
     sprite: 'assets/poster_sakura.jpg',
     battleBackSprite: 'assets/skin_sakura_shogun_back.png',
@@ -1155,7 +1155,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '星海女神·典藏',
     icon: '👑',
     tier: 'mythic',
-    unlockCmdLv: 28,
+    unlockCmdLv: 45,
     fullPoster: 'assets/poster_stella.jpg',
     sprite: 'assets/poster_stella.jpg',
     battleBackSprite: 'assets/skin_stella_empress_back.png',

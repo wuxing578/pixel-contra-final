@@ -2479,8 +2479,90 @@ body {
     transform: translateY(0px) scale(1);
   }
   50% {
-    transform: translateY(-7px) scale(1.03);
+    transform: translateY(-8px) scale(1.035);
   }
+}
+
+@keyframes mythicKenBurns {
+  0% {
+    transform: scale(1.02) translate(0px, 0px);
+  }
+  50% {
+    transform: scale(1.09) translate(-6px, -8px);
+  }
+  100% {
+    transform: scale(1.02) translate(0px, 0px);
+  }
+}
+
+@keyframes mythicSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  45%, 100% {
+    transform: translateX(220%) skewX(-22deg);
+  }
+}
+
+@keyframes haloSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.mythic-bg-img {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  object-position: center 18%;
+  z-index: 0;
+  pointer-events: none;
+  animation: mythicKenBurns 11s ease-in-out infinite;
+}
+
+.mythic-bg-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 16, 34, 0.34) 0%, rgba(10, 16, 34, 0.04) 44%, rgba(10, 16, 34, 0.92) 86%);
+}
+
+.mythic-stage::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 44%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 224, 102, 0.22), transparent);
+  animation: mythicSweep 5.5s ease-in-out infinite;
+}
+
+.stage-halo-ring {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: 248px;
+  height: 248px;
+  border-radius: 50%;
+  border: 2px dashed rgba(125, 211, 252, 0.32);
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.18), inset 0 0 28px rgba(56, 189, 248, 0.12);
+  pointer-events: none;
+  z-index: 1;
+  animation: haloSpin 18s linear infinite;
+}
+
+.wardrobe-stage > *:not(.mythic-bg-img):not(.mythic-bg-vignette) {
+  position: relative;
+  z-index: 3;
 }
 
 .wardrobe-stage {
