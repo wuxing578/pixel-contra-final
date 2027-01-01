@@ -918,12 +918,12 @@ export class CanvasEngine {
     if (def && nextLv >= def.maxLevel && def.category === 'skill') {
       this.showBanner(`🌟 超武觉醒！${def.icon} ${def.name} MAX！`, 2.6);
       this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 175, 0.55);
-      this.sound.playOverdrive();
+      this.sound.playSynergyChime();
       this.screenFlash = 0.35;
     } else if (newlyUnlockedSyn) {
       this.showBanner(`✨ 羁绊激活！【${newlyUnlockedSyn.icon} ${newlyUnlockedSyn.name}】全面生效！`, 2.4);
       this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 155, 0.5);
-      this.sound.playOverdrive();
+      this.sound.playSynergyChime();
     } else if (def && nextLv === 3 && def.category === 'skill') {
       this.showBanner(`⚡ 中阶质变！${def.icon} ${def.name} Lv.3 威力暴涨！`, 2.2);
       this.spawnRing(HERO_X, HERO_Y, '#38bdf8', 135, 0.45);

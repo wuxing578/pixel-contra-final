@@ -445,7 +445,10 @@ function renderHud(hud: HudSnapshot): void {
   menuScreen.classList.toggle('hidden', inRun);
   const isPaused = hud.state === 'paused' && reviveModal.classList.contains('hidden');
   pauseModal.classList.toggle('hidden', !isPaused);
-  if (isPaused) renderDpsStats('pause-dps');
+  if (isPaused) {
+    renderDpsStats('pause-dps');
+    renderPauseSynergyCodex();
+  }
 
   if (!inRun) return;
 
@@ -522,26 +525,59 @@ function renderHud(hud: HudSnapshot): void {
     .join('');
 }
 
+const SYNERGY_RECIPES: [string, string, string, string][] = [
+  ['skill_thermobaric', 'gun_volley', '🔥 火焰子弹', '温压弹 + 枪械齐射'],
+  ['skill_cryo', 'skill_lightning', '⚡❄️ 超导冰雷', '干冰弹 + 电磁雷击'],
+  ['skill_orbital', 'skill_lightning', '🛰️⚡ 天基雷暴', '卫星离子炮 + 电磁雷击'],
+  ['skill_mines', 'skill_thermobaric', '💣🔥 烈焰雷区', '集束地雷 + 温压弹'],
+  ['skill_tornado', 'skill_thermobaric', '🌪️🔥 烈焰风暴', '旋风加农 + 温压弹'],
+  ['skill_beam', 'skill_cryo', '☄️❄️ 极寒射线', '高能射线 + 干冰弹'],
+  ['skill_sawblade', 'skill_thermobaric', '🌀🔥 烈焰电锯', '回旋锯刃 + 温压弹'],
+  ['skill_blackhole', 'skill_lightning', '🌌⚡ 虚空雷暴', '黑洞奇点 + 电磁雷击'],
+  ['skill_meteor', 'skill_blackhole', '☄️🌌 灭世陨星', '天火陨石 + 黑洞奇点'],
+  ['skill_chainblade', 'skill_cryo', '⚡❄️ 极光瞬刃', '链式光刃 + 干冰弹'],
+  ['skill_beam', 'skill_orbital', '☄️🛰️ 歼星轨道炮', '高能射线 + 卫星离子炮'],
+  ['skill_truck', 'skill_mines', '🚛💣 爆破战车', '装甲车 + 集束地雷']
+];
+
 function getSynergyHintForCard(upgradeId: string): string | null {
-  const pairs: [string, string, string][] = [
-    ['skill_thermobaric', 'gun_volley', '🔥 火焰子弹'],
-    ['skill_cryo', 'skill_lightning', '⚡❄️ 超导冰雷'],
-    ['skill_orbital', 'skill_lightning', '🛰️⚡ 天基雷暴'],
-    ['skill_mines', 'skill_thermobaric', '💣🔥 烈焰雷区'],
-    ['skill_tornado', 'skill_thermobaric', '🌪️🔥 烈焰风暴'],
-    ['skill_beam', 'skill_cryo', '☄️❄️ 极寒射线'],
-    ['skill_sawblade', 'skill_thermobaric', '🌀🔥 烈焰电锯'],
-    ['skill_blackhole', 'skill_lightning', '🌌⚡ 虚空雷暴'],
-    ['skill_meteor', 'skill_blackhole', '☄️🌌 灭世陨星'],
-    ['skill_chainblade', 'skill_cryo', '⚡❄️ 极光瞬刃'],
-    ['skill_beam', 'skill_orbital', '☄️🛰️ 歼星轨道炮'],
-    ['skill_truck', 'skill_mines', '🚛💣 爆破战车']
-  ];
-  for (const [a, b, label] of pairs) {
+  for (const [a, b, label] of SYNERGY_RECIPES) {
     if (upgradeId === a && engine.getUpgradeLevel(b) > 0 && engine.getUpgradeLevel(a) === 0) return label;
     if (upgradeId === b && engine.getUpgradeLevel(a) > 0 && engine.getUpgradeLevel(b) === 0) return label;
   }
   return null;
+}
+
+function renderPauseSynergyCodex(): void {
+  const box = document.getElementById('pause-synergies');
+  if (!box) return;
+  const items = SYNERGY_RECIPES.map(([a, b, label, formula]) => {
+    const hasA = engine.getUpgradeLevel(a) > 0;
+    const hasB = engine.getUpgradeLevel(b) > 0;
+    const rank = hasA && hasB ? 2 : hasA || hasB ? 1 : 0;
+    return { label, formula, rank };
+  }).sort((x, y) => y.rank - x.rank);
+  const activeCount = items.filter((i) => i.rank === 2).length;
+  const shown = items.slice(0, 6);
+  box.innerHTML = `
+    <div style="font-size:10px;font-weight:900;color:#bae6fd;margin-bottom:5px;display:flex;justify-content:space-between;">
+      <span>⚡ 元素融合速查（已激活 ${activeCount}/12）</span>
+      <span style="opacity:0.7;">金=已激活 · 蓝=差1技</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+      ${shown
+        .map((it) => {
+          const st =
+            it.rank === 2
+              ? 'background:rgba(250,204,21,0.18);border-color:rgba(250,204,21,0.65);color:#fef08a;'
+              : it.rank === 1
+                ? 'background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.5);color:#e0f2fe;'
+                : 'background:rgba(15,23,42,0.55);border-color:rgba(148,163,184,0.2);color:#94a3b8;';
+          return `<div style="padding:4px 6px;border-radius:7px;border:1px solid;font-size:10px;line-height:1.25;${st}"><div style="font-weight:900;">${it.label}</div><div style="font-size:9px;opacity:0.85;">${it.formula}</div></div>`;
+        })
+        .join('')}
+    </div>
+  `;
 }
 
 let levelUpOpenedAt = 0;
