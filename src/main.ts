@@ -3446,6 +3446,19 @@ const REDEEM_CODES: Record<string, { label: string; apply: () => void }> = {
   VIP888: { label: '💎+500 钻石 · 🔥+50 炉火', apply: () => { save.credits += 500; save.smeltCharge = (save.smeltCharge || 0) + 50; } },
   ZOMBIE2026: { label: '❤️ 免费神话红宝石 1 颗', apply: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } },
   BOSS999: { label: '💰+5,000 金币 · 🎖️+800 战令XP', apply: () => { save.gold += 5000; save.passXp += 800; } },
+  GMRICH: {
+    label: '💰 纯净测试神豪号：仅 Lv.50 + 无限金币/钻石，其余全部清零重测',
+    apply: () => {
+      const fresh = sanitizeSave({});
+      Object.assign(save, fresh);
+      save.commanderLevel = 50;
+      save.commanderXp = 0;
+      save.gold = 999999999;
+      save.credits = 999999999;
+      save.smeltCharge = 0;
+      save.monthlyCardExpiry = 0;
+    }
+  },
   GMMAX: {
     label: '👑 终极测试满配神号：Lv.50 + 无限金币/钻石 + 全系统真正满级',
     apply: () => {
@@ -3500,7 +3513,7 @@ $('btn-redeem-code').addEventListener('click', () => {
         showToast('❌ 无效兑换码，请检查拼写', true);
         return;
       }
-      if (code !== 'GMMAX' && save.redeemedCodes.includes(code)) {
+      if (code !== 'GMMAX' && code !== 'GMRICH' && save.redeemedCodes.includes(code)) {
         showToast('该兑换码已领取过啦！', true);
         return;
       }
