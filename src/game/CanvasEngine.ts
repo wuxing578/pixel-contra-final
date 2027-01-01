@@ -270,6 +270,18 @@ type AssetKey =
   | 'skin_alchemist_mythic_back'
   | 'skin_sakura_mythic_back'
   | 'skin_stella_mythic_back'
+  | 'skin_swordlord_epic_back'
+  | 'skin_swordlord_leg_back'
+  | 'skin_swordlord_mythic_back'
+  | 'skin_feitian_epic_back'
+  | 'skin_feitian_leg_back'
+  | 'skin_feitian_mythic_back'
+  | 'skin_wukong_epic_back'
+  | 'skin_wukong_leg_back'
+  | 'skin_wukong_mythic_back'
+  | 'skin_change_epic_back'
+  | 'skin_change_leg_back'
+  | 'skin_change_mythic_back'
   | 'drone_pulse'
   | 'drone_missile'
   | 'drone_frost'
@@ -614,6 +626,18 @@ export class CanvasEngine {
       skin_alchemist_mythic_back: './assets/skin_alchemist_mythic_back.png',
       skin_sakura_mythic_back: './assets/skin_sakura_mythic_back.png',
       skin_stella_mythic_back: './assets/skin_stella_mythic_back.png',
+      skin_swordlord_epic_back: './assets/skin_swordlord_epic_back.png',
+      skin_swordlord_leg_back: './assets/skin_swordlord_leg_back.png',
+      skin_swordlord_mythic_back: './assets/skin_swordlord_mythic_back.png',
+      skin_feitian_epic_back: './assets/skin_feitian_epic_back.png',
+      skin_feitian_leg_back: './assets/skin_feitian_leg_back.png',
+      skin_feitian_mythic_back: './assets/skin_feitian_mythic_back.png',
+      skin_wukong_epic_back: './assets/skin_wukong_epic_back.png',
+      skin_wukong_leg_back: './assets/skin_wukong_leg_back.png',
+      skin_wukong_mythic_back: './assets/skin_wukong_mythic_back.png',
+      skin_change_epic_back: './assets/skin_change_epic_back.png',
+      skin_change_leg_back: './assets/skin_change_leg_back.png',
+      skin_change_mythic_back: './assets/skin_change_mythic_back.png',
       drone_pulse: './assets/drone_pulse.png',
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
@@ -4664,7 +4688,19 @@ export class CanvasEngine {
       valkyrie_mythic: 'skin_valkyrie_mythic_back',
       alchemist_mythic: 'skin_alchemist_mythic_back',
       sakura_mythic: 'skin_sakura_mythic_back',
-      stella_mythic: 'skin_stella_mythic_back'
+      stella_mythic: 'skin_stella_mythic_back',
+      swordlord_epic: 'skin_swordlord_epic_back',
+      swordlord_leg: 'skin_swordlord_leg_back',
+      swordlord_collector: 'skin_swordlord_mythic_back',
+      feitian_epic: 'skin_feitian_epic_back',
+      feitian_leg: 'skin_feitian_leg_back',
+      feitian_collector: 'skin_feitian_mythic_back',
+      wukong_epic: 'skin_wukong_epic_back',
+      wukong_leg: 'skin_wukong_leg_back',
+      wukong_collector: 'skin_wukong_mythic_back',
+      change_epic: 'skin_change_epic_back',
+      change_leg: 'skin_change_leg_back',
+      change_collector: 'skin_change_mythic_back'
     };
     const backKeyMap: Record<string, AssetKey> = {
       vanguard: 'hero_vanguard_back',
