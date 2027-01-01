@@ -156,6 +156,21 @@ function createCoverflowCarousel<T>(opts: {
   wrap.appendChild(leftArr);
   wrap.appendChild(track);
   wrap.appendChild(rightArr);
+
+  // Horizontal touch swipe support for mobile!
+  let touchStartX = 0;
+  wrap.addEventListener('touchstart', (e) => {
+    touchStartX = e.touches[0]?.clientX || 0;
+  }, { passive: true });
+  wrap.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches[0]?.clientX || 0;
+    const dx = endX - touchStartX;
+    if (Math.abs(dx) > 36) {
+      sound.unlock();
+      sound.playPickup(dx > 0 ? 1.05 : 1.15);
+      onSelect(dx > 0 ? prevIdx : nextIdx);
+    }
+  }, { passive: true });
   return wrap;
 }
 const HERO_DEFAULT_FILTERS: Record<string, string> = {
