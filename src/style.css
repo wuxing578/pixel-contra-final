@@ -2895,9 +2895,14 @@ body {
   line-height: 1;
 }
 
-#view-battle:not(.hidden) {
+#view-battle:not(.hidden),
+#view-gems:not(.hidden) {
   min-height: 100%;
   justify-content: space-between;
+}
+
+#view-gems #panel-gem-bag:not(.hidden) {
+  flex: 1;
 }
 
 @keyframes auraPulse {

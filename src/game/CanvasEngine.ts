@@ -786,7 +786,7 @@ export class CanvasEngine {
     this.bhTimer = 4.2;
     this.meteorTimer = 3.6;
     this.chainTimer = 2.2;
-    this.crateTimer = this.hasRelic('golden_compass') ? 10 : 14;
+    this.crateTimer = this.hasRelic('golden_compass') ? 22 : 30;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
     this.petTimer = 1.6;
@@ -2060,12 +2060,12 @@ export class CanvasEngine {
 
     this.crateTimer -= dt;
     if (this.crateTimer <= 0 && this.crates.length < 1) {
-      this.crateTimer = this.hasRelic('golden_compass') ? 15 : 22;
+      this.crateTimer = this.hasRelic('golden_compass') ? 28 : 42;
       this.crates.push({
         x: ROAD_LEFT + 70 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 140),
         y: -40,
-        targetY: 260 + Math.random() * 260,
-        hp: 55,
+        targetY: 240 + Math.random() * 240,
+        hp: Math.round(140 + this.wave * 65),
         life: 16
       });
       this.showBanner('📦 空投补给降落！点击或射击开启！', 2.0);
@@ -3138,18 +3138,18 @@ export class CanvasEngine {
         x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
         y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
         targetY: Math.max(140, Math.min(WALL_Y - 120, z.y)),
-        hp: 30,
+        hp: Math.round(90 + this.wave * 45),
         life: 18,
         isSkillChest: true
       });
       this.waveTimer = 4;
     } else {
-      if (z.isElite && Math.random() < 0.55) {
+      if (z.isElite && Math.random() < 0.24) {
         this.crates.push({
           x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
           y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
           targetY: Math.max(140, Math.min(WALL_Y - 120, z.y)),
-          hp: 30,
+          hp: Math.round(90 + this.wave * 40),
           life: 16,
           isSkillChest: true
         });

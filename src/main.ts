@@ -931,17 +931,18 @@ function renderGear(): void {
   const nextW = WEAPONS[(wIdx + 1) % WEAPONS.length];
   const wStage = document.createElement('div');
   wStage.className = 'wardrobe-stage';
-  wStage.style.background = `radial-gradient(circle at 50% 42%, rgba(56,189,248,0.28), rgba(11,18,38,0.95) 72%)`;
+  wStage.style.background = `radial-gradient(circle at 50% 40%, ${eq ? 'rgba(255,212,59,0.28)' : 'rgba(56,189,248,0.32)'} 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
   wStage.style.borderColor = eq ? '#ffd43b' : '#38bdf8';
   wStage.innerHTML = `
     <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-      <span style="font-size:14px;font-weight:900;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length})</span></span>
+      <span style="font-size:14px;font-weight:900;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length} · 强化无损继承)</span></span>
       <span class="gold" style="font-size:11px;font-weight:900;">${w.tag}</span>
     </div>
-    <div class="stage-arena" style="min-height:190px;">
-      <button id="btn-wep-prev" class="stage-peek left"><img src="./assets/wep_${prevW.id}.png" style="width:86px;height:86px;" /><span class="stage-peek-tag">◀ ${prevW.name.slice(0, 4)}</span></button>
-      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:210px;height:176px;z-index:2;" />
-      <button id="btn-wep-next" class="stage-peek right"><img src="./assets/wep_${nextW.id}.png" style="width:86px;height:86px;" /><span class="stage-peek-tag">${nextW.name.slice(0, 4)} ▶</span></button>
+    <div class="stage-arena" style="min-height:156px;">
+      <div class="stage-halo-ring" style="width:154px;height:154px;border-color:${eq ? 'rgba(255,212,59,0.45)' : 'rgba(56,189,248,0.42)'};"></div>
+      <button id="btn-wep-prev" class="stage-peek left"><img src="./assets/wep_${prevW.id}.png" style="width:70px;height:70px;" /><span class="stage-peek-tag">◀ ${prevW.name.slice(0, 4)}</span></button>
+      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:186px;height:150px;z-index:2;" />
+      <button id="btn-wep-next" class="stage-peek right"><img src="./assets/wep_${nextW.id}.png" style="width:70px;height:70px;" /><span class="stage-peek-tag">${nextW.name.slice(0, 4)} ▶</span></button>
     </div>
     <div class="muted-xs" style="color:#e2e8f0;text-align:center;line-height:1.4;">${w.desc}</div>
     <button id="btn-stage-wep-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
@@ -1618,7 +1619,13 @@ function renderGems(): void {
         const eatIds = new Set(spareMythics.slice(0, 2).map((x) => x.uid));
         save.gems = save.gems.filter((x) => !eatIds.has(x.uid));
         selGem.stars = curStars + 1;
-        selGem.value = Math.max(selGem.value + 1, Math.round(selGem.value * 1.25));
+        const nextVal = Math.max(selGem.value + 1, Math.round(selGem.value * 1.18));
+        selGem.value =
+          selGem.stat === 'cooldown'
+            ? Math.min(35, nextVal)
+            : selGem.stat === 'wallArmor'
+              ? Math.min(45, nextVal)
+              : nextVal;
         const m = GEM_STAT_META[selGem.stat];
         selGem.desc = `${m.short} ${m.fmt(selGem.value)}（★${selGem.stars}突破）`;
         persistSave(save);
@@ -2632,7 +2639,7 @@ function renderWardrobe(): void {
     const prevD = DRONES[(dIdx - 1 + DRONES.length) % DRONES.length];
     const nextD = DRONES[(dIdx + 1) % DRONES.length];
     const dStage = document.createElement('div');
-    dStage.className = 'wardrobe-stage';
+    dStage.className = 'wardrobe-stage hero-full-stage';
     dStage.style.background = `radial-gradient(circle at 50% 38%, ${d.color}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     dStage.style.borderColor = d.color;
     dStage.innerHTML = `

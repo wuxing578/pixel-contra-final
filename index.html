@@ -253,19 +253,20 @@
               </div>
             </div>
 
-            <div id="gem-inspector" class="gem-inspector hidden"></div>
-
-            <div class="section-head" style="padding:0 2px;margin-bottom:4px;">
-              <span>核心宝石背包 (<span id="gem-bag-count">0</span>)</span>
-              <span class="muted-xs">点击查看 / 镶嵌 / 洗炼</span>
+            <div class="section-card" style="flex:1;display:flex;flex-direction:column;gap:7px;">
+              <div class="section-head" style="margin-bottom:0;">
+                <span>💎 核心宝石背包 (<span id="gem-bag-count">0</span>)</span>
+                <span class="muted-xs">点击查看 / 镶嵌 / 洗炼</span>
+              </div>
+              <div id="gem-inspector" class="gem-inspector hidden"></div>
+              <div class="gem-filter-bar" style="margin-bottom:0;">
+                <button id="gf-all" class="gf-pill active">全部</button>
+                <button id="gf-mythic" class="gf-pill">❤️神话</button>
+                <button id="gf-legendary" class="gf-pill">🧡传说</button>
+                <button id="gf-epic" class="gf-pill">💜史诗</button>
+              </div>
+              <div id="gems-grid" class="gem-grid-4"></div>
             </div>
-            <div class="gem-filter-bar">
-              <button id="gf-all" class="gf-pill active">全部</button>
-              <button id="gf-mythic" class="gf-pill">❤️神话</button>
-              <button id="gf-legendary" class="gf-pill">🧡传说</button>
-              <button id="gf-epic" class="gf-pill">💜史诗</button>
-            </div>
-            <div id="gems-grid" class="gem-grid-4"></div>
             </div>
 
             <div id="panel-market" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
@@ -301,13 +302,7 @@
             </div>
 
             <div id="panel-gear">
-              <div class="section-card" style="margin-bottom:8px;">
-                <div class="section-head" style="margin-bottom:6px;">
-                  <span>🔫 战术主武器库</span>
-                  <span class="muted-xs">强化等级与附魔无损继承</span>
-                </div>
-                <div id="weapon-armory" class="tech-grid-2"></div>
-              </div>
+              <div id="weapon-armory" style="margin-bottom:8px;"></div>
               <div class="section-card base-banner" style="margin-bottom:8px;">
                 <div>
                   <div id="gear-set-banner" class="brand-kicker" style="color:#ffd43b;">套装共鸣：全套 Lv.5 解锁全伤 +15%</div>
@@ -642,7 +637,7 @@
           <div id="go-dps" class="dps-box" style="margin-bottom:8px;padding:7px 9px;"></div>
           <div class="stack-btns" style="gap:6px;">
             <button id="btn-double-loot" class="btn-secondary" style="padding:8px 10px;font-size:12px;background:linear-gradient(180deg,#a855f7,#7e22ce);">⚡ 免费双倍战利品 (今日 3/3)</button>
-            <button id="btn-retry" class="btn-primary" style="padding:11px;font-size:15px;">🔫 再战一局</button>
+            <button id="btn-retry" class="btn-primary" style="padding:11px;font-size:15px;">⚔️ 再战一局</button>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
               <button id="btn-go-shop" class="btn-secondary" style="padding:9px 6px;font-size:12px;">🛠️ 去基地强化</button>
               <button id="btn-go-menu" class="btn-ghost" style="padding:9px 6px;font-size:12px;">🏠 返回大厅</button>
