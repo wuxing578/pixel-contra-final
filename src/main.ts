@@ -3445,7 +3445,44 @@ const REDEEM_CODES: Record<string, { label: string; apply: () => void }> = {
   VIP666: { label: '💰+2,000 金币 · 💎+300 钻石', apply: () => { save.gold += 2000; save.credits += 300; } },
   VIP888: { label: '💎+500 钻石 · 🔥+50 炉火', apply: () => { save.credits += 500; save.smeltCharge = (save.smeltCharge || 0) + 50; } },
   ZOMBIE2026: { label: '❤️ 免费神话红宝石 1 颗', apply: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } },
-  BOSS999: { label: '💰+5,000 金币 · 🎖️+800 战令XP', apply: () => { save.gold += 5000; save.passXp += 800; } }
+  BOSS999: { label: '💰+5,000 金币 · 🎖️+800 战令XP', apply: () => { save.gold += 5000; save.passXp += 800; } },
+  GMMAX: {
+    label: '👑 测试满配神号：Lv.50 + 全英雄/皮肤/战宠/无人机/武器 + 全满级创世装',
+    apply: () => {
+      save.commanderLevel = 50;
+      save.commanderXp = 0;
+      save.gold = Math.max(save.gold, 9999999);
+      save.credits = Math.max(save.credits, 999999);
+      save.smeltCharge = Math.max(save.smeltCharge || 0, 500);
+      save.monthlyCardExpiry = Date.now() + 999 * 86400000;
+      save.unlockedHeroes = HEROES.map((h) => h.id);
+      save.unlockedSkins = HERO_SKINS.map((s) => s.id);
+      save.unlockedPets = PETS.map((p) => p.id);
+      save.unlockedPetSkins = PET_SKINS.map((s) => s.id);
+      save.unlockedDrones = DRONES.map((d) => d.id);
+      save.unlockedWeapons = WEAPONS.map((w) => w.id);
+      for (const p of PETS) save.petLevels[p.id] = PET_MAX_LEVEL;
+      for (const d of DRONES) save.droneLevels[d.id] = DRONE_MAX_LEVEL;
+      for (const g of GEAR_SLOTS) save.gear[g.id] = GEAR_MAX_LEVEL;
+      for (const pg of PET_GEAR_SLOTS) save.petGear[pg.id] = PET_GEAR_MAX_LEVEL;
+      for (const m of SKILL_MASTERY_LIST) save.skillMastery[m.id] = SKILL_MASTERY_MAX;
+      for (const mt of META_UPGRADES) save.meta[mt.id] = mt.maxLevel;
+      for (const t of TALENTS) save.talents[t.id] = t.maxLevel;
+      for (const pt of PET_TALENTS) save.petTalents[pt.id] = pt.maxLevel;
+      for (const s of STAGES) {
+        save.clearedStages[s.id] = 3;
+        save.clearedStages[`${s.id}_hard`] = 3;
+        save.clearedStages[`${s.id}_nightmare`] = 3;
+      }
+      const gmGems: GemItem[] = [
+        { ...createGemByStatAndRarity('gunDmg', 'mythic'), stars: 5, value: 88, desc: '全伤 +88%（★5突破）' },
+        { ...createGemByStatAndRarity('cooldown', 'mythic'), stars: 5, value: 35, desc: '冷却 -35%（★5突破）' },
+        { ...createGemByStatAndRarity('startPierce', 'mythic'), stars: 5, value: 7, desc: '穿透 +7（★5突破）' }
+      ];
+      save.gems.unshift(...gmGems);
+      save.equippedGemIds = gmGems.map((g) => g.uid);
+    }
+  }
 };
 
 $('btn-redeem-code').addEventListener('click', () => {
