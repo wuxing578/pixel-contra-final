@@ -230,7 +230,11 @@ export function createDefaultSave(): SaveData {
       valkyrie: 'valkyrie_default',
       alchemist: 'alchemist_default',
       sakura: 'sakura_default',
-      stella: 'stella_default'
+      stella: 'stella_default',
+      swordlord: 'swordlord_default',
+      feitian: 'feitian_default',
+      wukong: 'wukong_default',
+      change: 'change_default'
     },
     unlockedPets: ['drone_spark'],
     equippedPet: 'drone_spark',
@@ -371,6 +375,10 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       alchemist: 'alchemist_default',
       sakura: 'sakura_default',
       stella: 'stella_default',
+      swordlord: 'swordlord_default',
+      feitian: 'feitian_default',
+      wukong: 'wukong_default',
+      change: 'change_default',
       ...(parsed.equippedSkinsByHero || {})
     },
     unlockedPets:

@@ -23,9 +23,29 @@ export type ZombieKind =
 
 export type UpgradeRarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
 
-export type HeroId = 'vanguard' | 'pyro' | 'frost' | 'void' | 'valkyrie' | 'alchemist' | 'sakura' | 'stella';
+export type HeroId =
+  | 'vanguard'
+  | 'pyro'
+  | 'frost'
+  | 'void'
+  | 'valkyrie'
+  | 'alchemist'
+  | 'sakura'
+  | 'stella'
+  | 'swordlord'
+  | 'feitian'
+  | 'wukong'
+  | 'change';
 export type WeaponId = 'rifle' | 'shotgun' | 'gatling' | 'sniper';
-export type DroneId = 'drone_pulse' | 'drone_missile' | 'drone_frost' | 'drone_rail';
+export type DroneId =
+  | 'drone_pulse'
+  | 'drone_missile'
+  | 'drone_frost'
+  | 'drone_rail'
+  | 'drone_suzaku'
+  | 'drone_taiji'
+  | 'drone_thunder'
+  | 'drone_aegis';
 export type DroneChipId = 'hunter' | 'swarm' | 'guardian';
 export type PetGearSlotId = 'collar' | 'core' | 'wing';
 export type StageId = string;

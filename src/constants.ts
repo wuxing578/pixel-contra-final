@@ -145,6 +145,62 @@ export const HEROES: HeroDef[] = [
     unlockCost: 4680,
     unlockStageIndex: 12,
     unlockCmdLv: 35
+  },
+  {
+    id: 'swordlord',
+    name: '青莲剑尊',
+    title: '御剑仙尊',
+    icon: '⚔️',
+    sprite: 'assets/hero_swordlord.png',
+    startSkill: 'skill_chainblade',
+    passiveDesc: '开局自带【链式光刃 Lv.1】，主枪穿透 +2，光刃伤害 +35%',
+    tintHex: 0xbae6fd,
+    ringColor: 0x38bdf8,
+    unlockCost: 5280,
+    unlockStageIndex: 14,
+    unlockCmdLv: 36
+  },
+  {
+    id: 'feitian',
+    name: '九天霓裳',
+    title: '敦煌神女',
+    icon: '🦋',
+    sprite: 'assets/hero_feitian.png',
+    startSkill: 'skill_orbital',
+    passiveDesc: '开局自带【卫星离子炮 Lv.1】，全武器与技能伤害 +16%，光束伤害 +35%',
+    tintHex: 0xfef08a,
+    ringColor: 0xf59e0b,
+    unlockCost: 5680,
+    unlockStageIndex: 16,
+    unlockCmdLv: 39
+  },
+  {
+    id: 'wukong',
+    name: '齐天圣尊',
+    title: '斗战圣神',
+    icon: '🔥',
+    sprite: 'assets/hero_wukong.png',
+    startSkill: 'skill_meteor',
+    passiveDesc: '开局自带【天火陨石雨 Lv.1】，暴击率 +16%，陨石与火焰伤害 +35%',
+    tintHex: 0xfdba74,
+    ringColor: 0xf97316,
+    unlockCost: 6280,
+    unlockStageIndex: 18,
+    unlockCmdLv: 42
+  },
+  {
+    id: 'change',
+    name: '广寒月神',
+    title: '月宫仙子',
+    icon: '🌙',
+    sprite: 'assets/hero_change.png',
+    startSkill: 'skill_cryo',
+    passiveDesc: '开局自带【干冰急冻弹 Lv.1】，全技能冷却 -14%，冰霜与暴击伤害 +35%',
+    tintHex: 0xe0f2fe,
+    ringColor: 0x7dd3fc,
+    unlockCost: 6880,
+    unlockStageIndex: 20,
+    unlockCmdLv: 45
   }
 ];
 
@@ -156,7 +212,11 @@ export const HERO_POSTERS: Record<HeroId, string> = {
   valkyrie: 'assets/poster_valkyrie.jpg',
   alchemist: 'assets/poster_alchemist.jpg',
   sakura: 'assets/poster_sakura.jpg',
-  stella: 'assets/poster_stella.jpg'
+  stella: 'assets/poster_stella.jpg',
+  swordlord: 'assets/poster_swordlord.jpg',
+  feitian: 'assets/poster_feitian.jpg',
+  wukong: 'assets/poster_wukong.jpg',
+  change: 'assets/poster_change.jpg'
 };
 
 export const STAGES: StageDef[] = [
@@ -1195,6 +1255,158 @@ export const HERO_SKINS: HeroSkinDef[] = [
     critBonus: 0.1,
     cdBonus: 0.12,
     wallBonus: 500
+  },
+
+  // ===== ⚔️ 青莲剑尊 专属皮肤 =====
+  {
+    id: 'swordlord_default',
+    heroId: 'swordlord',
+    name: '青莲剑袍',
+    icon: '⚔️',
+    sprite: 'assets/hero_swordlord.png',
+    cost: 0,
+    bonusDesc: '青莲剑尊经典白蓝仙侠轻甲',
+    cssFilter: 'none',
+    haloColor: '#38bdf8',
+    bulletColor: '#7dd3fc',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'swordlord_collector',
+    heroId: 'swordlord',
+    name: '青莲剑仙·典藏',
+    icon: '👑',
+    tier: 'collector',
+    unlockCmdLv: 46,
+    fullPoster: 'assets/poster_swordlord.jpg',
+    sprite: 'assets/poster_swordlord.jpg',
+    battleBackSprite: 'assets/hero_swordlord_back.png',
+    cost: 8880,
+    bonusDesc: '【2.5D仙风至臻典藏】全伤 +32% · 暴击 +10% · 冷却 -10% · 防线 +520',
+    cssFilter: 'none',
+    haloColor: '#38bdf8',
+    bulletColor: '#bae6fd',
+    dmgBonus: 0.32,
+    critBonus: 0.1,
+    cdBonus: 0.1,
+    wallBonus: 520
+  },
+
+  // ===== 🦋 九天霓裳 专属皮肤 =====
+  {
+    id: 'feitian_default',
+    heroId: 'feitian',
+    name: '敦煌霓裳甲',
+    icon: '🦋',
+    sprite: 'assets/hero_feitian.png',
+    cost: 0,
+    bonusDesc: '九天霓裳经典赤金飞天战袍',
+    cssFilter: 'none',
+    haloColor: '#f59e0b',
+    bulletColor: '#fde047',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'feitian_collector',
+    heroId: 'feitian',
+    name: '九天飞天·典藏',
+    icon: '👑',
+    tier: 'collector',
+    unlockCmdLv: 47,
+    fullPoster: 'assets/poster_feitian.jpg',
+    sprite: 'assets/poster_feitian.jpg',
+    battleBackSprite: 'assets/hero_feitian_back.png',
+    cost: 8880,
+    bonusDesc: '【2.5D仙风至臻典藏】全伤 +32% · 暴击 +10% · 冷却 -11% · 防线 +540',
+    cssFilter: 'none',
+    haloColor: '#ffd43b',
+    bulletColor: '#fef08a',
+    dmgBonus: 0.32,
+    critBonus: 0.1,
+    cdBonus: 0.11,
+    wallBonus: 540
+  },
+
+  // ===== 🔥 齐天圣尊 专属皮肤 =====
+  {
+    id: 'wukong_default',
+    heroId: 'wukong',
+    name: '齐天战神甲',
+    icon: '🔥',
+    sprite: 'assets/hero_wukong.png',
+    cost: 0,
+    bonusDesc: '齐天圣尊经典黑金大圣战袍',
+    cssFilter: 'none',
+    haloColor: '#f97316',
+    bulletColor: '#fb923c',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'wukong_collector',
+    heroId: 'wukong',
+    name: '斗战圣佛·典藏',
+    icon: '👑',
+    tier: 'collector',
+    unlockCmdLv: 48,
+    fullPoster: 'assets/poster_wukong.jpg',
+    sprite: 'assets/poster_wukong.jpg',
+    battleBackSprite: 'assets/hero_wukong_back.png',
+    cost: 9280,
+    bonusDesc: '【2.5D仙风至臻典藏】全伤 +34% · 暴击 +12% · 冷却 -10% · 防线 +560',
+    cssFilter: 'none',
+    haloColor: '#f97316',
+    bulletColor: '#fdba74',
+    dmgBonus: 0.34,
+    critBonus: 0.12,
+    cdBonus: 0.1,
+    wallBonus: 560
+  },
+
+  // ===== 🌙 广寒月神 专属皮肤 =====
+  {
+    id: 'change_default',
+    heroId: 'change',
+    name: '广寒仙衣甲',
+    icon: '🌙',
+    sprite: 'assets/hero_change.png',
+    cost: 0,
+    bonusDesc: '广寒月神经典银白冰蓝月宫轻甲',
+    cssFilter: 'none',
+    haloColor: '#7dd3fc',
+    bulletColor: '#bae6fd',
+    dmgBonus: 0,
+    critBonus: 0,
+    cdBonus: 0,
+    wallBonus: 0
+  },
+  {
+    id: 'change_collector',
+    heroId: 'change',
+    name: '月宫仙尊·典藏',
+    icon: '👑',
+    tier: 'collector',
+    unlockCmdLv: 50,
+    fullPoster: 'assets/poster_change.jpg',
+    sprite: 'assets/poster_change.jpg',
+    battleBackSprite: 'assets/hero_change_back.png',
+    cost: 9680,
+    bonusDesc: '【2.5D仙风至臻典藏】全伤 +35% · 暴击 +12% · 冷却 -12% · 防线 +600',
+    cssFilter: 'none',
+    haloColor: '#bae6fd',
+    bulletColor: '#e0f2fe',
+    dmgBonus: 0.35,
+    critBonus: 0.12,
+    cdBonus: 0.12,
+    wallBonus: 600
   }
 ];
 
@@ -1276,6 +1488,32 @@ export const PET_SKINS: PetSkinDef[] = [
     dmgBonus: 0.2,
     critBonus: 0.06,
     ringColor: '#e879f9'
+  },
+  {
+    id: 'pet_skin_qinglong',
+    petId: 'pet_qinglong',
+    name: '苍穹圣龙',
+    icon: '🐉',
+    sprite: 'assets/pet_skin_qinglong.png',
+    cost: 4280,
+    unlockCmdLv: 42,
+    bonusDesc: '宠技伤 +45% · 全伤 +22% · 暴击 +7% · 五爪苍青鎏金仙龙',
+    dmgBonus: 0.22,
+    critBonus: 0.07,
+    ringColor: '#22d3ee'
+  },
+  {
+    id: 'pet_skin_xuanwu',
+    petId: 'pet_xuanwu',
+    name: '星穹神武',
+    icon: '🛡️',
+    sprite: 'assets/pet_skin_xuanwu.png',
+    cost: 4680,
+    unlockCmdLv: 45,
+    bonusDesc: '宠技伤 +45% · 全伤 +24% · 暴击 +7% · 紫金星穹圣兽玄武',
+    dmgBonus: 0.24,
+    critBonus: 0.07,
+    ringColor: '#a855f7'
   }
 ];
 
@@ -1439,6 +1677,62 @@ export const DRONES: DroneDef[] = [
     bonusDesc: '全伤 +15% · 技能冷却 -6%',
     dmgBonus: 0.15,
     cdBonus: 0.06
+  },
+  {
+    id: 'drone_suzaku',
+    name: '朱雀炎翼机',
+    icon: '🔥',
+    color: '#f97316',
+    costGold: 0,
+    costDiamonds: 2680,
+    unlockCmdLv: 28,
+    skillName: '朱雀焚天火雨',
+    skillDesc: '每 1.85 秒倾泻灼热炎羽导弹，大范围引燃尸潮并附带高额灼烧',
+    bonusDesc: '全伤 +18% · 技能冷却 -6%',
+    dmgBonus: 0.18,
+    cdBonus: 0.06
+  },
+  {
+    id: 'drone_taiji',
+    name: '太极玄光仪',
+    icon: '☯️',
+    color: '#38bdf8',
+    costGold: 0,
+    costDiamonds: 3280,
+    unlockCmdLv: 32,
+    skillName: '八卦破甲玄光',
+    skillDesc: '每 1.8 秒释放八卦玄光脉冲，减速冰封并附加剧毒破甲易伤',
+    bonusDesc: '全伤 +20% · 技能冷却 -8%',
+    dmgBonus: 0.2,
+    cdBonus: 0.08
+  },
+  {
+    id: 'drone_thunder',
+    name: '九霄雷梭机',
+    icon: '🌩️',
+    color: '#a855f7',
+    costGold: 0,
+    costDiamonds: 3880,
+    unlockCmdLv: 36,
+    skillName: '九霄三连仙雷',
+    skillDesc: '每 1.5 秒劈下 3 道高压连锁仙雷，无视闪避精准麻痹强敌',
+    bonusDesc: '全伤 +24% · 技能冷却 -8%',
+    dmgBonus: 0.24,
+    cdBonus: 0.08
+  },
+  {
+    id: 'drone_aegis',
+    name: '苍穹圣盾机',
+    icon: '🛡️',
+    color: '#ffd43b',
+    costGold: 0,
+    costDiamonds: 4580,
+    unlockCmdLv: 42,
+    skillName: '玉莲圣光裁决',
+    skillDesc: '每 1.6 秒发射双联破盾圣光束，同时为防线回复 +1.5% 生命值',
+    bonusDesc: '全伤 +26% · 技能冷却 -10%',
+    dmgBonus: 0.26,
+    cdBonus: 0.1
   }
 ];
 
@@ -1532,6 +1826,34 @@ export const PETS: PetDef[] = [
     bonusDesc: '全伤 +22% · 暴击 +8%',
     dmgBonus: 0.22,
     critBonus: 0.08
+  },
+  {
+    id: 'pet_qinglong',
+    name: '青龙星尊',
+    icon: '🐉',
+    sprite: 'assets/pet_qinglong.png',
+    cost: 4680,
+    unlockCmdLv: 34,
+    color: '#22d3ee',
+    skillName: '苍龙星雷息',
+    skillDesc: '每 1.8 秒喷吐 3 道穿透星雷龙息，无视闪避重创尸潮',
+    bonusDesc: '全伤 +26% · 暴击 +9%',
+    dmgBonus: 0.26,
+    critBonus: 0.09
+  },
+  {
+    id: 'pet_xuanwu',
+    name: '玄武镇岳',
+    icon: '🛡️',
+    sprite: 'assets/pet_xuanwu.png',
+    cost: 5280,
+    unlockCmdLv: 38,
+    color: '#a855f7',
+    skillName: '玄武镇海重炮',
+    skillDesc: '每 2.0 秒轰射大范围灵力重炮，同时回复防线 +1.2% 血量',
+    bonusDesc: '全伤 +28% · 暴击 +10%',
+    dmgBonus: 0.28,
+    critBonus: 0.1
   }
 ];
 

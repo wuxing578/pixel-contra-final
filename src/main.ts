@@ -578,8 +578,13 @@ function pickUpgrade(index: number): void {
 }
 
 function updateTopBarAndDots(): void {
-  $('top-gold').textContent = save.gold.toLocaleString();
-  $('top-diamonds').textContent = save.credits.toLocaleString();
+  const fmtCompact = (n: number): string => {
+    if (n >= 100000000) return `${(n / 100000000).toFixed(2).replace(/\.00$/, '')}亿`;
+    if (n >= 100000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')}万`;
+    return n.toLocaleString();
+  };
+  $('top-gold').textContent = fmtCompact(save.gold);
+  $('top-diamonds').textContent = fmtCompact(save.credits);
   $('menu-best-score').textContent = save.bestScore.toLocaleString();
   $('menu-best-wave').textContent = String(save.bestWave);
 
@@ -655,11 +660,11 @@ function updateTopBarAndDots(): void {
   const cmdNeed = getCommanderXpNeeded(cmdLv);
   const acc = getActiveAccount();
   const rankBadge = $('menu-rank-badge');
-  rankBadge.textContent = `Lv.${cmdLv} ${acc.nickname} · ${power.toLocaleString()}`;
+  rankBadge.textContent = `Lv.${cmdLv} ${acc.nickname} · ⚔️${fmtCompact(power)}`;
   rankBadge.title =
     cmdLv >= COMMANDER_MAX_LEVEL
-      ? `UID:${acc.uid} · ${rankTitle} · 已满级 Lv.${COMMANDER_MAX_LEVEL}（点击管理账号）`
-      : `UID:${acc.uid} · ${rankTitle} · 经验 ${save.commanderXp || 0}/${cmdNeed}（点击管理账号）`;
+      ? `UID:${acc.uid} · ${rankTitle} · 总战力 ${power.toLocaleString()} · 已满级 Lv.${COMMANDER_MAX_LEVEL}（点击管理账号）`
+      : `UID:${acc.uid} · ${rankTitle} · 总战力 ${power.toLocaleString()} · 经验 ${save.commanderXp || 0}/${cmdNeed}（点击管理账号）`;
 
   // Toggles sync
   const autoAirOn = !!save.settings.autoAirstrike;
@@ -2909,7 +2914,11 @@ function renderWardrobe(): void {
           valkyrie: 'valkyrie_default',
           alchemist: 'alchemist_default',
           sakura: 'sakura_default',
-          stella: 'stella_default'
+          stella: 'stella_default',
+          swordlord: 'swordlord_default',
+          feitian: 'feitian_default',
+          wukong: 'wukong_default',
+          change: 'change_default'
         };
       }
       save.equippedSkinsByHero[h.id] = curSk.id;

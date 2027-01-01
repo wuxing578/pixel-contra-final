@@ -230,6 +230,10 @@ type AssetKey =
   | 'hero_void'
   | 'hero_sakura'
   | 'hero_stella'
+  | 'hero_swordlord'
+  | 'hero_feitian'
+  | 'hero_wukong'
+  | 'hero_change'
   | 'hero_vanguard_back'
   | 'hero_pyro_back'
   | 'hero_frost_back'
@@ -238,6 +242,10 @@ type AssetKey =
   | 'hero_alchemist_back'
   | 'hero_sakura_back'
   | 'hero_stella_back'
+  | 'hero_swordlord_back'
+  | 'hero_feitian_back'
+  | 'hero_wukong_back'
+  | 'hero_change_back'
   | 'skin_vanguard_knight_back'
   | 'skin_phantom_back'
   | 'skin_reaper_back'
@@ -266,6 +274,10 @@ type AssetKey =
   | 'drone_missile'
   | 'drone_frost'
   | 'drone_rail'
+  | 'drone_suzaku'
+  | 'drone_taiji'
+  | 'drone_thunder'
+  | 'drone_aegis'
   | 'skin_valkyrie'
   | 'skin_reaper'
   | 'skin_phantom'
@@ -278,12 +290,16 @@ type AssetKey =
   | 'pet_mechadragon'
   | 'pet_titanbot'
   | 'pet_celestial'
+  | 'pet_qinglong'
+  | 'pet_xuanwu'
   | 'pet_skin_whitetiger'
   | 'pet_skin_goldphoenix'
   | 'pet_skin_icephoenix'
   | 'pet_skin_omegabot'
   | 'pet_skin_abyssdragon'
   | 'pet_skin_starfox'
+  | 'pet_skin_qinglong'
+  | 'pet_skin_xuanwu'
   | 'walker'
   | 'bucket'
   | 'boomer'
@@ -558,6 +574,10 @@ export class CanvasEngine {
       hero_void: './assets/hero_void.png',
       hero_sakura: './assets/hero_sakura.png',
       hero_stella: './assets/hero_stella.png',
+      hero_swordlord: './assets/hero_swordlord.png',
+      hero_feitian: './assets/hero_feitian.png',
+      hero_wukong: './assets/hero_wukong.png',
+      hero_change: './assets/hero_change.png',
       hero_vanguard_back: './assets/hero_vanguard_back.png',
       hero_pyro_back: './assets/hero_pyro_back.png',
       hero_frost_back: './assets/hero_frost_back.png',
@@ -566,6 +586,10 @@ export class CanvasEngine {
       hero_alchemist_back: './assets/hero_alchemist_back.png',
       hero_sakura_back: './assets/hero_sakura_back.png',
       hero_stella_back: './assets/hero_stella_back.png',
+      hero_swordlord_back: './assets/hero_swordlord_back.png',
+      hero_feitian_back: './assets/hero_feitian_back.png',
+      hero_wukong_back: './assets/hero_wukong_back.png',
+      hero_change_back: './assets/hero_change_back.png',
       skin_vanguard_knight_back: './assets/skin_vanguard_knight_back.png',
       skin_phantom_back: './assets/skin_phantom_back.png',
       skin_reaper_back: './assets/skin_reaper_back.png',
@@ -594,6 +618,10 @@ export class CanvasEngine {
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
       drone_rail: './assets/drone_rail.png',
+      drone_suzaku: './assets/drone_suzaku.png',
+      drone_taiji: './assets/drone_taiji.png',
+      drone_thunder: './assets/drone_thunder.png',
+      drone_aegis: './assets/drone_aegis.png',
       skin_valkyrie: './assets/skin_valkyrie.png',
       skin_reaper: './assets/skin_reaper.png',
       skin_phantom: './assets/skin_phantom.png',
@@ -606,12 +634,16 @@ export class CanvasEngine {
       pet_mechadragon: './assets/pet_mechadragon.png',
       pet_titanbot: './assets/pet_titanbot.png',
       pet_celestial: './assets/pet_celestial.png',
+      pet_qinglong: './assets/pet_qinglong.png',
+      pet_xuanwu: './assets/pet_xuanwu.png',
       pet_skin_whitetiger: './assets/pet_skin_whitetiger.png',
       pet_skin_goldphoenix: './assets/pet_skin_goldphoenix.png',
       pet_skin_icephoenix: './assets/pet_skin_icephoenix.png',
       pet_skin_omegabot: './assets/pet_skin_omegabot.png',
       pet_skin_abyssdragon: './assets/pet_skin_abyssdragon.png',
       pet_skin_starfox: './assets/pet_skin_starfox.png',
+      pet_skin_qinglong: './assets/pet_skin_qinglong.png',
+      pet_skin_xuanwu: './assets/pet_skin_xuanwu.png',
       walker: './assets/zombie_walker.png',
       bucket: './assets/zombie_bucket.png',
       boomer: './assets/zombie_boomer.png',
@@ -1313,6 +1345,46 @@ export class CanvasEngine {
               this.damageZombie(z, baseDmg * 1.25, false, '#7dd3fc', label);
             }
           }
+        } else if (drone.id === 'drone_suzaku') {
+          this.droneTimer = Math.max(0.7, 1.85 * cdFactor * chipCdMult);
+          this.spawnExplosionVfx(target.x, target.y, 88, '#f97316');
+          for (let i = this.zombies.length - 1; i >= 0; i--) {
+            const z = this.zombies[i];
+            if (Math.hypot(z.x - target.x, z.y - target.y) <= 88 + z.radius) {
+              z.burnTimer = Math.max(z.burnTimer, 3.2);
+              z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
+              this.damageZombie(z, baseDmg * 1.6, false, '#f97316', label);
+            }
+          }
+        } else if (drone.id === 'drone_taiji') {
+          this.droneTimer = Math.max(0.7, 1.8 * cdFactor * chipCdMult);
+          this.spawnFrostBurst(target.x, target.y, 86);
+          for (let i = this.zombies.length - 1; i >= 0; i--) {
+            const z = this.zombies[i];
+            if (Math.hypot(z.x - target.x, z.y - target.y) <= 86 + z.radius) {
+              z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.5 : 1.5);
+              z.poisonTimer = Math.max(z.poisonTimer || 0, 3.5);
+              z.poisonDps = Math.max(z.poisonDps || 0, 16 * this.getDamageMultiplier());
+              this.damageZombie(z, baseDmg * 1.4, false, '#38bdf8', label);
+            }
+          }
+        } else if (drone.id === 'drone_thunder') {
+          this.droneTimer = Math.max(0.55, 1.5 * cdFactor * chipCdMult);
+          const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
+          for (const t of sorted.slice(0, 3)) {
+            this.spawnLightningBolt(droneX, droneY, t.x, t.y, '#a855f7');
+            t.stunTimer = Math.max(t.stunTimer, t.isBoss ? 0.25 : 0.65);
+            this.damageZombie(t, baseDmg * 1.55, true, '#c084fc', '🛸 九霄雷梭·电磁');
+          }
+        } else if (drone.id === 'drone_aegis') {
+          this.droneTimer = Math.max(0.65, 1.6 * cdFactor * chipCdMult);
+          const sorted = [...this.zombies].sort((a, b) => ((b.shieldHp || 0) > 0 ? 1 : 0) - ((a.shieldHp || 0) > 0 ? 1 : 0) || b.y - a.y);
+          for (const t of sorted.slice(0, 2)) {
+            this.spawnLightningBolt(droneX, droneY, t.x, t.y, '#ffd43b');
+            this.damageZombie(t, baseDmg * 1.65, true, '#fef08a', '🛸 苍穹圣盾·离子');
+          }
+          const heal = Math.max(15, Math.round(this.wallMaxHp * 0.015));
+          this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
         } else {
           // drone_rail: Twin Shield-Breaker Electromagnetic Beams!
           this.droneTimer = Math.max(0.7, 1.7 * cdFactor);
@@ -2116,8 +2188,8 @@ export class CanvasEngine {
             : 1.0
         : 1.2;
     const maxZ = hasBoss
-      ? Math.round(28 * diffSpawnMult)
-      : Math.min(78, Math.round((20 + this.wave * 7) * diffSpawnMult));
+      ? Math.round(45 * diffSpawnMult)
+      : Math.min(240, Math.round((28 + this.wave * 11) * diffSpawnMult));
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && this.zombies.length < maxZ) {
       this.spawnTimer =
@@ -4536,7 +4608,11 @@ export class CanvasEngine {
       valkyrie: 'hero_valkyrie_back',
       alchemist: 'hero_alchemist_back',
       sakura: 'hero_sakura_back',
-      stella: 'hero_stella_back'
+      stella: 'hero_stella_back',
+      swordlord: 'hero_swordlord_back',
+      feitian: 'hero_feitian_back',
+      wukong: 'hero_wukong_back',
+      change: 'hero_change_back'
     };
     const backKey = skinBackKeyMap[skin.id] || backKeyMap[hero.id] || 'hero_vanguard_back';
     const backImg = this.images[backKey];
@@ -4667,9 +4743,13 @@ export class CanvasEngine {
               ? 'pet_titanbot'
               : pet.id === 'pet_celestial'
                 ? 'pet_celestial'
-                : pet.id === 'pet_mechadragon'
-                  ? 'pet_mechadragon'
-                  : 'pet_spark';
+                : pet.id === 'pet_qinglong'
+                  ? 'pet_qinglong'
+                  : pet.id === 'pet_xuanwu'
+                    ? 'pet_xuanwu'
+                    : pet.id === 'pet_mechadragon'
+                      ? 'pet_mechadragon'
+                      : 'pet_spark';
       const petImg = this.images[petKey];
       ctx.save();
       ctx.translate(72, -20 + petBob);
