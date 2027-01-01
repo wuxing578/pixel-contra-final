@@ -370,9 +370,19 @@ const engine = new CanvasEngine(canvas, sound, save, {
         : '✅ 今日双倍领取次数已用完';
     dblBtn.style.opacity = canDouble ? '1' : '0.5';
     const topSkill = engine.getDamageStats()[0];
-    $('go-passxp-bar').innerHTML = topSkill
+    const runSyns = engine.getActiveSynergies();
+    const synHtml =
+      runSyns.length > 0
+        ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;">${runSyns
+            .map(
+              (s) =>
+                `<span style="padding:2px 8px;border-radius:999px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.55);color:#fef08a;font-size:10px;font-weight:900;">${s.icon} ${s.name}</span>`
+            )
+            .join('')}</div>`
+        : '';
+    $('go-passxp-bar').innerHTML = (topSkill
       ? `🏅 本局 MVP：<strong>${topSkill.label}</strong> · 🎖️ 战令 <strong>+${passXpGained} XP</strong>`
-      : `🎖️ 本局战令经验 <strong>+${passXpGained} XP</strong>`;
+      : `🎖️ 本局战令经验 <strong>+${passXpGained} XP</strong>`) + synHtml;
     $('go-newbest').classList.toggle('hidden', !summary.isNewBest);
     renderDpsStats('go-dps');
     gameoverModal.classList.remove('hidden');
@@ -2658,6 +2668,32 @@ function renderWardrobe(): void {
   const list = $('wardrobe-list');
   list.innerHTML = '';
 
+  // Wardrobe Collection Bonus Progress Strip (synced 1:1 with CanvasEngine combat math!)
+  const wdOwnedCount =
+    Math.max(0, (save.unlockedSkins?.length || 0) - 1) +
+    (save.unlockedPetSkins?.length || 0) +
+    Math.max(0, (save.unlockedPets?.length || 1) - 1) +
+    Math.max(0, (save.unlockedDrones?.length || 1) - 1);
+  const wdTotalCount =
+    HERO_SKINS.filter((s) => s.cost > 0).length +
+    PET_SKINS.length +
+    Math.max(0, PETS.length - 1) +
+    Math.max(0, DRONES.length - 1);
+  const wdBonusPct = Math.min(36, wdOwnedCount * 0.6);
+  const wdBar = document.createElement('div');
+  wdBar.style.cssText =
+    'margin:0 2px 8px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(250,204,21,0.14),rgba(56,189,248,0.1));border:1px solid rgba(250,204,21,0.35);display:flex;flex-direction:column;gap:4px;';
+  wdBar.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;">
+      <span style="color:#fef08a;">👑 收藏图鉴 ${wdOwnedCount}/${wdTotalCount}</span>
+      <span style="color:#38bdf8;">全队永久全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
+    </div>
+    <div style="height:4px;border-radius:99px;background:rgba(15,23,42,0.75);overflow:hidden;">
+      <div style="height:100%;width:${Math.min(100, (wdBonusPct / 36) * 100).toFixed(1)}%;background:linear-gradient(90deg,#f59e0b,#fef08a,#38bdf8);border-radius:99px;"></div>
+    </div>
+  `;
+  list.appendChild(wdBar);
+
   if (activeWardrobeTab === 'drones') {
     const curCmdLv = save.commanderLevel || 1;
     if (!previewDroneId || !DRONES.some((x) => x.id === previewDroneId)) previewDroneId = save.equippedDrone;
@@ -3909,6 +3945,13 @@ if (splashCover) {
     });
   }
 }
+
+// Auto-pause battle when player switches apps / minimizes tab (mobile & Mini-Program UX guard)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && engine.state === 'playing') {
+    engine.togglePause();
+  }
+});
 
 // Periodic patrol clock refresh while in Lobby
 setInterval(() => {

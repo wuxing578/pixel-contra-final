@@ -5344,7 +5344,7 @@ export class CanvasEngine {
     });
   }
 
-  private getActiveSynergies(): { icon: string; name: string }[] {
+  public getActiveSynergies(): { icon: string; name: string }[] {
     const activeSynergies: { icon: string; name: string }[] = [];
     if ((this.upgrades.skill_thermobaric || 0) > 0 && (this.upgrades.gun_volley || 0) > 0) {
       activeSynergies.push({ icon: '🔥', name: '火焰子弹' });
