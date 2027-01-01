@@ -1826,8 +1826,8 @@ function renderGuide(): void {
     { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸 / 极寒冰尸 🧊', tip: '冰尸受火焰/陨石伤害 +35%；胖尸贴近自爆需优先集火或冰封' },
     { img: './assets/zombie_spitter.png', name: '酸液喷射尸 / 瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满会群体回血，死灵会持续召唤小怪，务必优先点杀！' },
     { img: './assets/zombie_walker.png', name: '幽影刺客 ⚡ / 泰坦重装兵 🦾', tip: '幽影刺客极速侧向闪现突进；泰坦重装兵自带高能护盾' },
-    { img: './assets/zombie_boomer.png', name: '分裂体 🧬 / 疾风潜行者 👻 / 腐蚀自爆虫 ☣️', tip: '分裂体死亡一分为二；潜行者中场隐身突袭；自爆虫死后留下腐蚀毒池' },
-    { img: './assets/zombie_bucket.png', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手周期群体加速；护盾卫周期开启55%减伤盾；干扰体降低我方22%射速，务必优先点杀！' },
+    { img: './assets/enemy_splitter.png', name: '分裂体 🧬 / 疾风潜行者 👻 / 腐蚀自爆虫 ☣️', tip: '分裂体死亡一分为二；潜行者中场隐身突袭；自爆虫死后留下腐蚀毒池' },
+    { img: './assets/enemy_bannerman.png', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手周期群体加速；护盾卫周期开启55%减伤盾；干扰体降低我方22%射速，务必优先点杀！' },
     { img: './assets/zombie_boss.png', name: '32 位章节尸王 Boss 👑（含 4 大主动技）', tip: '掌握红线激光扫射、半血狂暴冲锋、虚空传送门召唤、毒霜污染领域！首杀永久激活全伤 +2% 与防线 +40！' }
   ];
 

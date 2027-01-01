@@ -249,7 +249,16 @@ type AssetKey =
   | 'boomer'
   | 'spitter'
   | 'boss'
-  | 'truck';
+  | 'truck'
+  | 'crate'
+  | 'mine'
+  | 'sawblade'
+  | 'enemy_splitter'
+  | 'enemy_stalker'
+  | 'enemy_acidbug'
+  | 'enemy_bannerman'
+  | 'enemy_reflector'
+  | 'enemy_jammer';
 
 export class CanvasEngine {
   private canvas: HTMLCanvasElement;
@@ -519,7 +528,16 @@ export class CanvasEngine {
       boomer: './assets/zombie_boomer.png',
       spitter: './assets/zombie_spitter.png',
       boss: './assets/zombie_boss.png',
-      truck: './assets/truck.png'
+      truck: './assets/truck.png',
+      crate: './assets/crate.png',
+      mine: './assets/mine.png',
+      sawblade: './assets/sawblade.png',
+      enemy_splitter: './assets/enemy_splitter.png',
+      enemy_stalker: './assets/enemy_stalker.png',
+      enemy_acidbug: './assets/enemy_acidbug.png',
+      enemy_bannerman: './assets/enemy_bannerman.png',
+      enemy_reflector: './assets/enemy_reflector.png',
+      enemy_jammer: './assets/enemy_jammer.png'
     };
     (Object.keys(manifest) as AssetKey[]).forEach((k) => {
       const img = new Image();
@@ -3457,18 +3475,7 @@ export class CanvasEngine {
             ? this.images.bg_void
             : this.images.highway) || this.images.highway;
     if (bg && bg.complete && bg.naturalWidth > 0) {
-      if (isToxicStage || isVoidStage) {
-        ctx.drawImage(bg, 0, 0, STAGE_W, STAGE_H);
-      } else {
-        const segH = Math.round(STAGE_H * 0.82);
-        const topGap = STAGE_H - segH;
-        ctx.save();
-        ctx.translate(0, topGap);
-        ctx.scale(1, -1);
-        ctx.drawImage(bg, 0, 0, STAGE_W, segH);
-        ctx.restore();
-        ctx.drawImage(bg, 0, topGap, STAGE_W, segH);
-      }
+      ctx.drawImage(bg, 0, 0, STAGE_W, STAGE_H);
     } else {
       ctx.fillStyle = '#334155';
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
@@ -3624,25 +3631,32 @@ export class CanvasEngine {
     }
 
     // 2b. Proximity Land Mines on Road
+    const mineImg = this.images.mine;
     for (const m of this.mines) {
       ctx.save();
       ctx.translate(m.x, m.y);
       const blink = Math.sin(this.elapsed * 10 + m.x) > 0;
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#141824';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = blink ? '#ff2e4c' : '#991b1b';
-      ctx.beginPath();
-      ctx.arc(0, 0, 5, 0, Math.PI * 2);
-      ctx.fill();
+      if (mineImg && mineImg.complete && mineImg.naturalWidth > 0) {
+        const ms = blink ? 36 : 33;
+        ctx.drawImage(mineImg, -ms / 2, -ms / 2, ms, ms);
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#141824';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = blink ? '#ff2e4c' : '#991b1b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
     // 3. Supply Crates & Purple Elite Skill Chests
+    const crateImg = this.images.crate;
     for (const c of this.crates) {
       ctx.save();
       ctx.translate(c.x, c.y);
@@ -3653,16 +3667,18 @@ export class CanvasEngine {
       ctx.arc(0, 4, 28 * pulse, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.fillStyle = c.isSkillChest ? '#9333ea' : '#f59e0b';
-      ctx.strokeStyle = '#141824';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(-18, -18, 36, 36, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = c.isSkillChest ? '#f5d0fe' : '#fef08a';
-      ctx.fillRect(-16, -4, 32, 8);
-      ctx.fillRect(-4, -16, 8, 32);
+      if (crateImg && crateImg.complete && crateImg.naturalWidth > 0) {
+        if (c.isSkillChest) ctx.filter = 'hue-rotate(225deg) saturate(1.6) brightness(1.1)';
+        ctx.drawImage(crateImg, -26, -26, 52, 52);
+      } else {
+        ctx.fillStyle = c.isSkillChest ? '#9333ea' : '#f59e0b';
+        ctx.strokeStyle = '#141824';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(-18, -18, 36, 36, 7);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -3721,28 +3737,24 @@ export class CanvasEngine {
       ctx.restore();
     }
 
+    const sawImg = this.images.sawblade;
     for (const s of this.sawblades) {
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot);
-      ctx.fillStyle = s.fiery ? '#ff7b00' : '#cbd5e1';
-      ctx.strokeStyle = s.fiery ? '#fef08a' : '#0f172a';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      const teeth = 10;
-      for (let t = 0; t < teeth * 2; t++) {
-        const ang = (t * Math.PI) / teeth;
-        const rad = t % 2 === 0 ? s.radius : s.radius * 0.68;
-        if (t === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
-        else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+      if (sawImg && sawImg.complete && sawImg.naturalWidth > 0) {
+        const sz = s.radius * 2.25;
+        if (s.fiery) ctx.filter = 'saturate(1.5) brightness(1.18)';
+        ctx.drawImage(sawImg, -sz / 2, -sz / 2, sz, sz);
+      } else {
+        ctx.fillStyle = s.fiery ? '#ff7b00' : '#cbd5e1';
+        ctx.strokeStyle = s.fiery ? '#fef08a' : '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = s.fiery ? '#fef08a' : '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(0, 0, 7, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     }
     const fireTornadoOn = (this.upgrades.skill_thermobaric || 0) > 0;
@@ -3898,9 +3910,21 @@ export class CanvasEngine {
           ? 'boomer'
           : z.kind === 'spitter'
             ? 'spitter'
-            : z.isBoss
-              ? 'boss'
-              : 'walker';
+            : z.kind === 'splitter'
+              ? 'enemy_splitter'
+              : z.kind === 'stalker'
+                ? 'enemy_stalker'
+                : z.kind === 'acidbug'
+                  ? 'enemy_acidbug'
+                  : z.kind === 'bannerman'
+                    ? 'enemy_bannerman'
+                    : z.kind === 'reflector'
+                      ? 'enemy_reflector'
+                      : z.kind === 'jammer'
+                        ? 'enemy_jammer'
+                        : z.isBoss
+                          ? 'boss'
+                          : 'walker';
     const img = this.images[key];
     const wobble = z.freezeTimer > 0 ? 0 : Math.sin(this.elapsed * (z.kind === 'runner' ? 14 : 7.5) + z.id);
     const hop = Math.abs(wobble) * 5;
@@ -3995,19 +4019,8 @@ export class CanvasEngine {
       ctx.filter = 'hue-rotate(215deg) saturate(2.0)';
     } else if (z.kind === 'healer') {
       ctx.filter = 'hue-rotate(75deg) saturate(1.8) brightness(1.12)';
-    } else if (z.kind === 'splitter') {
-      ctx.filter = 'hue-rotate(55deg) saturate(1.9) brightness(1.12)';
     } else if (z.kind === 'stalker') {
-      ctx.globalAlpha = z.y < 350 ? 0.34 : 0.92;
-      ctx.filter = 'hue-rotate(230deg) saturate(1.8)';
-    } else if (z.kind === 'acidbug') {
-      ctx.filter = 'hue-rotate(90deg) saturate(2.4) brightness(1.15)';
-    } else if (z.kind === 'bannerman') {
-      ctx.filter = 'hue-rotate(-30deg) saturate(1.9) brightness(1.06)';
-    } else if (z.kind === 'reflector') {
-      ctx.filter = 'hue-rotate(165deg) saturate(1.6) brightness(1.2)';
-    } else if (z.kind === 'jammer') {
-      ctx.filter = 'hue-rotate(265deg) saturate(2.0) brightness(1.05)';
+      ctx.globalAlpha = z.y < 350 ? 0.36 : 0.96;
     }
 
     if (img && img.complete && img.naturalWidth > 0) {
