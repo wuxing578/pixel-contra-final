@@ -1672,10 +1672,16 @@ function renderGems(): void {
       selGem.name = next.name;
       selGem.stat = next.stat;
       const starLv = selGem.stars || 0;
-      selGem.value =
+      const rawVal =
         starLv > 0
-          ? Math.max(next.value + starLv, Math.round(next.value * Math.pow(1.25, starLv)))
+          ? Math.max(next.value + starLv, Math.round(next.value * Math.pow(1.18, starLv)))
           : next.value;
+      selGem.value =
+        selGem.stat === 'cooldown'
+          ? Math.min(35, rawVal)
+          : selGem.stat === 'wallArmor'
+            ? Math.min(45, rawVal)
+            : rawVal;
       const m = GEM_STAT_META[selGem.stat];
       selGem.desc = starLv > 0 ? `${m.short} ${m.fmt(selGem.value)}（★${starLv}突破）` : next.desc;
       persistSave(save);
@@ -1689,10 +1695,13 @@ function renderGems(): void {
     const salvBtn = document.getElementById('insp-salvage');
     if (salvBtn) {
       salvBtn.addEventListener('click', () => {
-        const refund =
-          selGem.rarity === 'mythic' ? 200 : selGem.rarity === 'legendary' ? 100 : selGem.rarity === 'epic' ? 45 : selGem.rarity === 'rare' ? 25 : 12;
+        const goldRefund =
+          selGem.rarity === 'mythic' ? 3600 : selGem.rarity === 'legendary' ? 1500 : selGem.rarity === 'epic' ? 600 : selGem.rarity === 'rare' ? 260 : 120;
+        const fireRefund =
+          selGem.rarity === 'mythic' ? 70 : selGem.rarity === 'legendary' ? 35 : selGem.rarity === 'epic' ? 16 : selGem.rarity === 'rare' ? 8 : 4;
         save.gems = save.gems.filter((x) => x.uid !== selGem.uid);
-        save.credits += refund;
+        save.gold += goldRefund;
+        save.smeltCharge = (save.smeltCharge || 0) + fireRefund;
         selectedGemUid = null;
         persistSave(save);
         engine.updateSaveRef(save);
@@ -1700,6 +1709,7 @@ function renderGems(): void {
         sound.playPickup(1.3);
         renderGems();
         updateTopBarAndDots();
+        showToast(`🔥 已分解宝石：回收 💰+${goldRefund.toLocaleString()} · 炉火 +${fireRefund}`);
       });
     }
   } else {
