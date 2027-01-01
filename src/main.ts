@@ -2758,7 +2758,7 @@ function renderWardrobe(): void {
     stage.style.borderColor = curSk.haloColor;
     stage.style.background = isMythicPoster
       ? `linear-gradient(180deg, rgba(10,16,34,0.28) 0%, rgba(10,16,34,0.06) 44%, rgba(10,16,34,0.92) 86%), url('./${stagePoster}') center 18% / cover no-repeat`
-      : `linear-gradient(180deg, rgba(10,16,34,0.52) 0%, rgba(10,16,34,0.92) 82%), url('./${stagePoster}') center 22% / cover no-repeat`;
+      : `radial-gradient(circle at 50% 38%, ${curSk.haloColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     stage.innerHTML = `
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div>
@@ -2769,7 +2769,7 @@ function renderWardrobe(): void {
       </div>
       <div class="stage-arena">
         <button id="btn-hero-prev" class="stage-peek left"><img src="./${prevSk.sprite || prevHero.sprite}" /><span class="stage-peek-tag">◀ ${prevHero.name.slice(0, 4)}</span></button>
-        ${isMythicPoster ? '<div style="width:288px;height:288px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:288px;height:288px;z-index:2;" />`}
+        ${isMythicPoster ? '<div style="width:300px;height:300px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:304px;height:304px;z-index:2;" />`}
         <button id="btn-hero-next" class="stage-peek right"><img src="./${nextSk.sprite || nextHero.sprite}" /><span class="stage-peek-tag">${nextHero.name.slice(0, 4)} ▶</span></button>
       </div>
       <div class="stage-orb-bar" id="hero-skin-rail"></div>
@@ -2789,13 +2789,11 @@ function renderWardrobe(): void {
     const goPrevHero = () => {
       previewHeroId = prevHero.id;
       previewSkinId = getEquippedSkinForHero(prevHero.id, save.equippedSkinsByHero).id;
-      previewBackView = false;
       renderWardrobe();
     };
     const goNextHero = () => {
       previewHeroId = nextHero.id;
       previewSkinId = getEquippedSkinForHero(nextHero.id, save.equippedSkinsByHero).id;
-      previewBackView = false;
       renderWardrobe();
     };
     stage.querySelector('#btn-hero-prev')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.05); goPrevHero(); });
@@ -2809,10 +2807,10 @@ function renderWardrobe(): void {
       const orb = document.createElement('button');
       orb.className = `stage-orb-pill ${isAct ? 'active' : ''}`;
       orb.title = `${sk.name}：${sk.bonusDesc}`;
-      orb.innerHTML = `<img src="./${sk.sprite || h.sprite}" style="width:22px;height:22px;object-fit:contain;border-radius:50%;" /><span>${sk.name.slice(0, 5)}${isEq ? '✓' : ''}</span>`;
+      const shortSkinName = sk.name.replace(/·典藏$/, '').slice(0, 5);
+      orb.innerHTML = `<img src="./${sk.sprite || h.sprite}" style="width:20px;height:20px;object-fit:cover;border-radius:50%;" /><span>${shortSkinName}${isEq ? '✓' : ''}</span>`;
       orb.addEventListener('click', () => {
         previewSkinId = sk.id;
-        previewBackView = false;
         sound.unlock();
         sound.playPickup(1.15);
         renderWardrobe();
@@ -3412,6 +3410,13 @@ $('btn-acc-do-register').addEventListener('click', () => {
   activeAccTab = 'profile';
   syncAccTabs();
   switchActiveLocalAccount(res.account.id);
+  try { localStorage.setItem('sw_auth_ack', '1'); } catch {}
+  syncSplashAccountPill();
+  const sc = document.getElementById('splash-cover');
+  if (sc && sc.style.display !== 'none') {
+    accountModal.classList.add('hidden');
+    dismissSplashCover();
+  }
 });
 $('btn-acc-do-login').addEventListener('click', () => {
   const username = ($<HTMLInputElement>('inp-login-user').value || '').trim();
@@ -3425,6 +3430,28 @@ $('btn-acc-do-login').addEventListener('click', () => {
   activeAccTab = 'profile';
   syncAccTabs();
   switchActiveLocalAccount(res.account.id);
+  try { localStorage.setItem('sw_auth_ack', '1'); } catch {}
+  syncSplashAccountPill();
+  const sc = document.getElementById('splash-cover');
+  if (sc && sc.style.display !== 'none') {
+    accountModal.classList.add('hidden');
+    dismissSplashCover();
+  }
+});
+$('btn-acc-logout').addEventListener('click', () => {
+  try { localStorage.removeItem('sw_auth_ack'); } catch {}
+  const sc = document.getElementById('splash-cover');
+  if (sc) {
+    sc.style.display = 'flex';
+    sc.style.opacity = '1';
+    sc.style.pointerEvents = 'auto';
+  }
+  syncSplashAccountPill();
+  activeAccTab = 'login';
+  syncAccTabs();
+  renderAccountModal();
+  accountModal.classList.remove('hidden');
+  showToast('🚪 已退出当前账号，请登录或注册新通行证');
 });
 document.querySelectorAll<HTMLButtonElement>('.oauth-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -3724,17 +3751,72 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && engine.state === 'playing') engine.togglePause();
 });
 
-// Startup Splash Cover dismissal (1-tap enter + audio unlock!)
+// Startup Splash Cover + Smart Commercial Auth Flow (Remembered -> 1-tap enter; First-time -> Login/Register or Guest)
+function dismissSplashCover(): void {
+  const sc = document.getElementById('splash-cover');
+  if (!sc) return;
+  sound.unlock();
+  sound.playOverdrive();
+  sc.style.opacity = '0';
+  sc.style.pointerEvents = 'none';
+  window.setTimeout(() => {
+    sc.style.display = 'none';
+  }, 360);
+}
+
+function syncSplashAccountPill(): void {
+  const pill = document.getElementById('btn-splash-account');
+  const guestBtn = document.getElementById('btn-splash-guest');
+  const cur = getActiveAccount();
+  const hasAuth = cur.username !== 'commander' || localStorage.getItem('sw_auth_ack') === '1';
+  if (pill) {
+    pill.textContent = hasAuth ? `👤 ${cur.nickname} · 切换` : '🔑 登录 / 注册';
+  }
+  if (guestBtn) {
+    guestBtn.style.display = hasAuth ? 'none' : 'inline-block';
+  }
+}
+
 const splashCover = document.getElementById('splash-cover');
 if (splashCover) {
-  const dismissSplash = () => {
-    sound.unlock();
-    sound.playOverdrive();
-    splashCover.style.opacity = '0';
-    splashCover.style.pointerEvents = 'none';
-    window.setTimeout(() => splashCover.remove(), 360);
-  };
-  splashCover.addEventListener('click', dismissSplash, { once: true });
+  syncSplashAccountPill();
+  const accBtn = document.getElementById('btn-splash-account');
+  const enterBtn = document.getElementById('btn-enter-game');
+  const guestBtn = document.getElementById('btn-splash-guest');
+
+  if (accBtn) {
+    accBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = getActiveAccount();
+      activeAccTab = cur.username !== 'commander' ? 'profile' : 'login';
+      syncAccTabs();
+      renderAccountModal();
+      accountModal.classList.remove('hidden');
+    });
+  }
+  if (enterBtn) {
+    enterBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cur = getActiveAccount();
+      const hasAuth = cur.username !== 'commander' || localStorage.getItem('sw_auth_ack') === '1';
+      if (hasAuth) {
+        dismissSplashCover();
+      } else {
+        activeAccTab = 'login';
+        syncAccTabs();
+        renderAccountModal();
+        accountModal.classList.remove('hidden');
+        showToast('🔑 请登录或注册指挥官通行证（也可点下方“游客快速试玩”）');
+      }
+    });
+  }
+  if (guestBtn) {
+    guestBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      try { localStorage.setItem('sw_auth_ack', '1'); } catch {}
+      dismissSplashCover();
+    });
+  }
 }
 
 // Periodic patrol clock refresh while in Lobby

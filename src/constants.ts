@@ -692,6 +692,26 @@ export const HERO_SKINS: HeroSkinDef[] = [
     cdBonus: 0,
     wallBonus: 180
   },
+  {
+    id: 'pyro_mythic',
+    heroId: 'pyro',
+    name: '焚天炎帝·典藏',
+    icon: '👑',
+    tier: 'mythic',
+    unlockCmdLv: 19,
+    fullPoster: 'assets/poster_pyro.jpg',
+    sprite: 'assets/poster_pyro.jpg',
+    battleBackSprite: 'assets/skin_pyro_demon_back.png',
+    cost: 6880,
+    bonusDesc: '【2.5D真人至臻典藏】全伤 +26% · 暴击 +8% · 冷却 -8% · 防线 +380',
+    cssFilter: 'none',
+    haloColor: '#ff7b00',
+    bulletColor: '#fb923c',
+    dmgBonus: 0.26,
+    critBonus: 0.08,
+    cdBonus: 0.08,
+    wallBonus: 380
+  },
 
   // ===== ❄️ 极寒魅影 专属皮肤 =====
   {
@@ -973,6 +993,26 @@ export const HERO_SKINS: HeroSkinDef[] = [
     cdBonus: 0.06,
     wallBonus: 260
   },
+  {
+    id: 'alchemist_mythic',
+    heroId: 'alchemist',
+    name: '生化女皇·典藏',
+    icon: '👑',
+    tier: 'mythic',
+    unlockCmdLv: 24,
+    fullPoster: 'assets/poster_alchemist.jpg',
+    sprite: 'assets/poster_alchemist.jpg',
+    battleBackSprite: 'assets/skin_alchemist_nuke_back.png',
+    cost: 7680,
+    bonusDesc: '【2.5D真人至臻典藏】全伤 +28% · 暴击 +8% · 冷却 -10% · 防线 +420',
+    cssFilter: 'none',
+    haloColor: '#4ade80',
+    bulletColor: '#86efac',
+    dmgBonus: 0.28,
+    critBonus: 0.08,
+    cdBonus: 0.1,
+    wallBonus: 420
+  },
 
   // ===== 🌸 绯樱剑姬 专属皮肤 =====
   {
@@ -1029,6 +1069,26 @@ export const HERO_SKINS: HeroSkinDef[] = [
     cdBonus: 0.07,
     wallBonus: 280
   },
+  {
+    id: 'sakura_mythic',
+    heroId: 'sakura',
+    name: '绯樱神姬·典藏',
+    icon: '👑',
+    tier: 'mythic',
+    unlockCmdLv: 26,
+    fullPoster: 'assets/poster_sakura.jpg',
+    sprite: 'assets/poster_sakura.jpg',
+    battleBackSprite: 'assets/skin_sakura_shogun_back.png',
+    cost: 8280,
+    bonusDesc: '【2.5D真人至臻典藏】全伤 +30% · 暴击 +10% · 冷却 -10% · 防线 +460',
+    cssFilter: 'none',
+    haloColor: '#fb7185',
+    bulletColor: '#fda4af',
+    dmgBonus: 0.3,
+    critBonus: 0.1,
+    cdBonus: 0.1,
+    wallBonus: 460
+  },
 
   // ===== 🔮 星海歌姬 专属皮肤 =====
   {
@@ -1084,6 +1144,26 @@ export const HERO_SKINS: HeroSkinDef[] = [
     critBonus: 0.06,
     cdBonus: 0.08,
     wallBonus: 300
+  },
+  {
+    id: 'stella_mythic',
+    heroId: 'stella',
+    name: '星海女神·典藏',
+    icon: '👑',
+    tier: 'mythic',
+    unlockCmdLv: 28,
+    fullPoster: 'assets/poster_stella.jpg',
+    sprite: 'assets/poster_stella.jpg',
+    battleBackSprite: 'assets/skin_stella_empress_back.png',
+    cost: 8880,
+    bonusDesc: '【2.5D真人至臻典藏】全伤 +32% · 暴击 +10% · 冷却 -12% · 防线 +500',
+    cssFilter: 'none',
+    haloColor: '#a855f7',
+    bulletColor: '#e879f9',
+    dmgBonus: 0.32,
+    critBonus: 0.1,
+    cdBonus: 0.12,
+    wallBonus: 500
   }
 ];
 
