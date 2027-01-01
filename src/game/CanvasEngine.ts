@@ -298,7 +298,7 @@ export class CanvasEngine {
 
   // Progression
   private xp = 0;
-  private xpToNext = 34;
+  private xpToNext = 48;
   private level = 1;
   private wave = 1;
   private waveTimer = 28;
@@ -656,7 +656,7 @@ export class CanvasEngine {
 
     this.aimAngle = -Math.PI / 2;
     this.xp = 0;
-    this.xpToNext = 34;
+    this.xpToNext = 48;
     this.level = 1;
     this.wave = 1;
     this.waveTimer = 28;
@@ -3199,8 +3199,13 @@ export class CanvasEngine {
       const comboMult = 1 + Math.min(1.5, this.combo * 0.03);
       this.score += Math.round(z.scoreValue * comboMult);
       const dailyCred = this.save.selectedMode === 'daily' ? getTodayDailyModifier().creditMult : 1;
-      const stageGoldMult = Math.min(8, this.getCurrentStage().creditMult) * dailyCred * (this.weatherEvent === 'goldrush' ? 2.0 : 1);
-      const rawGold = z.creditValue * 2.4 * stageGoldMult * (1 + this.save.meta.greed * 0.1);
+      const isEndlessMode = this.save.selectedMode === 'endless';
+      const baseModeGoldMult = isEndlessMode
+        ? 1.2 + Math.min(2.4, this.wave * 0.08)
+        : Math.min(4.5, this.getCurrentStage().creditMult);
+      const endlessDiminish = isEndlessMode && this.wave > 25 ? 0.45 : isEndlessMode && this.wave > 15 ? 0.68 : 1;
+      const stageGoldMult = baseModeGoldMult * dailyCred * (this.weatherEvent === 'goldrush' ? 1.8 : 1) * endlessDiminish;
+      const rawGold = z.creditValue * 1.45 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
       this.goldEarned += Math.max(1, Math.round(rawGold));
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
 
@@ -3228,7 +3233,7 @@ export class CanvasEngine {
       if (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
-        this.xpToNext = Math.round(34 + this.level * 22 + Math.pow(this.level, 1.35) * 7);
+        this.xpToNext = Math.round(48 + this.level * 36 + Math.pow(this.level, 1.68) * 14);
         this.triggerLevelUp();
       }
     }
@@ -3246,8 +3251,8 @@ export class CanvasEngine {
     if (avail.length === 0) {
       this.endlessBonusMult += 0.08;
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + 180);
-      this.goldEarned += 350;
-      this.showBanner(`🔥 满级狂暴！全伤 +8% · 防线 +180 · 💰 +350`, 1.8);
+      this.goldEarned += 180;
+      this.showBanner(`🔥 满级狂暴！全伤 +8% · 防线 +180 · 💰 +180`, 1.8);
       this.sound.playLevelUp();
       return;
     }
