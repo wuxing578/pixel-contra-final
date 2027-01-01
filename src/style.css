@@ -1160,19 +1160,27 @@ body {
   box-shadow: 0 0 14px rgba(255, 212, 59, 0.35);
 }
 
-.gem-card.rarity-rare {
+.gem-card.rarity-common {
   background: linear-gradient(180deg, #1e3a8a, #172554);
+  border-color: #38bdf8;
+}
+.gem-card.rarity-rare {
+  background: linear-gradient(180deg, #6b21a8, #3b0764);
+  border-color: #c084fc;
 }
 .gem-card.rarity-epic {
-  background: linear-gradient(180deg, #581c87, #3b0764);
+  background: linear-gradient(180deg, #b45309, #451a03);
+  border-color: #fbbf24;
 }
 .gem-card.rarity-legendary {
-  background: linear-gradient(180deg, #92400e, #451a03);
-}
-.gem-card.rarity-mythic {
   background: linear-gradient(180deg, #be123c, #4c0519);
   border-color: #fb7185;
-  box-shadow: 0 0 16px rgba(244, 63, 94, 0.55);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.45);
+}
+.gem-card.rarity-mythic {
+  background: linear-gradient(145deg, #9d174d, #312e81 52%, #b45309);
+  border-color: #ffd43b;
+  box-shadow: 0 0 18px rgba(255, 212, 59, 0.58);
 }
 
 .dps-box {
@@ -2149,26 +2157,36 @@ body {
   box-shadow: 0 0 10px rgba(255, 212, 59, 0.4);
 }
 
+.gem-tile.rarity-common,
+.gem-slot-box.rarity-common {
+  background: linear-gradient(180deg, #1e3a8a, #172554);
+  border-color: #38bdf8;
+}
+
 .gem-tile.rarity-rare,
 .gem-slot-box.rarity-rare {
-  background: linear-gradient(180deg, #1e3a8a, #172554);
+  background: linear-gradient(180deg, #6b21a8, #3b0764);
+  border-color: #c084fc;
 }
 
 .gem-tile.rarity-epic,
 .gem-slot-box.rarity-epic {
-  background: linear-gradient(180deg, #6b21a8, #3b0764);
+  background: linear-gradient(180deg, #b45309, #451a03);
+  border-color: #fbbf24;
 }
 
 .gem-tile.rarity-legendary,
 .gem-slot-box.rarity-legendary {
-  background: linear-gradient(180deg, #b45309, #451a03);
+  background: linear-gradient(180deg, #be123c, #4c0519);
+  border-color: #fb7185;
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.45);
 }
 
 .gem-tile.rarity-mythic,
 .gem-slot-box.rarity-mythic {
-  background: linear-gradient(180deg, #be123c, #4c0519);
-  border-color: #fb7185;
-  box-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+  background: linear-gradient(145deg, #9d174d, #312e81 52%, #b45309);
+  border-color: #ffd43b;
+  box-shadow: 0 0 14px rgba(255, 212, 59, 0.55), inset 0 0 10px rgba(251, 113, 133, 0.25);
 }
 
 .gem-tile-badge {
