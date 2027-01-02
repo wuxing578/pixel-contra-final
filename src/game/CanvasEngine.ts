@@ -925,7 +925,7 @@ export class CanvasEngine {
     this.bhTimer = 4.2;
     this.meteorTimer = 3.6;
     this.chainTimer = 2.2;
-    this.crateTimer = this.hasRelic('golden_compass') ? 22 : 30;
+    this.crateTimer = this.hasRelic('golden_compass') ? 38 : 52;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
     this.petTimer = 1.6;
@@ -2303,7 +2303,7 @@ export class CanvasEngine {
 
     this.crateTimer -= dt;
     if (this.crateTimer <= 0 && this.crates.length < 1) {
-      this.crateTimer = this.hasRelic('golden_compass') ? 28 : 42;
+      this.crateTimer = this.hasRelic('golden_compass') ? 54 : 72;
       this.crates.push({
         x: ROAD_LEFT + 70 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 140),
         y: -40,
@@ -2738,6 +2738,26 @@ export class CanvasEngine {
         const weatherSpd =
           this.weatherEvent === 'blizzard' ? 0.7 : this.weatherEvent === 'bloodfrenzy' ? 1.18 : 1;
         z.y += z.speed * burnSlow * electroSlow * hasteBoost * stalkerBurst * weatherSpd * dt;
+
+        // Footstep asphalt dust puffs for sprinters & heavy stompers (strictly capped for 60fps!)
+        if (this.particles.length < 160 && z.y > 40) {
+          const isSprinter = z.kind === 'runner' || z.kind === 'assassin' || z.kind === 'stalker';
+          const isHeavy = z.isBoss || z.kind === 'juggernaut';
+          if ((isSprinter && Math.random() < dt * 5.5) || (isHeavy && Math.random() < dt * 3.5)) {
+            this.particles.push({
+              x: z.x + (Math.random() - 0.5) * z.size * 0.34,
+              y: z.y + z.size * 0.34,
+              vx: (Math.random() - 0.5) * 18,
+              vy: -18 - Math.random() * 14,
+              size: isHeavy ? 8 + Math.random() * 5 : 4 + Math.random() * 3,
+              color: isHeavy ? 'rgba(148, 163, 184, 0.38)' : 'rgba(203, 213, 225, 0.32)',
+              alpha: 0.45,
+              life: 0.32,
+              maxLife: 0.32,
+              kind: 'smoke'
+            });
+          }
+        }
       } else {
         z.attackTimer -= dt;
         if (z.attackTimer <= 0) {
@@ -3587,7 +3607,7 @@ export class CanvasEngine {
       });
       this.waveTimer = 4;
     } else {
-      if (z.isElite && Math.random() < 0.14) {
+      if (z.isElite && this.crates.length === 0 && Math.random() < 0.06) {
         this.crates.push({
           x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
           y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
@@ -4161,40 +4181,33 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // 1c. Subtle Tactical Weapon Engagement Range Line on Road (for short/mid-range weapons)
+    // 1c. Ultra-Clean Subtle Tactical Range Line strictly inset inside the asphalt lane (zero guardrail overlap, zero text clutter!)
     if (this.state === 'playing') {
       const wep = this.getCurrentWeapon();
       if (wep.id !== 'sniper') {
         const rangeY = wep.id === 'shotgun' ? 340 : wep.id === 'gatling' ? 245 : 175;
         const anyInRange = this.zombies.some((z) => z.hp > 0 && z.y >= rangeY);
-        const rangeLabel = wep.id === 'shotgun' ? '💥 霰弹有效射程' : wep.id === 'gatling' ? '⚙️ 机枪有效射程' : '🔫 步枪有效射程';
+        const laneL = 148;
+        const laneR = STAGE_W - 148;
         ctx.save();
         ctx.strokeStyle = wep.color || '#38bdf8';
-        ctx.globalAlpha = anyInRange ? 0.42 : 0.22;
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([8, 6]);
+        ctx.globalAlpha = anyInRange ? 0.36 : 0.16;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([7, 7]);
         ctx.beginPath();
-        ctx.moveTo(ROAD_LEFT + 10, rangeY);
-        ctx.lineTo(ROAD_RIGHT - 10, rangeY);
+        ctx.moveTo(laneL, rangeY);
+        ctx.lineTo(laneR, rangeY);
         ctx.stroke();
         ctx.setLineDash([]);
-        // Crisp dark pill badge inset inside the road lane so it never overlaps guardrail artwork
-        ctx.font = '800 10px "Segoe UI", sans-serif';
-        const tw = ctx.measureText(rangeLabel).width;
-        const pillW = tw + 14;
-        const pillX = ROAD_RIGHT - 16 - pillW;
-        const pillY = rangeY - 21;
-        ctx.globalAlpha = anyInRange ? 0.85 : 0.62;
-        ctx.fillStyle = 'rgba(8, 13, 28, 0.78)';
-        ctx.strokeStyle = wep.color || '#38bdf8';
-        ctx.lineWidth = 1;
+        // Minimal tactical end-ticks inside asphalt lane
+        ctx.globalAlpha = anyInRange ? 0.55 : 0.25;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(pillX, pillY, pillW, 17, 8);
-        ctx.fill();
+        ctx.moveTo(laneL, rangeY - 4);
+        ctx.lineTo(laneL, rangeY + 4);
+        ctx.moveTo(laneR, rangeY - 4);
+        ctx.lineTo(laneR, rangeY + 4);
         ctx.stroke();
-        ctx.fillStyle = wep.color || '#38bdf8';
-        ctx.textAlign = 'center';
-        ctx.fillText(rangeLabel, pillX + pillW / 2, pillY + 12);
         ctx.restore();
       }
     }
@@ -4564,8 +4577,73 @@ export class CanvasEngine {
                             })()
                           : 'walker';
     const img = this.images[key];
-    const wobble = z.freezeTimer > 0 ? 0 : Math.sin(this.elapsed * (z.kind === 'runner' ? 14 : 7.5) + z.id);
-    const hop = Math.abs(wobble) * 5;
+    // 5-Archetype Commercial Procedural Locomotion Gaits (Sprint / Heavy Stomp / Hover / Shamble)
+    // + Foot-anchored Squash-and-Stretch, Hit-Recoil & Wall-Attack Lunge!
+    const isFrozenOrStunned = z.freezeTimer > 0 || z.stunTimer > 0;
+    const isSprinter = z.kind === 'runner' || z.kind === 'assassin' || z.kind === 'stalker' || z.kind === 'acidbug';
+    const isHeavy = z.isBoss || z.kind === 'juggernaut' || z.kind === 'shieldbearer' || z.kind === 'bucket' || z.kind === 'boomer';
+    const isFloater = z.kind === 'necro' || z.kind === 'jammer' || z.kind === 'reflector' || z.kind === 'healer';
+    const phase = this.elapsed * (isSprinter ? 16.5 : isHeavy ? 5.2 : isFloater ? 3.8 : 8.2) + z.id * 1.37;
+    const sinP = isFrozenOrStunned ? 0 : Math.sin(phase);
+    const absSinP = Math.abs(sinP);
+
+    let hop = 0;
+    let tilt = 0;
+    let sx = 1;
+    let sy = 1;
+    let shadowScale = 1;
+
+    if (!isFrozenOrStunned) {
+      if (isSprinter) {
+        // Aggressive forward-leaning high-tempo sprint stride
+        hop = absSinP * 8.5;
+        tilt = sinP * 0.13;
+        sx = 0.94 + (1 - absSinP) * 0.08;
+        sy = 1.06 - (1 - absSinP) * 0.07;
+        shadowScale = 1 - absSinP * 0.18;
+      } else if (isHeavy) {
+        // Ground-pounding heavy march with weight compression on footfall
+        const stomp = Math.pow(1 - absSinP, 2);
+        hop = absSinP * 3.5;
+        tilt = sinP * 0.04;
+        sx = 1 + stomp * 0.075;
+        sy = 1 - stomp * 0.065;
+        shadowScale = 1 + stomp * 0.08;
+      } else if (isFloater) {
+        // Smooth mystical/sci-fi levitation bobbing
+        hop = 6 + sinP * 5.5;
+        tilt = Math.cos(phase * 0.5) * 0.045;
+        sx = 1 + sinP * 0.025;
+        sy = 1 - sinP * 0.025;
+        shadowScale = 0.88 - sinP * 0.12;
+      } else {
+        // Asymmetric classic zombie shamble limp
+        hop = absSinP * 5.2;
+        tilt = sinP * 0.095 + 0.02;
+        sx = 1 + (1 - absSinP) * 0.045;
+        sy = 1 - (1 - absSinP) * 0.04;
+        shadowScale = 1 - absSinP * 0.1;
+      }
+    }
+
+    // Impact Hit-Recoil Squash (instant crisp punch when bullets strike!)
+    let hitKnockY = 0;
+    if (z.flashTimer > 0) {
+      const hitK = Math.min(1, z.flashTimer / 0.08);
+      sx *= 1 + hitK * 0.12;
+      sy *= 1 - hitK * 0.11;
+      hitKnockY = hitK * 3.5;
+    }
+
+    // Melee Attack Lunge when biting/slamming the fortress wall!
+    let lungeY = 0;
+    const stopY = z.kind === 'spitter' ? 490 : z.kind === 'healer' || z.kind === 'necro' || z.kind === 'jammer' ? 430 : WALL_Y - 18 - z.radius * 0.45;
+    if (!isFrozenOrStunned && z.y >= stopY - 6 && z.attackTimer < 0.24) {
+      const lungeK = Math.sin((1 - z.attackTimer / 0.24) * Math.PI);
+      lungeY = lungeK * (z.isBoss ? 14 : 9);
+      sy *= 1 + lungeK * 0.08;
+      sx *= 1 - lungeK * 0.05;
+    }
 
     ctx.save();
     ctx.translate(z.x, z.y);
@@ -4632,14 +4710,17 @@ export class CanvasEngine {
       ctx.ellipse(0, z.size * 0.34, z.size * 0.48 * pulse, z.size * 0.22 * pulse, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(10, 14, 24, 0.42)';
+    ctx.fillStyle = 'rgba(10, 14, 24, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(0, z.size * 0.36, z.size * 0.32, z.size * 0.13, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, z.size * 0.36, z.size * 0.32 * shadowScale, z.size * 0.13 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Foot-anchored transform so squash/stretch, sprint stride & hit-recoil pivot naturally from boots!
+    const footY = z.size * 0.36;
     ctx.save();
-    ctx.translate(0, -hop);
-    ctx.rotate(wobble * 0.08);
+    ctx.translate(0, footY - hop + lungeY - hitKnockY);
+    ctx.rotate(tilt);
+    ctx.scale(sx, sy);
     if (z.flashTimer > 0) {
       ctx.filter = 'brightness(2.2)';
     } else if (z.freezeTimer > 0) {
@@ -4662,7 +4743,7 @@ export class CanvasEngine {
     }
 
     if (img && img.complete && img.naturalWidth > 0) {
-      ctx.drawImage(img, -z.size / 2, -z.size * 0.62, z.size, z.size);
+      ctx.drawImage(img, -z.size / 2, -z.size * 0.62 - footY, z.size, z.size);
     }
     ctx.restore();
 
