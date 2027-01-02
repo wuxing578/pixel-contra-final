@@ -404,10 +404,10 @@ export class CanvasEngine {
 
   // Progression
   private xp = 0;
-  private xpToNext = 120;
+  private xpToNext = 240;
   private level = 1;
   private wave = 1;
-  private waveTimer = 28;
+  private waveTimer = 19;
   private spawnTimer = 0.5;
   private score = 0;
   private goldEarned = 0;
@@ -871,10 +871,10 @@ export class CanvasEngine {
 
     this.aimAngle = -Math.PI / 2;
     this.xp = 0;
-    this.xpToNext = 120;
+    this.xpToNext = 240;
     this.level = 1;
     this.wave = 1;
-    this.waveTimer = 28;
+    this.waveTimer = 19;
     this.spawnTimer = 0.4;
     this.score = 0;
     this.goldEarned = 0;
@@ -948,7 +948,7 @@ export class CanvasEngine {
         : this.save.selectedMode === 'daily'
           ? `每日挑战：${getTodayDailyModifier().name}`
           : this.save.selectedMode === 'campaign'
-            ? `闯关·${DIFFICULTIES[this.save.selectedDifficulty].name}(10波)`
+            ? `闯关·${DIFFICULTIES[this.save.selectedDifficulty].name}(20波)`
             : '无尽挑战';
     this.showBanner(`${stage.icon} ${stage.name} · ${modeLabel}`, 2.6);
     this.emitHud();
@@ -2190,11 +2190,11 @@ export class CanvasEngine {
       this.waveTimer -= dt;
       if (this.waveTimer <= 0) {
         this.wave++;
-        this.waveTimer = 26;
+        this.waveTimer = 18;
         const isCampaign = this.save.selectedMode === 'campaign';
-        if (isCampaign && (this.wave === 5 || this.wave === 10)) {
+        if (isCampaign && (this.wave === 7 || this.wave === 14 || this.wave === 20)) {
           this.spawnBoss();
-        } else if (!isCampaign && this.wave % 3 === 0) {
+        } else if (!isCampaign && this.wave % 4 === 0) {
           this.spawnBoss();
         } else if (this.wave % 5 === 0) {
           this.triggerWeatherEvent();
@@ -2512,8 +2512,8 @@ export class CanvasEngine {
 
   private spawnBoss(): void {
     const isCampaign = this.save.selectedMode === 'campaign';
-    const isFinalBoss = isCampaign && this.wave === 10;
-    const tier = isCampaign ? (isFinalBoss ? 2 : 1) : Math.max(1, Math.floor(this.wave / 3));
+    const isFinalBoss = isCampaign && this.wave === 20;
+    const tier = isCampaign ? (isFinalBoss ? 3 : this.wave >= 14 ? 2 : 1) : Math.max(1, Math.floor(this.wave / 4));
     const chapterIdx = Math.floor((this.getCurrentStage().index - 1) / 8); // 0..3
     const bossIdx = (chapterIdx * 4 + (tier - 1) % 4) % BOSS_ROSTER_16.length;
     const bossDef = BOSS_ROSTER_16[bossIdx];
@@ -3455,8 +3455,8 @@ export class CanvasEngine {
       this.addRunDiamonds(5);
       this.goldEarned += Math.round(280 * this.getCurrentStage().creditMult);
 
-      // Campaign Mode Wave 10 Final Boss Defeated => VICTORY!
-      if (this.save.selectedMode === 'campaign' && this.wave >= 10) {
+      // Campaign Mode Wave 20 Final Boss Defeated => VICTORY!
+      if (this.save.selectedMode === 'campaign' && this.wave >= 20) {
         this.triggerCampaignVictory();
         return;
       }
@@ -3473,7 +3473,7 @@ export class CanvasEngine {
       });
       this.waveTimer = 4;
     } else {
-      if (z.isElite && Math.random() < 0.24) {
+      if (z.isElite && Math.random() < 0.14) {
         this.crates.push({
           x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
           y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
@@ -3549,12 +3549,12 @@ export class CanvasEngine {
         this.sound.playLevelUp();
       }
 
-      const waveXpDamp = this.wave > 10 ? Math.max(0.28, 1 - (this.wave - 10) * 0.065) : 1;
+      const waveXpDamp = this.wave > 8 ? Math.max(0.22, 1 - (this.wave - 8) * 0.055) : 1;
       this.xp += z.xpValue * waveXpDamp;
       if (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
-        this.xpToNext = Math.round(75 + this.level * 72 + Math.pow(this.level, 1.88) * 16);
+        this.xpToNext = Math.round(180 + this.level * 165 + Math.pow(this.level, 2.05) * 38);
         this.triggerLevelUp();
       }
     }

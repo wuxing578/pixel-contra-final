@@ -448,7 +448,7 @@ function renderHud(hud: HudSnapshot): void {
   $('hud-level').textContent = String(hud.level);
   $('hud-xp-fill').style.width = `${Math.max(0, Math.min(100, (hud.xp / hud.xpToNext) * 100))}%`;
   $('hud-wave').textContent =
-    save.selectedMode === 'campaign' ? `${hud.wave}/10` : String(hud.wave);
+    save.selectedMode === 'campaign' ? `${hud.wave}/20` : String(hud.wave);
   $('hud-wave-time').textContent = String(hud.waveTimeLeft);
 
   const bossBar = $('boss-bar');
