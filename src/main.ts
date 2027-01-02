@@ -1404,7 +1404,7 @@ function renderMarket(): void {
     const sold = save.marketBought.includes(item.id);
     const canAfford = item.currency === 'dia' ? save.credits >= item.cost : save.gold >= item.cost;
     const card = document.createElement('div');
-    card.className = `tech-card ${item.id === 'mk_mythic' ? 'rarity-mythic' : item.id === 'mk_leg' ? 'rarity-legendary' : item.id === 'mk_epic' ? 'rarity-epic' : ''}`;
+    card.className = `tech-card ${item.id === 'mk_mythic' ? 'rarity-collector' : item.id === 'mk_leg' ? 'rarity-mythic' : item.id === 'mk_epic' ? 'rarity-legendary' : ''}`;
     card.style.position = 'relative';
     card.innerHTML = `
       <span class="sale-badge">${item.badge}</span>
@@ -3200,11 +3200,11 @@ function renderWardrobe(): void {
       const baseOrb = document.createElement('button');
       baseOrb.className = `skin-avatar-btn ${!pSkinPreview ? 'active' : ''}`;
       baseOrb.innerHTML = `
-        <div class="skin-avatar-ring tier-classic">
-          <img src="./${pPet.sprite}" alt="经典" style="object-fit:contain;" />
+        <div class="skin-avatar-ring tier-default">
+          <img src="./${pPet.sprite}" alt="默认" style="object-fit:contain;" />
           ${pOwned && !eqPsk ? '<span class="skin-avatar-check">✓</span>' : ''}
         </div>
-        <span class="skin-avatar-name">经典</span>
+        <span class="skin-avatar-name">默认</span>
       `;
       baseOrb.addEventListener('click', () => {
         previewPetSkinId = null;
@@ -3365,20 +3365,25 @@ function renderWardrobe(): void {
 
     const petGearGrid = document.createElement('div');
     petGearGrid.className = 'tech-grid-2';
-    for (const pg of PET_GEAR_SLOTS) {
+    PET_GEAR_SLOTS.forEach((pg, pgIdx) => {
       const lv = save.petGear?.[pg.id] || 1;
       const maxed = lv >= PET_GEAR_MAX_LEVEL;
       const cappedByCmd = !maxed && lv >= petCmdCap;
       const cost = getPetGearUpgradeCost(lv);
       const ench = save.petGearEnchants?.[pg.id];
+      const tierMeta = getFiveTierMeta(lv, PET_GEAR_MAX_LEVEL);
       const card = document.createElement('div');
-      card.className = `tech-card rarity-${getGearRarity(lv)}`;
+      card.className = `tech-card ${tierMeta.rarityClass}`;
+      if (pgIdx === PET_GEAR_SLOTS.length - 1 && PET_GEAR_SLOTS.length % 2 === 1) {
+        card.style.gridColumn = 'span 2';
+      }
       card.innerHTML = `
         <div>
           <div class="tech-head">
-            <span>${pg.icon} ${pg.name}</span>
-            <span class="gold">Lv.${lv}/${petCmdCap}</span>
+            <span>${pg.icon} ${tierMeta.prefix}-${pg.name}</span>
+            <span class="gold" style="font-size:10px;">${tierMeta.tierLabel} Lv.${lv}/${PET_GEAR_MAX_LEVEL}</span>
           </div>
+          <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / PET_GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
           <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;margin-top:2px;">${pg.statLabel(lv)}</div>
           <div class="muted-xs" style="color:${ench ? '#ffd43b' : '#64748b'};font-weight:800;">
             ${ench ? `✨${ench.icon}${ench.name} ${ench.desc}` : '未附魔'}
@@ -3418,10 +3423,10 @@ function renderWardrobe(): void {
         showToast(`✨ ${pg.name}附魔：${rolled.icon}${rolled.name}（${rolled.desc}）`);
       });
       petGearGrid.appendChild(card);
-    }
+    });
     list.appendChild(petGearGrid);
 
-    // Pet Talents (4 Talents, Lv.0..10)
+    // Pet Talents (4 Talents, Lv.0..10 — unified 5-tier quality!)
     const petTalHead = document.createElement('div');
     petTalHead.className = 'section-head';
     petTalHead.style.cssText = 'margin-top:10px;padding:0 2px;';
@@ -3435,13 +3440,14 @@ function renderWardrobe(): void {
       const lv = save.petTalents?.[pt.id] || 0;
       const maxed = lv >= pt.maxLevel;
       const cost = pt.baseCost + lv * pt.costStep;
+      const ptTier = getFiveTierMeta(lv, pt.maxLevel);
       const card = document.createElement('div');
-      card.className = `tech-card ${lv > 0 ? 'rarity-epic' : ''}`;
+      card.className = `tech-card ${lv > 0 ? ptTier.rarityClass : ''}`;
       card.innerHTML = `
         <div>
           <div class="tech-head">
             <span>${pt.icon} ${pt.name}</span>
-            <span class="gold">Lv.${lv}/${pt.maxLevel}</span>
+            <span class="gold" style="font-size:10px;">${lv > 0 ? `${ptTier.tierLabel} ` : ''}Lv.${lv}/${pt.maxLevel}</span>
           </div>
           <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / pt.maxLevel) * 100).toFixed(0)}%"></div></div>
           <div class="tech-desc" style="min-height:24px;color:#e2e8f0;">${pt.desc(Math.max(1, lv))}</div>
