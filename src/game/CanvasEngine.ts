@@ -1312,10 +1312,10 @@ export class CanvasEngine {
     }
   }
 
-  private getPriorityZombie(): Zombie | null {
+  private getPriorityZombie(minY = 48): Zombie | null {
     let best: Zombie | null = null;
     for (const z of this.zombies) {
-      if (z.hp <= 0 || z.y < 48) continue;
+      if (z.hp <= 0 || z.y < minY) continue;
       if (!best || z.y > best.y) best = z;
     }
     return best;
@@ -1325,13 +1325,16 @@ export class CanvasEngine {
     let tx = HERO_X;
     let ty = 220;
     let hasTarget = false;
+    const wep = this.getCurrentWeapon();
+    // Authentic tiered primary weapon engagement ranges (Sniper full-road, Rifle/Gatling mid-long, Shotgun close-mid!)
+    const wepMinY = wep.id === 'sniper' ? 55 : wep.id === 'shotgun' ? 320 : 185;
 
     if (this.pointerDown) {
       tx = Math.max(ROAD_LEFT, Math.min(ROAD_RIGHT, this.pointerX));
       ty = Math.min(WALL_Y - 24, this.pointerY);
       hasTarget = true;
     } else {
-      const target = this.getPriorityZombie();
+      const target = this.getPriorityZombie(wepMinY);
       if (target) {
         tx = target.x;
         ty = target.y;
@@ -1354,10 +1357,9 @@ export class CanvasEngine {
 
     // 1. Primary Weapon (Rifle / Shotgun / Gatling / Rail Sniper + Supply Frenzy + Jammer Debuff!)
     this.fireTimer -= dt;
-    if ((hasTarget || this.zombies.length > 0) && this.fireTimer <= 0) {
+    if (hasTarget && this.fireTimer <= 0) {
       const rapidLv = this.upgrades.gun_rapid || 0;
       const frenzyMult = this.frenzyTimer > 0 ? 1.55 : 1;
-      const wep = this.getCurrentWeapon();
       const jammed = this.zombies.some((z) => z.hp > 0 && z.kind === 'jammer' && z.y > 80);
       const jamMult = jammed ? 0.78 : 1;
       const sakuraSpd = this.save.selectedHero === 'sakura' ? 1.18 : 1;
@@ -1639,7 +1641,7 @@ export class CanvasEngine {
     const count = 2 + lv;
     const hasBlackhole = (this.upgrades.skill_blackhole || 0) > 0;
     const dmg = (105 + lv * 42) * this.getDamageMultiplier() * (hasBlackhole ? 1.35 : 1);
-    const radius = 84 + lv * 10;
+    const radius = 64 + lv * 13;
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     for (let i = 0; i < count; i++) {
       const isWukong = this.save.selectedHero === 'wukong';
@@ -1793,7 +1795,7 @@ export class CanvasEngine {
         pierce: 0,
         hitIds: new Set(),
         kind: 'thermo',
-        aoeRadius: (76 + lv * 14) * (lv >= 5 ? 1.2 : 1),
+        aoeRadius: (60 + lv * 15) * (lv >= 5 ? 1.24 : 1),
         angle: a
       });
     }
@@ -1893,7 +1895,7 @@ export class CanvasEngine {
         y: target ? Math.min(WALL_Y - 120, target.y) : 420,
         vx: (Math.random() - 0.5) * 65,
         vy: -55,
-        radius: 78 + lv * 12,
+        radius: 62 + lv * 13,
         dps: (48 + lv * 24) * this.getDamageMultiplier(),
         life: 4.5 + lv * 0.6,
         tickTimer: 0
@@ -1949,7 +1951,7 @@ export class CanvasEngine {
     const targets = [...this.zombies].sort((a, b) => b.hp - a.hp);
     if (targets.length === 0) return;
     const count = lv >= 5 ? 2 : 1;
-    const radius = 84 + lv * 14;
+    const radius = 66 + lv * 16;
     const dmg = (180 + lv * 75) * this.getDamageMultiplier();
 
     for (let i = 0; i < Math.min(count, targets.length); i++) {
@@ -4234,8 +4236,22 @@ export class CanvasEngine {
     // 11. Particles (Additive Sparks, Hit-Stars, Shockwave Rings, Frost Crystals, Shell Casings)
     this.drawParticles(ctx);
 
-    // 12. Manual Focus-Fire Target Reticle (only while pressing on road)
+    // 12. Manual Focus-Fire Tactical Laser Sight + Target Reticle (only while pressing on road)
     if (this.pointerDown && this.state === 'playing') {
+      const wepCol = this.getCurrentWeapon().color || '#38bdf8';
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = wepCol;
+      ctx.globalAlpha = 0.42;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(this.muzzleX, this.muzzleY);
+      ctx.lineTo(this.pointerX, this.pointerY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.save();
       ctx.translate(this.pointerX, this.pointerY);
       ctx.rotate(this.elapsed * 3.5);
@@ -4948,10 +4964,14 @@ export class CanvasEngine {
                     ? 'skin_viper'
                     : 'hero');
     const img = this.images[heroKey] || this.images.hero;
-    const recoilY = this.heroRecoil * 1.6;
+    const recoil = Math.min(1, this.heroRecoil);
+    const recoilY = recoil * 2.2;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
-    // Grounded boot-pivoted subtle upper-body sway (never tilts whole character like a falling cardboard cutout!)
-    const tilt = Math.max(-0.055, Math.min(0.055, (this.aimAngle + Math.PI / 2) * 0.08));
+    // Living breathing + crisp boot-anchored recoil squash-and-stretch (0 deg wallpaper rotation!)
+    const breathY = 1 + Math.sin(this.elapsed * 3.2) * 0.014;
+    const squashX = 1 + recoil * 0.032;
+    const squashY = breathY - recoil * 0.042;
+    const weightShiftX = Math.max(-3.5, Math.min(3.5, Math.cos(this.aimAngle) * 4));
 
     ctx.save();
     ctx.translate(HERO_X, HERO_Y);
@@ -4992,31 +5012,46 @@ export class CanvasEngine {
     }
 
     ctx.save();
-    ctx.translate(0, 36 + recoilY);
+    ctx.translate(weightShiftX, 38 + recoilY);
     if (hasBackSprite) {
-      ctx.rotate(tilt);
+      ctx.scale(squashX, squashY);
     } else {
-      ctx.rotate(facingLeft ? tilt + 0.06 : tilt - 0.06);
-      if (facingLeft) ctx.scale(-1, 1);
+      ctx.scale(facingLeft ? -squashX : squashX, squashY);
     }
-    ctx.translate(0, -36);
+    ctx.translate(0, -38);
     if (skin.cssFilter !== 'none') ctx.filter = skin.cssFilter;
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -58, -70, 116, 116);
     }
     ctx.restore();
 
-    // Anime Hero already holds a detailed painted weapon — show subtle muzzle energy ring on aim instead of blocky barrel!
-    if (wep.id !== 'rifle' && this.muzzleFlashTimer > 0) {
+    // Directional Muzzle Flash Cone bursting along aimAngle (grounds gunfire without rotating hero body!)
+    if (this.muzzleFlashTimer > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.translate(0, -12 + recoilY);
       ctx.rotate(this.aimAngle);
-      ctx.strokeStyle = wep.color;
-      ctx.lineWidth = 2.5;
+      const mCol = skin.tier === 'collector' ? '#fef08a' : wep.color || '#38bdf8';
+      const flashLen = wep.id === 'sniper' ? 38 : wep.id === 'shotgun' ? 28 : 24;
+      const flashW = wep.id === 'shotgun' ? 16 : 9;
+      const fGrad = ctx.createRadialGradient(44, 0, 2, 44 + flashLen * 0.4, 0, flashLen);
+      fGrad.addColorStop(0, '#ffffff');
+      fGrad.addColorStop(0.4, mCol);
+      fGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fGrad;
       ctx.beginPath();
-      ctx.ellipse(44, 0, 5, wep.id === 'shotgun' ? 14 : 9, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.moveTo(42, -flashW * 0.45);
+      ctx.lineTo(42 + flashLen, 0);
+      ctx.lineTo(42, flashW * 0.45);
+      ctx.closePath();
+      ctx.fill();
+      if (wep.id !== 'rifle') {
+        ctx.strokeStyle = mCol;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(44, 0, 4.5, wep.id === 'shotgun' ? 13 : 8.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
