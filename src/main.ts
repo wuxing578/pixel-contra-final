@@ -1502,7 +1502,7 @@ function getMonthlyCardDaysLeft(): number {
 }
 
 function canUseSpeedBoost(): boolean {
-  return isMonthlyCardActive() || getTotalStars() >= 5;
+  return isMonthlyCardActive() || getTotalStars() >= 5 || (save.commanderLevel || 1) >= 10;
 }
 
 function canUseAutoPick(): boolean {
