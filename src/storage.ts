@@ -481,7 +481,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     })(),
     bestBossDamage: typeof parsed.bestBossDamage === 'number' ? parsed.bestBossDamage : 0,
     gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
-    equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 3) : def.equippedGemIds,
+    equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 6) : def.equippedGemIds,
     lockedGemIds: Array.isArray(parsed.lockedGemIds) ? parsed.lockedGemIds : [],
     claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
     lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,

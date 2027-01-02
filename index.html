@@ -231,22 +231,13 @@
             </div>
 
             <div id="panel-gem-bag" style="display:flex;flex-direction:column;gap:9px;">
-            <div class="section-card">
-              <div class="section-head">
-                <span>💎 已镶嵌核心槽 (最多 3 颗)</span>
-                <span class="muted-xs">点击槽位可卸下</span>
-              </div>
-              <div id="equipped-slots" class="equipped-slots-3"></div>
-              <div id="gem-bonus-summary" class="gem-bonus-summary"></div>
-            </div>
-
             <div class="section-card gacha-card">
               <div class="gacha-head">
                 <div style="display:flex;align-items:center;gap:6px;">
                   <strong>核心宝石补给箱</strong>
                   <button id="btn-gem-odds" type="button" class="gem-odds-pill">ℹ️ 概率公示</button>
                 </div>
-                <div id="gacha-pity-text" class="muted-xs" style="color:#fde68a;font-weight:800;">保底 👑典藏：0 / 30</div>
+                <div id="gacha-pity-text" class="muted-xs" style="color:#fde68a;font-weight:800;">保底 👑典藏 0/30</div>
               </div>
               <div class="pity-track"><div id="gacha-pity-fill" class="pity-fill"></div></div>
               <div class="gacha-draw-row">
@@ -261,21 +252,33 @@
               </div>
             </div>
 
-            <div class="section-card" style="flex:1;display:flex;flex-direction:column;gap:7px;">
-              <div class="section-head" style="margin-bottom:0;">
-                <span>💎 核心宝石背包 (<span id="gem-bag-count">0</span>)</span>
-                <span class="muted-xs">点击查看 / 镶嵌 / 洗炼</span>
+            <div class="section-card">
+              <div class="section-head">
+                <span>💎 已镶嵌核心槽 (<span id="gem-eq-count">0</span>/6 · 同类最多2)</span>
+                <span class="muted-xs">点击槽位卸下</span>
               </div>
-              <div id="gem-inspector" class="gem-inspector hidden"></div>
-              <div class="gem-filter-bar cols-6" style="margin-bottom:0;">
-                <button id="gf-all" class="gf-pill active">全部</button>
-                <button id="gf-mythic" class="gf-pill">👑典藏</button>
-                <button id="gf-legendary" class="gf-pill">❤️神话</button>
-                <button id="gf-epic" class="gf-pill">🧡传说</button>
-                <button id="gf-rare" class="gf-pill">💜史诗</button>
-                <button id="gf-common" class="gf-pill">🔷经典</button>
+              <div id="equipped-slots" class="equipped-slots-6"></div>
+              <div id="gem-bonus-summary" class="gem-bonus-summary"></div>
+            </div>
+
+            <div class="section-card gem-bag-card" style="flex:1;display:flex;flex-direction:column;gap:7px;">
+              <div class="gem-sticky-dock">
+                <div class="section-head" style="margin-bottom:0;">
+                  <span>💎 核心宝石背包 (<span id="gem-bag-count">0</span>)</span>
+                  <span class="muted-xs">点宝石即显操作</span>
+                </div>
+                <div id="gem-sticky-summary" class="gem-sticky-summary">当前未镶嵌核心宝石</div>
+                <div class="gem-filter-bar cols-6" style="margin-bottom:0;">
+                  <button id="gf-all" class="gf-pill active">全部</button>
+                  <button id="gf-mythic" class="gf-pill">👑典藏</button>
+                  <button id="gf-legendary" class="gf-pill">❤️神话</button>
+                  <button id="gf-epic" class="gf-pill">🧡传说</button>
+                  <button id="gf-rare" class="gf-pill">💜史诗</button>
+                  <button id="gf-common" class="gf-pill">🔷经典</button>
+                </div>
+                <div id="gem-inspector" class="gem-inspector hidden"></div>
               </div>
-              <div id="gems-grid" class="gem-grid-4"></div>
+              <div id="gems-grid" class="gem-grid-6"></div>
               <div class="gem-roadmap-bar">
                 <div class="gem-roadmap-tiers">
                   <span style="color:#7dd3fc;">🔷经典</span><span>→</span>
@@ -284,7 +287,7 @@
                   <span style="color:#fda4af;">❤️神话</span><span>→</span>
                   <span style="color:#fde047;">👑典藏(★5)</span>
                 </div>
-                <div class="gem-roadmap-tip">同品三合一升阶 · 30抽必出典藏 · 100炉火定向锻造词条</div>
+                <div class="gem-roadmap-tip">同品三合一升阶 · 最多镶嵌6颗(同类限2) · 100炉火定向锻造</div>
               </div>
             </div>
             </div>

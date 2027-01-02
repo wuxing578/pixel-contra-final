@@ -510,27 +510,39 @@ body {
 
 .synergy-strip {
   position: absolute;
-  bottom: 39px;
-  left: 8px;
-  max-width: calc(100% - 156px);
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 4px;
+  inset: 0;
   pointer-events: none;
   z-index: 12;
-  overflow: hidden;
+}
+
+.synergy-col {
+  position: absolute;
+  bottom: 148px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  width: 64px;
+  pointer-events: none;
+}
+
+.synergy-col.left {
+  left: 3px;
+  align-items: flex-start;
+}
+
+.synergy-col.right {
+  right: 3px;
+  align-items: flex-end;
 }
 
 .synergy-pill {
-  flex: 0 1 auto;
-  min-width: 0;
-  background: rgba(180, 83, 9, 0.86);
-  border: 1px solid rgba(255, 212, 59, 0.88);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(255, 212, 59, 0.82);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.52);
   color: #fef08a;
-  border-radius: 99px;
-  padding: 1.5px 6px;
+  border-radius: 7px;
+  padding: 2px 3px;
   font-size: 8.5px;
   font-weight: 900;
   line-height: 1.25;
@@ -538,7 +550,7 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .boss-bar {
@@ -2052,35 +2064,85 @@ body {
   box-shadow: 0 -6px 18px rgba(8, 12, 23, 0.72), 0 4px 0 var(--ink);
 }
 
-/* GEMS TAB: 3-SLOT TRAY + PITY + 4-COL GRID */
+/* GEMS TAB: 6-SLOT ALIGNED TRAY + STICKY DOCK + 6-COL CLEAN GRID */
 .equipped-slots-3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
 }
 
+.equipped-slots-6 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
 .gem-slot-box {
-  height: 62px;
-  border-radius: 12px;
-  border: 2px dashed #3b4f86;
+  height: 58px;
+  border-radius: 10px;
+  border: 1.5px dashed #3b4f86;
   background: #121b35;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  gap: 1px;
+  padding: 3px 2px;
   cursor: pointer;
   text-align: center;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
+  position: relative;
+  min-width: 0;
+}
+
+.gem-slot-box .gem-crystal-svg {
+  width: 20px;
+  height: 20px;
+}
+
+.gem-slot-box strong {
+  font-size: 9.5px;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .gem-slot-box.filled {
   border-style: solid;
   border-color: var(--gold);
   color: #fff;
-  box-shadow: 0 0 12px rgba(255, 212, 59, 0.28);
+  box-shadow: 0 0 10px rgba(255, 212, 59, 0.28);
+}
+
+.gem-sticky-dock {
+  position: sticky;
+  top: -10px;
+  z-index: 16;
+  margin: -9px -10px 2px;
+  padding: 8px 10px 6px;
+  background: rgba(16, 25, 50, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 6px 14px rgba(5, 10, 24, 0.45);
+}
+
+.gem-sticky-summary {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #7dd3fc;
+  background: rgba(11, 18, 38, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 7px;
+  padding: 3px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .gem-bonus-summary {
@@ -2455,10 +2517,95 @@ body {
   text-overflow: ellipsis;
 }
 
+.gem-inspector-close {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.8);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gem-inspector-close:active {
+  transform: scale(0.9);
+}
+
 .gem-grid-4 {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
+}
+
+.gem-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.gem-grid-6 .gem-tile {
+  padding: 5px 2px 4px;
+  border-radius: 9px;
+  border-width: 1.5px;
+  min-height: 58px;
+  gap: 1px;
+}
+
+.gem-grid-6 .gem-crystal-svg {
+  width: 21px;
+  height: 21px;
+}
+
+.gem-grid-6 .gem-tile-val {
+  font-size: 9.5px;
+  line-height: 1.1;
+}
+
+.gem-grid-6 .gem-tile-name {
+  font-size: 8.5px;
+  line-height: 1.1;
+}
+
+.gem-tile-check {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe066, #f59e0b);
+  border: 1px solid #0b1020;
+  color: #0b1020;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.gem-grid-6 .gem-star-pill {
+  top: 2px;
+  left: 2px;
+  font-size: 7.5px;
+  padding: 0 2.5px;
+  line-height: 11px;
+}
+
+.gem-grid-6 .gem-tile-lock {
+  top: 2px;
+  left: 2px;
+  font-size: 8px;
 }
 
 .gem-tile {

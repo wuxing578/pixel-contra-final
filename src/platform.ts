@@ -199,36 +199,52 @@ export function platformShare(
  * - 在微信/抖音小游戏且填入真实 adUnitId 时拉起平台激励视频，完整观看才发奖；
  * - 在网页/APK/内测未填广告位时直接发放，方便开发与体验。
  */
+let adRequestInFlight = false;
+
 export async function showRewardedVideoAd(placement: AdPlacement): Promise<{ ok: boolean; reason?: string }> {
-  const plat = getPlatform();
-  const api = getMiniGameApi();
-  const adUnitId = plat === 'douyin' ? DOUYIN_AD_UNIT_IDS[placement] : WECHAT_AD_UNIT_IDS[placement];
-  if (!api?.createRewardedVideoAd || !adUnitId) {
-    return { ok: true };
+  if (adRequestInFlight) {
+    return { ok: false, reason: '操作处理中，请稍候' };
   }
-  return new Promise((resolve) => {
-    try {
-      const ad = api.createRewardedVideoAd!({ adUnitId });
-      const handleClose = (res?: { isEnded?: boolean }) => {
-        ad.offClose?.(handleClose);
-        if (!res || res.isEnded) resolve({ ok: true });
-        else resolve({ ok: false, reason: '需完整观看视频广告才可领取奖励' });
-      };
-      ad.onClose(handleClose);
-      ad.onError?.(() => {
-        ad.offClose?.(handleClose);
-        resolve({ ok: false, reason: '暂无可用广告，请稍后再试' });
-      });
-      ad.load()
-        .then(() => ad.show())
-        .catch(() => {
-          ad.offClose?.(handleClose);
-          resolve({ ok: false, reason: '广告加载失败，请稍后重试' });
-        });
-    } catch {
-      resolve({ ok: false, reason: '广告组件暂不可用' });
+  adRequestInFlight = true;
+  try {
+    const plat = getPlatform();
+    const api = getMiniGameApi();
+    const adUnitId = plat === 'douyin' ? DOUYIN_AD_UNIT_IDS[placement] : WECHAT_AD_UNIT_IDS[placement];
+    if (!api?.createRewardedVideoAd || !adUnitId) {
+      return { ok: true };
     }
-  });
+    return await new Promise((resolve) => {
+      try {
+        const ad = api.createRewardedVideoAd!({ adUnitId });
+        let settled = false;
+        const finish = (result: { ok: boolean; reason?: string }) => {
+          if (settled) return;
+          settled = true;
+          resolve(result);
+        };
+        const handleClose = (res?: { isEnded?: boolean }) => {
+          ad.offClose?.(handleClose);
+          if (!res || res.isEnded) finish({ ok: true });
+          else finish({ ok: false, reason: '需完整观看视频广告才可领取奖励' });
+        };
+        ad.onClose(handleClose);
+        ad.onError?.(() => {
+          ad.offClose?.(handleClose);
+          finish({ ok: false, reason: '暂无可用广告，请稍后再试' });
+        });
+        ad.load()
+          .then(() => ad.show())
+          .catch(() => {
+            ad.offClose?.(handleClose);
+            finish({ ok: false, reason: '广告加载失败，请稍后重试' });
+          });
+      } catch {
+        resolve({ ok: false, reason: '广告组件暂不可用' });
+      }
+    });
+  } finally {
+    adRequestInFlight = false;
+  }
 }
 
 // ===== 抖音小游戏核心裂变：战中自动录屏 + 一键发抖音短视频 =====

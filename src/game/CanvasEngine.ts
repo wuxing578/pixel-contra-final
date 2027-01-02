@@ -253,6 +253,8 @@ interface TruckEntity {
   y: number;
   damage: number;
   hitIds: Set<number>;
+  jolt?: number;
+  lastHitSfx?: number;
 }
 
 interface TornadoEntity {
@@ -514,7 +516,7 @@ export class CanvasEngine {
 
   private images: Partial<Record<AssetKey, HTMLImageElement>> = {};
   public state: GameState = 'menu';
-  public speedMultiplier: 1 | 2 | 6 | 10 = 1;
+  public speedMultiplier: 1 | 2 | 10 | 20 = 1;
 
   private rafId = 0;
   private dpr = 1;
@@ -997,7 +999,7 @@ export class CanvasEngine {
 
   public toggleSpeed(): void {
     const isAdminTester = (this.save.redeemedCodes || []).includes('SWF9X7K2M8Q4V6R9Z8');
-    const order: (1 | 2 | 6 | 10)[] = isAdminTester ? [1, 2, 6, 10] : [1, 2];
+    const order: (1 | 2 | 10 | 20)[] = isAdminTester ? [1, 2, 10, 20] : [1, 2];
     const nextIdx = (order.indexOf(this.speedMultiplier) + 1) % order.length;
     this.speedMultiplier = order[nextIdx];
     this.showBanner(`战斗速度：${this.speedMultiplier}x`, 1.0);
@@ -2337,6 +2339,8 @@ export class CanvasEngine {
         if (hasFrostBeam) {
           z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.6 : 1.4);
         }
+        this.spawnSparks(z.x, z.y, beamCol, 6);
+        this.spawnRing(z.x, z.y, beamCol, 28, 0.18);
         this.damageZombie(z, dmg, true, beamCol, beamLabel);
       }
     }
@@ -2437,15 +2441,38 @@ export class CanvasEngine {
       s.tickTimer -= dt;
       if (s.tickTimer <= 0) {
         s.tickTimer = 0.16;
+        let slicedAny = false;
         for (let j = this.zombies.length - 1; j >= 0; j--) {
           const z = this.zombies[j];
           // Ground-only spinning sawblade cannot slice flying units unless fused into Fiery Saw!
           if (z.isFlying && !s.fiery) continue;
           if (Math.hypot(z.x - s.x, z.y - s.y) <= s.radius + z.radius) {
+            slicedAny = true;
             if (s.fiery) {
               z.burnTimer = Math.max(z.burnTimer, 2.8);
               z.burnDps = 22 * this.getDamageMultiplier();
             }
+            // Tangential metallic / fiery spark shower + crisp slash ring on hit!
+            const hitCol = s.fiery ? '#ff9f1c' : '#fef08a';
+            const tang = Math.atan2(z.y - s.y, z.x - s.x) + Math.PI * 0.5;
+            for (let sp = 0; sp < 5; sp++) {
+              const spread = tang + (Math.random() - 0.5) * 0.9;
+              const spd = 110 + Math.random() * 140;
+              this.particles.push({
+                x: z.x,
+                y: z.y,
+                vx: Math.cos(spread) * spd,
+                vy: Math.sin(spread) * spd,
+                size: 3.2 + Math.random() * 2.4,
+                color: sp % 2 === 0 ? hitCol : '#ffffff',
+                alpha: 0.95,
+                life: 0.18 + Math.random() * 0.1,
+                maxLife: 0.28,
+                additive: true,
+                kind: 'spark'
+              });
+            }
+            this.spawnRing(z.x, z.y, hitCol, 26, 0.15);
             this.damageZombie(
               z,
               s.damage,
@@ -2454,6 +2481,9 @@ export class CanvasEngine {
               s.fiery ? '🌀🔥 烈焰电锯' : '🌀 回旋锯刃'
             );
           }
+        }
+        if (slicedAny) {
+          this.shake = Math.max(this.shake, 1.6);
         }
       }
     }
@@ -2528,6 +2558,7 @@ export class CanvasEngine {
         for (let j = this.zombies.length - 1; j >= 0; j--) {
           const z = this.zombies[j];
           if (Math.hypot(z.x - bh.x, z.y - bh.y) <= bh.radius + z.radius) {
+            this.spawnSparks(z.x, z.y, '#d8b4fe', 3);
             this.damageZombie(z, bh.dps * 0.28, false, '#c084fc', '🌌 黑洞奇点');
           }
         }
@@ -3538,6 +3569,7 @@ export class CanvasEngine {
     for (let i = this.trucks.length - 1; i >= 0; i--) {
       const t = this.trucks[i];
       t.y -= 520 * dt;
+      if (t.jolt && t.jolt > 0) t.jolt = Math.max(0, t.jolt - dt * 7.5);
 
       // Tire smoke trail
       if (Math.random() < dt * 30) {
@@ -3556,21 +3588,50 @@ export class CanvasEngine {
       }
 
       const hasMineTruck = (this.upgrades.skill_mines || 0) > 0;
+      let rammedCount = 0;
       for (let j = this.zombies.length - 1; j >= 0; j--) {
         const z = this.zombies[j];
         if (z.isFlying) continue; // Armored Truck only crushes ground enemies!
         if (t.hitIds.has(z.id)) continue;
         if (Math.abs(z.x - t.x) < 48 + z.radius && Math.abs(z.y - t.y) < 58 + z.radius) {
           t.hitIds.add(z.id);
-          z.y = Math.max(20, z.y - (z.isBoss ? 26 : 110));
-          z.stunTimer = Math.max(z.stunTimer, 0.7);
+          rammedCount++;
+          // Heavy directional ramming plow: knock both back AND sideways away from front bumper!
+          const sideSign = z.x >= t.x ? 1 : -1;
+          z.y = Math.max(20, z.y - (z.isBoss ? 26 : 98));
+          z.x = Math.max(ROAD_LEFT + 18, Math.min(ROAD_RIGHT - 18, z.x + sideSign * (z.isBoss ? 8 : 28)));
+          z.stunTimer = Math.max(z.stunTimer, 0.75);
+          // Shockwave ring + directional metal sparks + road dust plume!
+          this.spawnRing(z.x, z.y, hasMineTruck ? '#fb923c' : '#fef08a', hasMineTruck ? 68 : 48, 0.24);
+          for (let d = 0; d < 4; d++) {
+            this.particles.push({
+              x: z.x + (Math.random() - 0.5) * 16,
+              y: z.y + (Math.random() - 0.5) * 12,
+              vx: sideSign * (65 + Math.random() * 85),
+              vy: -55 - Math.random() * 70,
+              size: 10 + Math.random() * 7,
+              color: 'rgba(226,232,240,0.62)',
+              alpha: 0.65,
+              life: 0.28,
+              maxLife: 0.28,
+              kind: 'smoke'
+            });
+          }
           if (hasMineTruck) {
-            this.spawnExplosionVfx(z.x, z.y, 72, '#fb923c');
+            this.spawnExplosionVfx(z.x, z.y, 76, '#fb923c');
             this.damageZombie(z, t.damage * 1.3, true, '#fb923c', '🚛💣 爆破装甲车');
           } else {
-            this.spawnSparks(z.x, z.y, '#ffd43b', 10);
+            this.spawnSparks(z.x, z.y, '#ffd43b', 14);
             this.damageZombie(z, t.damage, true, '#ffd43b', '🚛 装甲车碾压');
           }
+        }
+      }
+      if (rammedCount > 0) {
+        t.jolt = 1;
+        this.shake = Math.max(this.shake, hasMineTruck ? 6.8 : 4.6);
+        if (!t.lastHitSfx || this.elapsed - t.lastHitSfx >= 0.14) {
+          t.lastHitSfx = this.elapsed;
+          this.sound.playExplosion(true);
         }
       }
       if (t.y < -120) this.trucks.splice(i, 1);
@@ -3619,6 +3680,10 @@ export class CanvasEngine {
               z.burnTimer = Math.max(z.burnTimer, 2.6);
               z.burnDps = 22 * this.getDamageMultiplier();
             }
+            if (!z.isBoss) {
+              z.x = Math.max(ROAD_LEFT + 18, Math.min(ROAD_RIGHT - 18, z.x + (Math.random() - 0.5) * 9));
+            }
+            this.spawnSparks(z.x, z.y, isFireTornado ? '#fb923c' : '#bae6fd', 3);
             this.damageZombie(
               z,
               tor.dps * (isFireTornado ? 0.435 : 0.3),
@@ -4906,8 +4971,21 @@ export class CanvasEngine {
       ctx.globalCompositeOperation = 'source-over';
 
       const img = this.images.truck;
+      const jolt = t.jolt || 0;
       if (img && img.complete && img.naturalWidth > 0) {
+        if (jolt > 0) {
+          ctx.scale(1 + jolt * 0.08, 1 - jolt * 0.07);
+        }
         ctx.drawImage(img, -62, -68, 124, 136);
+      }
+      // Crisp glowing front-bumper ramming arc on collision!
+      if (jolt > 0.05) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(254, 240, 138, ${(jolt * 0.92).toFixed(2)})`;
+        ctx.lineWidth = 5 * jolt + 2;
+        ctx.beginPath();
+        ctx.arc(0, -34, 46 + (1 - jolt) * 18, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
       }
       ctx.restore();
     }

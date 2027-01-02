@@ -420,7 +420,7 @@ export interface HudSnapshot {
   creditsEarned: number;
   kills: number;
   combo: number;
-  speedMultiplier: 1 | 2 | 6 | 10;
+  speedMultiplier: 1 | 2 | 10 | 20;
   airstrikeCharge: number; // 0..100
   airstrikeFreeLeft: number; // Free airstrike charges remaining this run (1 free per run, then 150 gold each)
   empShieldRatio: number; // 0..1 (1 = ready)

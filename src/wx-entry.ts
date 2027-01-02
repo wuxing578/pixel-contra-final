@@ -225,7 +225,8 @@ function drawOneGemWithPity(): GemItem {
     if (g.rarity === 'mythic') save.gachaPity = 0;
   }
   save.gems.unshift(g);
-  if (save.equippedGemIds.length < 3) save.equippedGemIds.push(g.uid);
+  const sameCnt = save.equippedGemIds.filter((id) => save.gems.find((x) => x.uid === id)?.stat === g.stat).length;
+  if (save.equippedGemIds.length < 6 && sameCnt < 2) save.equippedGemIds.push(g.uid);
   return g;
 }
 
@@ -241,23 +242,20 @@ const RARITY_COL: Record<UpgradeRarity, string> = {
 function equipBestGems(): void {
   const sorted = [...save.gems].sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || b.value - a.value);
   const picked: GemItem[] = [];
-  const used = new Set<string>();
+  const counts: Record<string, number> = {};
   for (const g of sorted) {
-    if (picked.length >= 3) break;
-    if (!used.has(g.stat)) {
+    if (picked.length >= 6) break;
+    const c = counts[g.stat] || 0;
+    if (c < 2) {
       picked.push(g);
-      used.add(g.stat);
+      counts[g.stat] = c + 1;
     }
-  }
-  for (const g of sorted) {
-    if (picked.length >= 3) break;
-    if (!picked.includes(g)) picked.push(g);
   }
   save.equippedGemIds = picked.map((g) => g.uid);
   persistSave(save);
   engine.updateSaveRef(save);
   sound.playOverdrive();
-  showMiniToast('⚡ 已自动装配最强 3 颗核心宝石！');
+  showMiniToast(`⚡ 已自动装配最强 ${picked.length} 颗核心宝石（同类限2）！`);
 }
 
 function fuseGems3To1(): void {
@@ -957,25 +955,25 @@ function renderLobbyGemsTab(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = '#fff';
   ctx.font = '900 17px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('💎 已镶嵌核心宝石槽 (最多 3 颗)', 34, 108);
+  ctx.fillText(`💎 已镶嵌核心宝石槽 (${save.equippedGemIds.length}/6 · 同类限2)`, 34, 108);
 
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) {
     const gid = save.equippedGemIds[i];
     const g = save.gems.find((x) => x.uid === gid);
-    const gx = 32 + i * 164;
+    const gx = 28 + i * 81;
     if (g) {
       const m = GEM_STAT_META[g.stat];
-      drawBtn(ctx, gx, 128, 152, 104, m.fmt(g.value), '#172554', RARITY_COL[g.rarity], '#fff', 19, () => {
+      drawBtn(ctx, gx, 128, 75, 104, m.fmt(g.value), '#172554', RARITY_COL[g.rarity], '#fff', 15, () => {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
         persistSave(save);
         showMiniToast(`已卸下 ${g.name}`);
       }, m.short);
     } else {
-      drawCard(ctx, gx, 128, 152, 104, 'rgba(148,163,184,0.28)');
+      drawCard(ctx, gx, 128, 75, 104, 'rgba(148,163,184,0.28)');
       ctx.fillStyle = '#64748b';
-      ctx.font = '700 14px sans-serif';
+      ctx.font = '700 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('空槽位', gx + 76, 184);
+      ctx.fillText('空槽', gx + 37, 184);
     }
   }
 
@@ -1042,16 +1040,23 @@ function renderLobbyGemsTab(ctx: CanvasRenderingContext2D): void {
       () => {
         if (eq) {
           save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
-        } else if (save.equippedGemIds.length < 3) {
-          save.equippedGemIds.push(g.uid);
         } else {
-          save.equippedGemIds[2] = g.uid;
+          const sameCnt = save.equippedGemIds.filter((id) => save.gems.find((x) => x.uid === id)?.stat === g.stat).length;
+          if (sameCnt >= 2) {
+            showMiniToast(`同类词条【${m.short}】最多镶嵌 2 颗`);
+            return;
+          }
+          if (save.equippedGemIds.length < 6) {
+            save.equippedGemIds.push(g.uid);
+          } else {
+            save.equippedGemIds[5] = g.uid;
+          }
         }
         persistSave(save);
         engine.updateSaveRef(save);
         sound.playPickup(1.15);
       },
-      eq ? `${m.short}·已装` : m.short
+      eq ? `${m.short} ✓` : m.short
     );
   });
 }

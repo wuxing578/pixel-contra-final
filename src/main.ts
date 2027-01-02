@@ -265,6 +265,9 @@ function closeInputModal(): void {
   inputModalCallback = null;
 }
 
+let adActionBusy = false;
+let runStarting = false;
+
 let confirmModalCallback: (() => void) | null = null;
 function openConfirmModal(opts: {
   tag?: string;
@@ -555,9 +558,19 @@ function renderHud(hud: HudSnapshot): void {
       : `${Math.round(hud.empShieldRatio * 100)}%`;
   shieldBtn.classList.toggle('ready', hud.empShieldRatio >= 1);
 
-  $('synergy-strip').innerHTML = hud.activeSynergies
-    .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon} ${s.name}</div>`)
-    .join('');
+  const synLeft = hud.activeSynergies.slice(0, 4);
+  const synRight = hud.activeSynergies.slice(4, 8);
+  $('synergy-strip').innerHTML =
+    (synLeft.length > 0
+      ? `<div class="synergy-col left">${synLeft
+          .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon}${s.name}</div>`)
+          .join('')}</div>`
+      : '') +
+    (synRight.length > 0
+      ? `<div class="synergy-col right">${synRight
+          .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon}${s.name}</div>`)
+          .join('')}</div>`
+      : '');
 
   $('weapon-chips').innerHTML = hud.activeSkills
     .map((w) => {
@@ -1232,8 +1245,10 @@ function renderGear(): void {
   wStage.querySelector('#btn-stage-wep-eq')!.addEventListener('click', () => {
     if (eq || lvLocked) return;
     const applyEquip = () => {
-      if (!owned) {
-        if (!canBuy) return;
+      const alreadyOwned = save.unlockedWeapons.includes(w.id);
+      if (!alreadyOwned) {
+        const affordNow = w.costDiamonds > 0 ? save.credits >= w.costDiamonds : save.gold >= w.costGold;
+        if (!affordNow) return;
         if (w.costDiamonds > 0) save.credits -= w.costDiamonds;
         else save.gold -= w.costGold;
         save.unlockedWeapons.push(w.id);
@@ -1482,6 +1497,19 @@ function renderShop(): void {
   }
 }
 
+const MAX_EQUIPPED_GEMS = 6;
+const MAX_SAME_STAT_GEMS = 2;
+
+function getEquippedStatCount(stat: GemStatType, excludeUid?: string): number {
+  let cnt = 0;
+  for (const id of save.equippedGemIds) {
+    if (excludeUid && id === excludeUid) continue;
+    const g = save.gems.find((x) => x.uid === id);
+    if (g && g.stat === stat) cnt++;
+  }
+  return cnt;
+}
+
 function drawGemWithPity(): GemItem {
   save.gachaPity = (save.gachaPity || 0) + 1;
   let gem: GemItem;
@@ -1493,7 +1521,9 @@ function drawGemWithPity(): GemItem {
     if (gem.rarity === 'mythic') save.gachaPity = 0;
   }
   save.gems.unshift(gem);
-  if (save.equippedGemIds.length < 3) save.equippedGemIds.push(gem.uid);
+  if (save.equippedGemIds.length < MAX_EQUIPPED_GEMS && getEquippedStatCount(gem.stat) < MAX_SAME_STAT_GEMS) {
+    save.equippedGemIds.push(gem.uid);
+  }
   return gem;
 }
 
@@ -1579,6 +1609,9 @@ function renderMarket(): void {
     card.querySelector('button')!.addEventListener('click', () => {
       if (sold || !canAfford) return;
       const doBuy = () => {
+        if (save.marketBought.includes(item.id)) return;
+        const affordNow = item.currency === 'dia' ? save.credits >= item.cost : save.gold >= item.cost;
+        if (!affordNow) return;
         if (item.currency === 'dia') save.credits -= item.cost;
         else save.gold -= item.cost;
         save.marketBought.push(item.id);
@@ -1741,7 +1774,7 @@ function renderPacks(): void {
         desc: `将消耗 💎${costDia.toLocaleString()} 开通 30 天特权：立享 2x 极速战斗、AI 自动选卡、扫荡 10 次、双倍 5 次及每日领取 💎100 + 💰2,000。`,
         confirmText: `确认兑换 💎${costDia}`,
         onConfirm: () => {
-          if (save.credits < costDia) return;
+          if (isMonthlyCardActive() || save.credits < costDia) return;
           save.credits -= costDia;
           save.monthlyCardExpiry = Date.now() + 30 * 86400000;
           save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
@@ -1756,28 +1789,37 @@ function renderPacks(): void {
       });
     });
   }
-  const trialBtn = card.querySelector('#btn-mc-trial');
+  const trialBtn = card.querySelector('#btn-mc-trial') as HTMLButtonElement | null;
   if (trialBtn) {
     trialBtn.addEventListener('click', async () => {
-      const adRes = await showRewardedVideoAd('sweep');
-      if (!adRes.ok) {
-        showToast(adRes.reason || '未完成视频观看', true);
-        return;
+      if (adActionBusy || isMonthlyCardActive()) return;
+      adActionBusy = true;
+      trialBtn.disabled = true;
+      try {
+        const adRes = await showRewardedVideoAd('sweep');
+        if (!adRes.ok) {
+          showToast(adRes.reason || '未完成视频观看', true);
+          return;
+        }
+        if (isMonthlyCardActive()) return;
+        save.monthlyCardExpiry = Date.now() + 86400000;
+        save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
+        save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        refreshAllLobbyViews();
+        showToast('🎬 已开启 24 小时至尊月卡体验！快去畅享 2x 加速与自动选卡！');
+      } finally {
+        adActionBusy = false;
       }
-      save.monthlyCardExpiry = Date.now() + 86400000;
-      save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
-      save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      refreshAllLobbyViews();
-      showToast('🎬 已开启 24 小时至尊月卡体验！快去畅享 2x 加速与自动选卡！');
     });
   }
   const claimBtn = card.querySelector('#btn-mc-claim');
   if (claimBtn && !claimedToday) {
     claimBtn.addEventListener('click', () => {
+      if (save.monthlyCardLastClaim === todayStr) return;
       save.monthlyCardLastClaim = todayStr;
       save.credits += 100;
       save.gold += 2000;
@@ -1819,6 +1861,8 @@ function renderPacks(): void {
     row.querySelector('button')!.addEventListener('click', () => {
       if (disabled) return;
       const doClaimPack = () => {
+        if (save.claimedPacks.includes(pk.id)) return;
+        if (getTotalStars() < reqStars || save.credits < pk.costDia) return;
         if (pk.costDia > 0) save.credits -= pk.costDia;
         save.claimedPacks.push(pk.id);
         pk.grant();
@@ -1887,19 +1931,29 @@ function renderGems(): void {
   smeltOpenBtn.textContent = smeltCharge > 0 ? `🔥 熔炼 ${smeltCharge}/100` : '🔥 熔炼炉';
   smeltOpenBtn.classList.toggle('smelt-ready', smeltCharge >= 100);
 
-  // 3-slot Equipped Tray
+  // 6-slot Aligned Equipped Tray (max 6 slots, max 2 per stat type)
+  save.equippedGemIds = save.equippedGemIds
+    .filter((id) => save.gems.some((x) => x.uid === id))
+    .slice(0, MAX_EQUIPPED_GEMS);
+  const eqCountEl = document.getElementById('gem-eq-count');
+  if (eqCountEl) eqCountEl.textContent = String(save.equippedGemIds.length);
   const slotsBox = $('equipped-slots');
   slotsBox.innerHTML = '';
-  const bonusParts: string[] = [];
-  for (let i = 0; i < 3; i++) {
+  const statTotals = new Map<GemStatType, number>();
+  for (let i = 0; i < MAX_EQUIPPED_GEMS; i++) {
     const uid = save.equippedGemIds[i];
     const g = uid ? save.gems.find((x) => x.uid === uid) : undefined;
     const slot = document.createElement('button');
     if (g) {
       const m = GEM_STAT_META[g.stat];
-      bonusParts.push(`${m.icon}${m.short}${m.fmt(g.value)}`);
+      statTotals.set(g.stat, (statTotals.get(g.stat) || 0) + g.value);
       slot.className = `gem-slot-box filled rarity-${g.rarity}`;
-      slot.innerHTML = `${renderGemCrystalSvg(g.stat)}<strong class="gold">${m.fmt(g.value)}</strong><span style="font-size:10px;opacity:0.95;font-weight:800;">${m.short}${g.stars ? ` ★${g.stars}` : ''}</span>`;
+      slot.innerHTML = `
+        ${g.stars ? `<span class="gem-star-pill" style="top:1px;left:2px;font-size:7px;padding:0 2px;line-height:10px;">★${g.stars}</span>` : ''}
+        ${renderGemCrystalSvg(g.stat)}
+        <strong class="gold">${m.fmt(g.value)}</strong>
+        <span style="font-size:8.5px;opacity:0.95;font-weight:800;line-height:1.05;white-space:nowrap;">${m.short}</span>
+      `;
       slot.addEventListener('click', () => {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
         persistSave(save);
@@ -1911,12 +1965,20 @@ function renderGems(): void {
       });
     } else {
       slot.className = 'gem-slot-box';
-      slot.innerHTML = `<span style="font-size:16px;opacity:0.45">+</span><span>空槽位</span>`;
+      slot.innerHTML = `<span style="font-size:15px;opacity:0.4">+</span><span style="font-size:8.5px;">空槽</span>`;
     }
     slotsBox.appendChild(slot);
   }
-  $('gem-bonus-summary').textContent =
-    bonusParts.length > 0 ? `当前总加成：${bonusParts.join(' · ')}` : '尚未镶嵌宝石，点击下方宝石即可装配';
+  const bonusParts: string[] = [];
+  statTotals.forEach((val, stat) => {
+    const m = GEM_STAT_META[stat];
+    bonusParts.push(`${m.icon}${m.short}${m.fmt(val)}`);
+  });
+  const summaryText =
+    bonusParts.length > 0 ? `已装(${save.equippedGemIds.length}/6)：${bonusParts.join(' · ')}` : '尚未镶嵌宝石，点击下方宝石即可装配';
+  $('gem-bonus-summary').textContent = summaryText;
+  const stickySummaryEl = document.getElementById('gem-sticky-summary');
+  if (stickySummaryEl) stickySummaryEl.textContent = summaryText;
 
   // Sort bag
   const rarityOrder: Record<UpgradeRarity, number> = {
@@ -1983,7 +2045,7 @@ function renderGems(): void {
     inspector.innerHTML = `
       <div class="gem-inspector-head">
         <div class="gem-inspector-title">💎 ${selGem.name}${curStars > 0 ? ` <span class="gold">${'★'.repeat(curStars)}</span>` : ''}</div>
-        ${tagsHtml ? `<div class="gem-inspector-tags">${tagsHtml}</div>` : ''}
+        <div class="gem-inspector-tags">${tagsHtml}<button id="insp-close" type="button" class="gem-inspector-close" title="收起详情" aria-label="收起详情">✕</button></div>
       </div>
       <div class="gem-inspector-desc">${compactGemDesc}</div>
       <div class="gem-inspector-actions">
@@ -1994,6 +2056,10 @@ function renderGems(): void {
         ${!eq && !locked ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
       </div>
     `;
+    $('insp-close').addEventListener('click', () => {
+      selectedGemUid = null;
+      renderGems();
+    });
     const starBtn = document.getElementById('insp-starup');
     if (starBtn) {
       starBtn.addEventListener('click', () => {
@@ -2012,18 +2078,28 @@ function renderGems(): void {
           desc: `将永久消耗 2 颗多余未锁定的典藏星核，使【${selGem.name}】属性提升：${m.fmt(selGem.value)} → ${m.fmt(clampedNext)}。`,
           confirmText: '确认升星',
           onConfirm: () => {
-            const eatIds = new Set(spareMythics.slice(0, 2).map((x) => x.uid));
+            const liveSel = save.gems.find((x) => x.uid === selGem.uid);
+            if (!liveSel || (liveSel.stars || 0) >= 5) return;
+            const liveSpares = save.gems.filter(
+              (x) =>
+                x.uid !== liveSel.uid &&
+                x.rarity === 'mythic' &&
+                !save.equippedGemIds.includes(x.uid) &&
+                !save.lockedGemIds.includes(x.uid)
+            );
+            if (liveSpares.length < 2) return;
+            const eatIds = new Set(liveSpares.slice(0, 2).map((x) => x.uid));
             save.gems = save.gems.filter((x) => !eatIds.has(x.uid));
-            selGem.stars = curStars + 1;
-            selGem.value = clampedNext;
-            selGem.desc = `${m.short} ${m.fmt(selGem.value)}（★${selGem.stars}突破）`;
+            liveSel.stars = (liveSel.stars || 0) + 1;
+            liveSel.value = clampedNext;
+            liveSel.desc = `${m.short} ${m.fmt(liveSel.value)}（★${liveSel.stars}突破）`;
             persistSave(save);
             engine.updateSaveRef(save);
             sound.unlock();
             sound.playOverdrive();
             renderGems();
             updateTopBarAndDots();
-            showToast(`🌟 典藏星核突破至 ★${selGem.stars}！属性暴涨至 ${m.fmt(selGem.value)}！`);
+            showToast(`🌟 典藏星核突破至 ★${liveSel.stars}！属性暴涨至 ${m.fmt(liveSel.value)}！`);
           }
         });
       });
@@ -2033,8 +2109,29 @@ function renderGems(): void {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== selGem.uid);
       } else {
         if (!save.equippedGemIds.includes(selGem.uid)) {
-          if (save.equippedGemIds.length >= 3) save.equippedGemIds.shift();
-          save.equippedGemIds.push(selGem.uid);
+          const sameStatEquipped = save.equippedGemIds
+            .map((id) => save.gems.find((x) => x.uid === id))
+            .filter((x): x is GemItem => !!x && x.stat === selGem.stat);
+          if (sameStatEquipped.length >= MAX_SAME_STAT_GEMS) {
+            const weakest = [...sameStatEquipped].sort(
+              (a, b) => a.value - b.value || (a.stars || 0) - (b.stars || 0)
+            )[0];
+            if (selGem.value > weakest.value || (selGem.stars || 0) > (weakest.stars || 0)) {
+              save.equippedGemIds = save.equippedGemIds.filter((id) => id !== weakest.uid);
+              save.equippedGemIds.push(selGem.uid);
+              showToast(`⚡ 同类词条限 2 颗，已自动替换较弱的【${weakest.name}】`);
+            } else {
+              const m = GEM_STAT_META[selGem.stat];
+              showToast(`⚠️ 同类词条【${m.short}】最多同时镶嵌 2 颗，请先卸下或选更强宝石`, true);
+              return;
+            }
+          } else {
+            if (save.equippedGemIds.length >= MAX_EQUIPPED_GEMS) {
+              save.equippedGemIds.shift();
+              showToast('💎 核心槽已满(6/6)，已自动替换最早槽位宝石');
+            }
+            save.equippedGemIds.push(selGem.uid);
+          }
         }
       }
       persistSave(save);
@@ -2060,7 +2157,13 @@ function renderGems(): void {
       if (isDiaReforge) save.credits -= reforgeCost;
       else save.gold -= reforgeCost;
       let next = createGemByRarity(selGem.rarity);
-      for (let tries = 0; tries < 5 && next.stat === selGem.stat; tries++) {
+      const isEqNow = save.equippedGemIds.includes(selGem.uid);
+      for (
+        let tries = 0;
+        tries < 14 &&
+        (next.stat === selGem.stat || (isEqNow && getEquippedStatCount(next.stat, selGem.uid) >= MAX_SAME_STAT_GEMS));
+        tries++
+      ) {
         next = createGemByRarity(selGem.rarity);
       }
       selGem.name = next.name;
@@ -2091,6 +2194,8 @@ function renderGems(): void {
       salvBtn.addEventListener('click', () => {
         const rate = GEM_SMELT_RATES[selGem.rarity];
         const doSalvage = () => {
+          if (!save.gems.some((x) => x.uid === selGem.uid)) return;
+          if (save.equippedGemIds.includes(selGem.uid) || save.lockedGemIds.includes(selGem.uid)) return;
           save.gems = save.gems.filter((x) => x.uid !== selGem.uid);
           save.credits += rate.dia;
           save.gold += rate.gold;
@@ -2122,20 +2227,13 @@ function renderGems(): void {
     inspector.classList.add('hidden');
   }
 
-  // 4-Column Compact Gem Grid (with full 5-tier + all rarity filter)
+  // 6-Column Clean Gem Grid (Color-coded rarity without text clutter; gold ✓ for equipped!)
   (['all', 'mythic', 'legendary', 'epic', 'rare', 'common'] as const).forEach((f) => {
     $(`gf-${f}`).classList.toggle('active', gemFilter === f);
   });
   const filteredGems =
     gemFilter === 'all' ? save.gems : save.gems.filter((g) => g.rarity === gemFilter);
 
-  const tierTagMap: Record<UpgradeRarity, string> = {
-    common: '经典',
-    rare: '史诗',
-    epic: '传说',
-    legendary: '神话',
-    mythic: '典藏'
-  };
   const grid = $('gems-grid');
   grid.innerHTML = '';
   if (filteredGems.length === 0) {
@@ -2151,10 +2249,10 @@ function renderGems(): void {
       ? `<span class="gem-star-pill">★${g.stars}</span>`
       : locked
         ? `<span class="gem-tile-lock">🔒</span>`
-        : `<span class="gem-tile-tier">${tierTagMap[g.rarity]}</span>`;
+        : '';
     tile.innerHTML = `
       ${topLeftBadge}
-      ${equipped ? '<span class="gem-tile-badge">已装</span>' : ''}
+      ${equipped ? '<span class="gem-tile-check" aria-label="已装">✓</span>' : ''}
       <span class="gem-tile-icon">${renderGemCrystalSvg(g.stat)}</span>
       <span class="gem-tile-val">${m.fmt(g.value)}</span>
       <span class="gem-tile-name">${m.short}</span>
@@ -2266,7 +2364,7 @@ function renderDailyQuests(): void {
       </button>
     `;
     row.querySelector('button')!.addEventListener('click', () => {
-      if (!ready) return;
+      if (save.dailyQuests.claimed.includes(q.id) || (save.dailyQuests[q.field] || 0) < q.target) return;
       save.dailyQuests.claimed.push(q.id);
       save.credits += q.diamonds;
       save.gold += q.gold;
@@ -2311,7 +2409,7 @@ function renderBattlePass(): void {
       </button>
     `;
     row.querySelector('button')!.addEventListener('click', () => {
-      if (!ready) return;
+      if (save.claimedPassTiers.includes(t.tier) || save.passXp < t.xpRequired) return;
       save.claimedPassTiers.push(t.tier);
       if (t.gold) save.gold += t.gold;
       if (t.diamonds) save.credits += t.diamonds;
@@ -2357,7 +2455,8 @@ function renderBounties(): void {
       </button>
     `;
     item.querySelector('button')!.addEventListener('click', () => {
-      if (!ready) return;
+      const liveProg = b.check(save);
+      if (save.claimedBounties.includes(b.id) || liveProg.cur < liveProg.target) return;
       save.credits += b.reward;
       save.claimedBounties.push(b.id);
       persistSave(save);
@@ -2650,19 +2749,14 @@ $('btn-auto-equip-gems').addEventListener('click', () => {
     rank[g.rarity] * 1000 + (g.stars || 0) * 350 + statWeight[g.stat] * 25 + Math.min(20, g.value * 0.2);
   const sorted = [...save.gems].sort((a, b) => scoreGem(b) - scoreGem(a));
   const picked: GemItem[] = [];
-  const usedStats = new Set<GemStatType>();
-  // First pass: pick highest-power gems with distinct core stats
+  const statCounts: Partial<Record<GemStatType, number>> = {};
   for (const g of sorted) {
-    if (picked.length >= 3) break;
-    if (!usedStats.has(g.stat)) {
+    if (picked.length >= MAX_EQUIPPED_GEMS) break;
+    const c = statCounts[g.stat] || 0;
+    if (c < MAX_SAME_STAT_GEMS) {
       picked.push(g);
-      usedStats.add(g.stat);
+      statCounts[g.stat] = c + 1;
     }
-  }
-  // Fill remaining slots if fewer than 3 distinct stats exist
-  for (const g of sorted) {
-    if (picked.length >= 3) break;
-    if (!picked.includes(g)) picked.push(g);
   }
   save.equippedGemIds = picked.map((g) => g.uid);
   persistSave(save);
@@ -2671,7 +2765,7 @@ $('btn-auto-equip-gems').addEventListener('click', () => {
   sound.playOverdrive();
   renderGems();
   updateTopBarAndDots();
-  showToast('⚡ 已智能装配综合战力最强 3 颗核心宝石！');
+  showToast(`⚡ 已智能装配最强 ${picked.length} 颗核心宝石（同类上限 2 颗）！`);
 });
 
 $('btn-claim-all-rewards').addEventListener('click', () => {
@@ -2878,6 +2972,7 @@ $('buff-wall').addEventListener('click', () => {
 
 // Play & Base Upgrade All
 $('btn-play').addEventListener('click', () => {
+  if (runStarting || engine.state === 'playing') return;
   if (save.selectedMode === 'campaign') {
     const selObj = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
     if (!isStageUnlocked(selObj.index, save.selectedDifficulty)) {
@@ -2887,6 +2982,10 @@ $('btn-play').addEventListener('click', () => {
       return;
     }
   }
+  runStarting = true;
+  window.setTimeout(() => {
+    runStarting = false;
+  }, 400);
   const count = (preBuffs.fullAir ? 1 : 0) + (preBuffs.dmgBoost ? 1 : 0) + (preBuffs.wallBoost ? 1 : 0);
   const totalCost = count * PREBUFF_COST;
   if (totalCost > 0) {
@@ -2938,25 +3037,35 @@ $('btn-buy-all-meta').addEventListener('click', () => {
 // Gem Gacha, Merge & Salvage
 $('btn-draw-free').addEventListener('click', async () => {
   const today = new Date().toISOString().slice(0, 10);
+  if (adActionBusy) return;
   if (save.freeGemDrawDate === today) {
     showToast('今日免费广告单抽已领取，明天再来吧！');
     return;
   }
-  const adRes = await showRewardedVideoAd('sweep');
-  if (!adRes.ok) {
-    showToast(adRes.reason || '未完成视频观看', true);
-    return;
+  const freeBtn = $<HTMLButtonElement>('btn-draw-free');
+  adActionBusy = true;
+  freeBtn.disabled = true;
+  try {
+    const adRes = await showRewardedVideoAd('sweep');
+    if (!adRes.ok) {
+      showToast(adRes.reason || '未完成视频观看', true);
+      return;
+    }
+    if (save.freeGemDrawDate === today) return;
+    save.freeGemDrawDate = today;
+    save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
+    const gem = drawGemWithPity();
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playLevelUp();
+    showGachaModal([gem]);
+    renderGems();
+    updateTopBarAndDots();
+  } finally {
+    adActionBusy = false;
+    freeBtn.disabled = save.freeGemDrawDate === new Date().toISOString().slice(0, 10);
   }
-  save.freeGemDrawDate = today;
-  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
-  const gem = drawGemWithPity();
-  persistSave(save);
-  engine.updateSaveRef(save);
-  sound.unlock();
-  sound.playLevelUp();
-  showGachaModal([gem]);
-  renderGems();
-  updateTopBarAndDots();
 });
 
 $('btn-draw-gem').addEventListener('click', () => {
@@ -3276,8 +3385,10 @@ function renderWardrobe(): void {
         return;
       }
       const applyDrone = () => {
-        if (!owned) {
-          if (!canBuy) return;
+        const alreadyOwned = save.unlockedDrones.includes(d.id);
+        if (!alreadyOwned) {
+          const affordNow = d.costDiamonds > 0 ? save.credits >= d.costDiamonds : save.gold >= d.costGold;
+          if (!affordNow) return;
           if (d.costDiamonds > 0) save.credits -= d.costDiamonds;
           else save.gold -= d.costGold;
           save.unlockedDrones.push(d.id);
@@ -3544,7 +3655,7 @@ function renderWardrobe(): void {
     if (heroEqBtn) heroEqBtn.addEventListener('click', () => {
       if (eqHero || lvLocked) return;
       const applyHero = () => {
-        if (!ownedHero) {
+        if (!save.unlockedHeroes.includes(h.id)) {
           if (save.credits < h.unlockCost) {
             showToast(`需通关第 ${h.unlockStageIndex} 关或消耗 💎${h.unlockCost} 解锁【${h.name}】`, true);
             return;
@@ -3581,7 +3692,7 @@ function renderWardrobe(): void {
     if (skinEqBtn) skinEqBtn.addEventListener('click', () => {
       if (skEq) return;
       const applyHeroSkin = () => {
-        if (!skOwned) {
+        if (curSk.cost > 0 && !save.unlockedSkins.includes(curSk.id)) {
           if (save.credits < curSk.cost) {
             showToast(`需要 💎${curSk.cost} 解锁【${h.name}】专属皮肤【${curSk.name}】`, true);
             return;
@@ -3859,7 +3970,7 @@ function renderWardrobe(): void {
         return;
       }
       const applyPet = () => {
-        if (!pOwned) {
+        if (!save.unlockedPets.includes(pPet.id)) {
           if (save.credits < pPet.cost) {
             showToast(`需要 💎${pPet.cost} 领养宠物【${pPet.name}】`, true);
             return;
@@ -3900,7 +4011,7 @@ function renderWardrobe(): void {
         const applyPetSkin = () => {
           if (!save.unlockedPetSkins) save.unlockedPetSkins = [];
           if (!save.equippedPetSkins) save.equippedPetSkins = {};
-          if (!pSkinOwned) {
+          if (!save.unlockedPetSkins.includes(pSkinPreview.id)) {
             if (save.credits < pSkinPreview.cost) {
               showToast(`需要 💎${pSkinPreview.cost} 解锁战宠皮肤【${pSkinPreview.name}】`, true);
               return;
@@ -4403,10 +4514,24 @@ $('btn-do-smelt').addEventListener('click', () => {
     if (g.rarity === 'epic' || g.rarity === 'legendary' || g.rarity === 'mythic') highCount++;
   }
   const doSmelt = () => {
-    save.gems = save.gems.filter((g) => !ids.has(g.uid));
-    save.credits += sumDia;
-    save.gold += sumGold;
-    save.smeltCharge = (save.smeltCharge || 0) + sumFire;
+    const liveCands = save.gems.filter(
+      (g) => ids.has(g.uid) && !save.equippedGemIds.includes(g.uid) && !save.lockedGemIds.includes(g.uid)
+    );
+    if (liveCands.length === 0) return;
+    const liveIds = new Set(liveCands.map((g) => g.uid));
+    let liveDia = 0;
+    let liveGold = 0;
+    let liveFire = 0;
+    for (const g of liveCands) {
+      const rate = GEM_SMELT_RATES[g.rarity];
+      liveDia += rate.dia;
+      liveGold += rate.gold;
+      liveFire += rate.fire;
+    }
+    save.gems = save.gems.filter((g) => !liveIds.has(g.uid));
+    save.credits += liveDia;
+    save.gold += liveGold;
+    save.smeltCharge = (save.smeltCharge || 0) + liveFire;
     selectedGemUid = null;
     persistSave(save);
     engine.updateSaveRef(save);
@@ -4415,7 +4540,7 @@ $('btn-do-smelt').addEventListener('click', () => {
     renderSmeltModal();
     renderGems();
     updateTopBarAndDots();
-    showToast(`🔥 熔炼 ${cands.length} 颗！获得 💎+${sumDia} 💰+${sumGold} 🔥+${sumFire}`);
+    showToast(`🔥 熔炼 ${liveCands.length} 颗！获得 💎+${liveDia} 💰+${liveGold} 🔥+${liveFire}`);
   };
   if (highCount > 0) {
     openConfirmModal({
@@ -4789,13 +4914,23 @@ $('btn-airstrike').addEventListener('click', (e) => {
 $('btn-reroll').addEventListener('click', () => engine.rerollLevelUp());
 
 $('btn-accept-revive').addEventListener('click', async () => {
-  const res = await showRewardedVideoAd('revive');
-  if (!res.ok) {
-    showToast(res.reason || '未完成广告观看', true);
-    return;
+  if (adActionBusy || engine.state !== 'paused') return;
+  const revBtn = $<HTMLButtonElement>('btn-accept-revive');
+  adActionBusy = true;
+  revBtn.disabled = true;
+  try {
+    const res = await showRewardedVideoAd('revive');
+    if (!res.ok) {
+      showToast(res.reason || '未完成广告观看', true);
+      return;
+    }
+    if (engine.state !== 'paused') return;
+    reviveModal.classList.add('hidden');
+    engine.acceptRevive();
+  } finally {
+    adActionBusy = false;
+    revBtn.disabled = false;
   }
-  reviveModal.classList.add('hidden');
-  engine.acceptRevive();
 });
 $('btn-decline-revive').addEventListener('click', () => {
   reviveModal.classList.add('hidden');
@@ -4834,28 +4969,36 @@ $('btn-quit').addEventListener('click', () => {
   });
 });
 $('btn-double-loot').addEventListener('click', async () => {
-  if (lastRunReward.doubled || save.doubleClaimLeft <= 0) return;
-  const adRes = await showRewardedVideoAd('double_loot');
-  if (!adRes.ok) {
-    showToast(adRes.reason || '未完成广告观看', true);
-    return;
-  }
-  lastRunReward.doubled = true;
-  save.doubleClaimLeft--;
-  save.gold += lastRunReward.gold;
-  save.credits += lastRunReward.credits;
-  persistSave(save);
-  engine.updateSaveRef(save);
-  sound.unlock();
-  sound.playOverdrive();
-  $('go-gold').textContent = (lastRunReward.gold * 2).toLocaleString();
-  $('go-credits').textContent = (lastRunReward.credits * 2).toLocaleString();
+  if (adActionBusy || lastRunReward.doubled || save.doubleClaimLeft <= 0) return;
   const dblBtn = $<HTMLButtonElement>('btn-double-loot');
+  adActionBusy = true;
   dblBtn.disabled = true;
-  dblBtn.textContent = `✅ 已领取双倍！(剩余 ${save.doubleClaimLeft}/${getDailyDoubleCap()})`;
-  dblBtn.style.opacity = '0.55';
-  refreshAllLobbyViews();
-  showToast(`⚡ 双倍成功！额外获得 💰+${lastRunReward.gold.toLocaleString()} · 💎+${lastRunReward.credits}`);
+  try {
+    const adRes = await showRewardedVideoAd('double_loot');
+    if (!adRes.ok) {
+      showToast(adRes.reason || '未完成广告观看', true);
+      return;
+    }
+    if (lastRunReward.doubled || save.doubleClaimLeft <= 0) return;
+    lastRunReward.doubled = true;
+    save.doubleClaimLeft--;
+    save.gold += lastRunReward.gold;
+    save.credits += lastRunReward.credits;
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playOverdrive();
+    $('go-gold').textContent = (lastRunReward.gold * 2).toLocaleString();
+    $('go-credits').textContent = (lastRunReward.credits * 2).toLocaleString();
+    dblBtn.disabled = true;
+    dblBtn.textContent = `✅ 已领取双倍！(剩余 ${save.doubleClaimLeft}/${getDailyDoubleCap()})`;
+    dblBtn.style.opacity = '0.55';
+    refreshAllLobbyViews();
+    showToast(`⚡ 双倍成功！额外获得 💰+${lastRunReward.gold.toLocaleString()} · 💎+${lastRunReward.credits}`);
+  } finally {
+    adActionBusy = false;
+    if (!lastRunReward.doubled && save.doubleClaimLeft > 0) dblBtn.disabled = false;
+  }
 });
 
 $('btn-retry').addEventListener('click', () => {
