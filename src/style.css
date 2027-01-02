@@ -3323,6 +3323,64 @@ body {
   overflow: visible;
 }
 
+#view-hero .stage-arena.has-right-rail {
+  padding-right: 38px;
+}
+
+/* Option A: AAA Floating Vertical Right-Side Skin Orb Rail (Zero bottom clutter!) */
+.skin-rail-vertical {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 4px;
+  border-radius: 99px;
+  background: rgba(8, 14, 30, 0.52);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+.skin-rail-vertical .skin-avatar-btn {
+  width: auto;
+  gap: 0;
+}
+
+.skin-rail-vertical .skin-avatar-ring {
+  width: clamp(28px, 3.8vh, 34px);
+  height: clamp(28px, 3.8vh, 34px);
+  padding: 1.5px;
+}
+
+.skin-rail-vertical .skin-avatar-btn.active .skin-avatar-ring {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(255, 212, 59, 0.9);
+}
+
+.skin-rail-vertical .skin-avatar-check {
+  width: 13px;
+  height: 13px;
+  font-size: 8px;
+  right: -2px;
+  bottom: -2px;
+}
+
+/* Whisper-Light Borderless Floating Stat Caption (Releases +75px full-body stage view!) */
+.wardrobe-stat-box.floating-minimal {
+  background: linear-gradient(180deg, rgba(6, 11, 24, 0.22), rgba(6, 11, 24, 0.72));
+  backdrop-filter: blur(4px);
+  border: none;
+  border-radius: 8px;
+  padding: 3px 6px 2px;
+  gap: 1px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+}
+
 /* Compact Zero-Scroll Base Armory & Gear Cards */
 #panel-gear .tech-grid-2 {
   gap: 6px;

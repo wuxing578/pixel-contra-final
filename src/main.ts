@@ -2933,16 +2933,16 @@ function renderWardrobe(): void {
         <button id="btn-dr-next" class="stage-arrow-btn right" title="${nextD.name}">▶</button>
       </div>
       <div class="stage-orb-bar" id="drone-chip-rail" style="padding:3px 6px;"></div>
-      <div class="wardrobe-stat-box">
+      <div class="wardrobe-stat-box floating-minimal">
         <div class="wardrobe-stat-line gold-accent">武器【${d.skillName}】：${formatCompactLine(d.skillDesc)}</div>
         <div class="wardrobe-stat-line sky-accent">${formatStatTokensHtml(`芯片【${activeChipDef.icon}${activeChipDef.name}】· ${activeChipDef.desc}`)}</div>
         <div class="wardrobe-stat-line muted-accent">${formatStatTokensHtml(`光环：${formatCompactLine(d.bonusDesc)}`)}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;">
-        <button id="btn-stage-dr-eq" class="btn-mini ${dSysLocked ? 'ghost-tool' : eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:6px 8px;font-size:11.5px;" ${dSysLocked || (!owned && !canBuy) ? 'disabled' : ''}>
+        <button id="btn-stage-dr-eq" class="btn-mini ${dSysLocked ? 'ghost-tool' : eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:5px 8px;font-size:11.5px;" ${dSysLocked || (!owned && !canBuy) ? 'disabled' : ''}>
           ${dSysLocked ? '🔒 指挥官 Lv.8 开启无人机系统' : eq ? '⏸ 取消参战' : owned ? '🛸 部署出战' : priceLabel}
         </button>
-        ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:6px 8px;font-size:11.5px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
+        ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:5px 8px;font-size:11.5px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
       </div>
     `;
     const goPrevD = () => { previewDroneId = prevD.id; renderWardrobe(); };
@@ -3124,12 +3124,12 @@ function renderWardrobe(): void {
     const heroEqBtnDisabled = eqHero || lvLocked ? 'disabled' : '';
     const heroBottomActionHtml = !skEq
       ? eqHero
-        ? `<button id="btn-stage-skin-eq" class="btn-mini ${heroSkinBtnCls}" style="width:100%;padding:7px 8px;font-size:12px;" ${heroSkinBtnDisabled}>${heroSkinBtnLabel}</button>`
+        ? `<button id="btn-stage-skin-eq" class="btn-mini ${heroSkinBtnCls}" style="width:100%;padding:5px 8px;font-size:11.5px;" ${heroSkinBtnDisabled}>${heroSkinBtnLabel}</button>`
         : `<div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button id="btn-stage-hero-eq" class="btn-mini ${heroEqBtnCls}" style="padding:7px 6px;font-size:11.5px;" ${heroEqBtnDisabled}>${heroEqBtnLabel}</button>
-            <button id="btn-stage-skin-eq" class="btn-mini ${heroSkinBtnCls}" style="padding:7px 6px;font-size:11.5px;" ${heroSkinBtnDisabled}>${heroSkinBtnLabel}</button>
+            <button id="btn-stage-hero-eq" class="btn-mini ${heroEqBtnCls}" style="padding:5px 6px;font-size:11.5px;" ${heroEqBtnDisabled}>${heroEqBtnLabel}</button>
+            <button id="btn-stage-skin-eq" class="btn-mini ${heroSkinBtnCls}" style="padding:5px 6px;font-size:11.5px;" ${heroSkinBtnDisabled}>${heroSkinBtnLabel}</button>
           </div>`
-      : `<button id="btn-stage-hero-eq" class="btn-mini ${heroEqBtnCls}" style="width:100%;padding:7px 8px;font-size:12px;" ${heroEqBtnDisabled}>${heroEqBtnLabel}</button>`;
+      : `<button id="btn-stage-hero-eq" class="btn-mini ${heroEqBtnCls}" style="width:100%;padding:5px 8px;font-size:11.5px;" ${heroEqBtnDisabled}>${heroEqBtnLabel}</button>`;
     stage.innerHTML = `
       ${
         isMythicPoster
@@ -3143,14 +3143,12 @@ function renderWardrobe(): void {
         </div>
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 9px;white-space:nowrap;flex-shrink:0;z-index:8;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
-      <div class="stage-arena">
+      <div class="stage-arena has-right-rail">
         ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
-        <button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
-        ${isMythicPoster ? '<div style="width:clamp(196px,28vh,268px);height:clamp(196px,28vh,268px);pointer-events:none;"></div>' : `<img id="hero-stage-sprite" src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="z-index:2;" />`}
-        <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>
+        ${isMythicPoster ? '<div style="width:176px;height:176px;pointer-events:none;"></div>' : `<img id="hero-stage-sprite" src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="z-index:2;" />`}
+        <div class="skin-rail-vertical" id="hero-skin-rail"></div>
       </div>
-      <div class="skin-avatar-dock" id="hero-skin-rail"></div>
-      <div class="wardrobe-stat-box">
+      <div class="wardrobe-stat-box floating-minimal">
         <div class="wardrobe-stat-line primary">${formatStatTokensHtml(formatCompactHeroPassive(h.passiveDesc))}</div>
         <div class="wardrobe-stat-line gold-accent">${formatStatTokensHtml(`皮肤加成：${formatCompactSkinBonus(curSk.bonusDesc)}`)}</div>
       </div>
@@ -3166,8 +3164,6 @@ function renderWardrobe(): void {
       previewSkinId = getEquippedSkinForHero(nextHero.id, save.equippedSkinsByHero).id;
       renderWardrobe();
     };
-    stage.querySelector('#btn-hero-prev')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.05); goPrevHero(); });
-    stage.querySelector('#btn-hero-next')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.15); goNextHero(); });
     attachStageSwipe(stage, goPrevHero, goNextHero);
 
     const hSkinRail = stage.querySelector('#hero-skin-rail')!;
@@ -3184,7 +3180,6 @@ function renderWardrobe(): void {
           <img src="./${sk.sprite || h.sprite}" alt="${shortSkinName}" style="object-fit:${sk.fullPoster ? 'cover' : 'contain'};" />
           ${ownedHero && isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
         </div>
-        <span class="skin-avatar-name">${shortSkinName}</span>
       `;
       orb.addEventListener('click', () => {
         previewSkinId = sk.id;
@@ -3369,36 +3364,32 @@ function renderWardrobe(): void {
         <span style="font-size:15px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${pStageName}${pTierBadge} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
         <span class="gold" style="font-size:11px;font-weight:900;flex-shrink:0;">${pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
       </div>
-      <div class="stage-arena">
-        ${isPetCollectorPoster ? '' : `<div class="stage-halo-ring" style="width:154px;height:154px;border-color:${pStageColor}55;box-shadow:0 0 28px ${pStageColor}33;"></div>`}
-        <button id="btn-pet-prev" class="stage-arrow-btn left" title="${prevP.name}">◀</button>
-        ${isPetCollectorPoster ? '<div style="width:clamp(196px,28vh,268px);height:clamp(196px,28vh,268px);pointer-events:none;"></div>' : pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="z-index:2;" />` : ''}
-        <button id="btn-pet-next" class="stage-arrow-btn right" title="${nextP.name}">▶</button>
+      <div class="stage-arena ${petSkinsForPet.length > 0 ? 'has-right-rail' : ''}">
+        ${isPetCollectorPoster ? '' : `<div class="stage-halo-ring" style="border-color:${pStageColor}55;box-shadow:0 0 28px ${pStageColor}33;"></div>`}
+        ${isPetCollectorPoster ? '<div style="width:176px;height:176px;pointer-events:none;"></div>' : pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="z-index:2;" />` : ''}
+        ${petSkinsForPet.length > 0 ? '<div class="skin-rail-vertical" id="pet-skin-rail"></div>' : ''}
       </div>
-      ${petSkinsForPet.length > 0 ? '<div class="skin-avatar-dock" id="pet-skin-rail"></div>' : ''}
-      <div class="wardrobe-stat-box">
+      <div class="wardrobe-stat-box floating-minimal">
         <div class="wardrobe-stat-line ${pSkinPreview ? 'gold-accent' : 'primary'}">${petLine1Html}</div>
         <div class="wardrobe-stat-line sky-accent">${formatStatTokensHtml(`光环：${formatCompactLine(pPet.bonusDesc)}`)}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${showPetSkinCta || (!pSysLocked && pOwned && pLv < PET_MAX_LEVEL) ? '1fr 1fr' : '1fr'};gap:6px;">
-        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:6px 6px;font-size:11.5px;" ${pSysLocked || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
+        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:5px 6px;font-size:11.5px;" ${pSysLocked || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
           ${pSysLocked ? '🔒 指挥官 Lv.5 开启战宠系统' : pEq ? '⏸ 取消参战' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 战宠需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
         </button>
         ${
           showPetSkinCta && pSkinPreview
-            ? `<button id="btn-stage-petskin-eq" class="btn-mini ${!pOwned || pSkinLvLocked ? 'ghost-tool' : pSkinOwned ? 'sky-tool' : 'gold-btn'}" style="padding:6px 6px;font-size:11.5px;" ${!pOwned || pSkinLvLocked ? 'disabled' : ''}>
+            ? `<button id="btn-stage-petskin-eq" class="btn-mini ${!pOwned || pSkinLvLocked ? 'ghost-tool' : pSkinOwned ? 'sky-tool' : 'gold-btn'}" style="padding:5px 6px;font-size:11.5px;" ${!pOwned || pSkinLvLocked ? 'disabled' : ''}>
                 ${!pOwned ? '🔒 先领养战宠' : pSkinLvLocked ? `🔒 皮肤Lv.${pSkinReqLv}` : pSkinOwned ? '🎭 穿戴该皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
               </button>`
             : !pSysLocked && pOwned && pLv < PET_MAX_LEVEL
-              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:6px 6px;font-size:11.5px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
+              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:5px 6px;font-size:11.5px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
               : ''
         }
       </div>
     `;
     const goPrevP = () => { previewPetId = prevP.id; previewPetSkinId = null; renderWardrobe(); };
     const goNextP = () => { previewPetId = nextP.id; previewPetSkinId = null; renderWardrobe(); };
-    pStage.querySelector('#btn-pet-prev')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.05); goPrevP(); });
-    pStage.querySelector('#btn-pet-next')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.15); goNextP(); });
     attachStageSwipe(pStage, goPrevP, goNextP);
 
     if (petSkinsForPet.length > 0) {
@@ -3406,12 +3397,12 @@ function renderWardrobe(): void {
       const eqPsk = getEquippedPetSkin(pPet.id, save.equippedPetSkins);
       const baseOrb = document.createElement('button');
       baseOrb.className = `skin-avatar-btn ${!pSkinPreview ? 'active' : ''}`;
+      baseOrb.title = `${pPet.name}（默认）`;
       baseOrb.innerHTML = `
         <div class="skin-avatar-ring tier-default">
           <img src="./${pPet.sprite}" alt="默认" style="object-fit:contain;" />
           ${pOwned && !eqPsk ? '<span class="skin-avatar-check">✓</span>' : ''}
         </div>
-        <span class="skin-avatar-name">默认</span>
       `;
       baseOrb.addEventListener('click', () => {
         previewPetSkinId = null;
@@ -3438,7 +3429,6 @@ function renderWardrobe(): void {
             <img src="./${psk.sprite}" alt="${shortName}" style="object-fit:${psk.fullPoster ? 'cover' : 'contain'};" />
             ${pOwned && isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
           </div>
-          <span class="skin-avatar-name">${shortName}</span>
         `;
         skOrb.addEventListener('click', () => {
           previewPetSkinId = psk.id;
