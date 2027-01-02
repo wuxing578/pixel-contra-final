@@ -716,11 +716,11 @@ export const HERO_SKINS: HeroSkinDef[] = [
     sprite: 'assets/skin_phantom.png',
     battleBackSprite: 'assets/skin_phantom_back.png',
     cost: 2280,
-    bonusDesc: '全技能冷却 -10% · 暴击 +5% · 赛博霓虹弹道',
+    bonusDesc: '全伤 +18% · 冷却 -10% · 暴击 +5% · 赛博霓虹弹道',
     cssFilter: 'none',
     haloColor: '#c084fc',
     bulletColor: '#e879f9',
-    dmgBonus: 0.12,
+    dmgBonus: 0.18,
     critBonus: 0.05,
     cdBonus: 0.1,
     wallBonus: 150
