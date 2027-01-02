@@ -385,6 +385,7 @@ export interface SaveData {
   lockedGemIds: string[];
   claimedBounties: string[];
   lastDailyDate?: string;
+  freeGemDrawDate?: string;
   doubleClaimDate?: string;
   doubleClaimLeft: number;
   marketDate?: string;

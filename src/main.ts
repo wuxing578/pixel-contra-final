@@ -100,7 +100,7 @@ let activeChapter = 1;
 let activeBaseSubtab: 'gear' | 'mastery' | 'talents' | 'tech' = 'gear';
 let activeGemSubtab: 'bag' | 'market' | 'packs' = 'bag';
 let activeRewardSubtab: 'dailyq' | 'pass' | 'bounty' | 'guide' = 'dailyq';
-let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
+let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' | 'rare' | 'common' = 'all';
 let selectedGemUid: string | null = null;
 let activeWardrobeTab: 'heroes' | 'pets' | 'drones' = 'heroes';
 let activePetSubPanel: 'codex' | 'gear' | 'talents' = 'codex';
@@ -762,8 +762,12 @@ function updateTopBarAndDots(): void {
   );
   const smeltReady = (save.smeltCharge || 0) >= 100;
   const todayCheck = new Date().toISOString().slice(0, 10);
+  const freeDrawReady = save.freeGemDrawDate !== todayCheck;
   const mcClaimReady = isMonthlyCardActive() && save.monthlyCardLastClaim !== todayCheck;
-  $('dot-gems').classList.toggle('hidden', save.credits < GEM_DRAW_COST && !canMerge && !smeltReady && !mcClaimReady);
+  $('dot-gems').classList.toggle(
+    'hidden',
+    save.credits < GEM_DRAW_COST && !canMerge && !smeltReady && !mcClaimReady && !freeDrawReady
+  );
 
   const canAffordMeta = META_UPGRADES.some((def) => {
     const lv = save.meta[def.id] || 0;
@@ -1706,10 +1710,30 @@ function renderGems(): void {
     return;
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  const freeUsed = save.freeGemDrawDate === today;
+  const freeBtn = $<HTMLButtonElement>('btn-draw-free');
+  freeBtn.disabled = freeUsed;
+  freeBtn.textContent = freeUsed ? '✅ 今日已免' : '🎬 免费单抽';
+
   $<HTMLButtonElement>('btn-draw-gem').disabled = save.credits < GEM_DRAW_COST;
   $<HTMLButtonElement>('btn-draw10-gem').disabled = save.credits < GEM_DRAW10_COST;
-  $('gacha-pity-text').textContent = `距离保底 👑 典藏星核：${save.gachaPity} / ${GACHA_PITY_MAX} 抽`;
+  $('gacha-pity-text').textContent = `保底 👑典藏：${save.gachaPity} / ${GACHA_PITY_MAX}`;
   $('gacha-pity-fill').style.width = `${Math.min(100, (save.gachaPity / GACHA_PITY_MAX) * 100)}%`;
+
+  // Live merge & smelt status on tool buttons
+  let mergeableSets = 0;
+  for (const r of ['common', 'rare', 'epic', 'legendary'] as UpgradeRarity[]) {
+    const cnt = save.gems.filter(
+      (g) => g.rarity === r && !save.equippedGemIds.includes(g.uid) && !save.lockedGemIds.includes(g.uid)
+    ).length;
+    mergeableSets += Math.floor(cnt / 3);
+  }
+  $('btn-merge-gems').textContent = mergeableSets > 0 ? `🔄 三合一(${mergeableSets})` : '🔄 三合一';
+  const smeltCharge = save.smeltCharge || 0;
+  const smeltOpenBtn = $('btn-open-smelt');
+  smeltOpenBtn.textContent = smeltCharge > 0 ? `🔥 熔炼 ${smeltCharge}/100` : '🔥 熔炼炉';
+  smeltOpenBtn.classList.toggle('smelt-ready', smeltCharge >= 100);
 
   // 3-slot Equipped Tray
   const slotsBox = $('equipped-slots');
@@ -1794,7 +1818,7 @@ function renderGems(): void {
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
         <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
-        ${selGem.rarity === 'mythic' && curStars < 5 ? `<button id="insp-starup" class="btn-mini crimson-btn" ${canStarUp ? '' : 'disabled'}>🌟升星(吃2红)</button>` : ''}
+        ${selGem.rarity === 'mythic' && curStars < 5 ? `<button id="insp-starup" class="btn-mini crimson-btn" ${canStarUp ? '' : 'disabled'}>🌟升星(耗2典藏)</button>` : ''}
         <button id="insp-lock" class="btn-mini ghost-tool">${locked ? '🔓解锁' : '🔒锁定'}</button>
         <button id="insp-reforge" class="btn-mini sky-tool" ${!canAffordReforge ? 'disabled' : ''}>${reforgeLabel}</button>
         ${!eq && !locked ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
@@ -1822,7 +1846,7 @@ function renderGems(): void {
         sound.playOverdrive();
         renderGems();
         updateTopBarAndDots();
-        showToast(`🌟 神话突破至 ★${selGem.stars}！属性暴涨至 ${m.fmt(selGem.value)}！`);
+        showToast(`🌟 典藏星核突破至 ★${selGem.stars}！属性暴涨至 ${m.fmt(selGem.value)}！`);
       });
     }
     $('insp-equip').addEventListener('click', () => {
@@ -1884,13 +1908,11 @@ function renderGems(): void {
     const salvBtn = document.getElementById('insp-salvage');
     if (salvBtn) {
       salvBtn.addEventListener('click', () => {
-        const goldRefund =
-          selGem.rarity === 'mythic' ? 3600 : selGem.rarity === 'legendary' ? 1500 : selGem.rarity === 'epic' ? 600 : selGem.rarity === 'rare' ? 260 : 120;
-        const fireRefund =
-          selGem.rarity === 'mythic' ? 70 : selGem.rarity === 'legendary' ? 35 : selGem.rarity === 'epic' ? 16 : selGem.rarity === 'rare' ? 8 : 4;
+        const rate = GEM_SMELT_RATES[selGem.rarity];
         save.gems = save.gems.filter((x) => x.uid !== selGem.uid);
-        save.gold += goldRefund;
-        save.smeltCharge = (save.smeltCharge || 0) + fireRefund;
+        save.credits += rate.dia;
+        save.gold += rate.gold;
+        save.smeltCharge = (save.smeltCharge || 0) + rate.fire;
         selectedGemUid = null;
         persistSave(save);
         engine.updateSaveRef(save);
@@ -1898,20 +1920,27 @@ function renderGems(): void {
         sound.playPickup(1.3);
         renderGems();
         updateTopBarAndDots();
-        showToast(`🔥 已分解宝石：回收 💰+${goldRefund.toLocaleString()} · 炉火 +${fireRefund}`);
+        showToast(`🔥 已分解宝石：返还 💎+${rate.dia} · 💰+${rate.gold.toLocaleString()} · 🔥炉火+${rate.fire}`);
       });
     }
   } else {
     inspector.classList.add('hidden');
   }
 
-  // 4-Column Compact Gem Grid (with rarity filter)
-  (['all', 'mythic', 'legendary', 'epic'] as const).forEach((f) => {
+  // 4-Column Compact Gem Grid (with full 5-tier + all rarity filter)
+  (['all', 'mythic', 'legendary', 'epic', 'rare', 'common'] as const).forEach((f) => {
     $(`gf-${f}`).classList.toggle('active', gemFilter === f);
   });
   const filteredGems =
     gemFilter === 'all' ? save.gems : save.gems.filter((g) => g.rarity === gemFilter);
 
+  const tierTagMap: Record<UpgradeRarity, string> = {
+    common: '经典',
+    rare: '史诗',
+    epic: '传说',
+    legendary: '神话',
+    mythic: '典藏'
+  };
   const grid = $('gems-grid');
   grid.innerHTML = '';
   if (filteredGems.length === 0) {
@@ -1923,8 +1952,13 @@ function renderGems(): void {
     const m = GEM_STAT_META[g.stat];
     const tile = document.createElement('button');
     tile.className = `gem-tile rarity-${g.rarity} ${equipped ? 'equipped' : ''} ${g.uid === selectedGemUid ? 'selected' : ''}`;
+    const topLeftBadge = g.stars
+      ? `<span class="gem-star-pill">★${g.stars}</span>`
+      : locked
+        ? `<span class="gem-tile-lock">🔒</span>`
+        : `<span class="gem-tile-tier">${tierTagMap[g.rarity]}</span>`;
     tile.innerHTML = `
-      ${g.stars ? `<span class="gem-star-pill">★${g.stars}</span>` : locked ? '<span class="gem-tile-lock">🔒</span>' : ''}
+      ${topLeftBadge}
       ${equipped ? '<span class="gem-tile-badge">已装</span>' : ''}
       <span class="gem-tile-icon">${renderGemCrystalSvg(g.stat)}</span>
       <span class="gem-tile-val">${m.fmt(g.value)}</span>
@@ -2505,12 +2539,20 @@ $('subtab-guide').addEventListener('click', () => {
   renderRewards();
 });
 
-// Gem Rarity Filter listeners
-(['all', 'mythic', 'legendary', 'epic'] as const).forEach((f) => {
+// Gem Rarity Filter listeners (all 5 tiers + all)
+(['all', 'mythic', 'legendary', 'epic', 'rare', 'common'] as const).forEach((f) => {
   $(`gf-${f}`).addEventListener('click', () => {
     gemFilter = f;
     renderGems();
   });
+});
+
+// Gem Gacha Odds Disclosure modal
+$('btn-gem-odds').addEventListener('click', () => {
+  $('gem-odds-modal').classList.remove('hidden');
+});
+$('btn-odds-close').addEventListener('click', () => {
+  $('gem-odds-modal').classList.add('hidden');
 });
 
 // Patrol Claim
@@ -2689,6 +2731,29 @@ $('btn-buy-all-meta').addEventListener('click', () => {
 });
 
 // Gem Gacha, Merge & Salvage
+$('btn-draw-free').addEventListener('click', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  if (save.freeGemDrawDate === today) {
+    showToast('今日免费广告单抽已领取，明天再来吧！');
+    return;
+  }
+  const adRes = await showRewardedVideoAd('sweep');
+  if (!adRes.ok) {
+    showToast(adRes.reason || '未完成视频观看', true);
+    return;
+  }
+  save.freeGemDrawDate = today;
+  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
+  const gem = drawGemWithPity();
+  persistSave(save);
+  engine.updateSaveRef(save);
+  sound.unlock();
+  sound.playLevelUp();
+  showGachaModal([gem]);
+  renderGems();
+  updateTopBarAndDots();
+});
+
 $('btn-draw-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW_COST) return;
   save.credits -= GEM_DRAW_COST;
@@ -2706,7 +2771,7 @@ $('btn-draw-gem').addEventListener('click', () => {
 $('btn-draw10-gem').addEventListener('click', () => {
   if (save.credits < GEM_DRAW10_COST) return;
   save.credits -= GEM_DRAW10_COST;
-  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
+  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 10;
   const pulled: GemItem[] = [];
   for (let i = 0; i < 10; i++) pulled.push(drawGemWithPity());
   persistSave(save);
@@ -2750,15 +2815,19 @@ $('btn-merge-gems').addEventListener('click', () => {
     sound.playOverdrive();
     renderGems();
     updateTopBarAndDots();
+    showToast(`✨ 三合一成功！合成 ${mergedCount} 颗更高品质核心宝石！`);
+  } else {
+    showToast('需要 3 颗未镶嵌且未锁定的同品质宝石才可三合一', true);
   }
 });
 
-const SMELT_RATES: Record<'common' | 'rare' | 'epic' | 'legendary' | 'mythic', { dia: number; gold: number; fire: number }> = {
-  common: { dia: 12, gold: 45, fire: 5 },
-  rare: { dia: 25, gold: 90, fire: 12 },
-  epic: { dia: 45, gold: 180, fire: 25 },
-  legendary: { dia: 100, gold: 380, fire: 50 },
-  mythic: { dia: 220, gold: 900, fire: 100 }
+// Unified Gem Salvage / Smelt Rates (strictly < 100 fire & < draw cost so zero infinite loop!)
+const GEM_SMELT_RATES: Record<UpgradeRarity, { dia: number; gold: number; fire: number }> = {
+  common: { dia: 5, gold: 60, fire: 5 },
+  rare: { dia: 12, gold: 150, fire: 12 },
+  epic: { dia: 25, gold: 320, fire: 24 },
+  legendary: { dia: 50, gold: 700, fire: 45 },
+  mythic: { dia: 80, gold: 1500, fire: 65 }
 };
 
 function getSmeltCandidates(): GemItem[] {
@@ -2793,8 +2862,8 @@ function renderSmeltModal(): void {
   mythicBtn.disabled = charge < 100;
   mythicBtn.textContent =
     charge >= 100
-      ? `❤️ 消耗 100 炉火锻造【神话·${GEM_STAT_META[selectedSmeltStat].short}】`
-      : `❤️ 炉火需满 100 才可定向锻造 (${charge}/100)`;
+      ? `👑 消耗 100 炉火锻造【典藏·${GEM_STAT_META[selectedSmeltStat].short}】`
+      : `👑 炉火需满 100 可定向锻造 (${charge}/100)`;
 
   (['common', 'rare', 'epic', 'legendary', 'mythic'] as const).forEach((r) => {
     $(`sm-${r}`).classList.toggle('active', smeltSelection[r]);
@@ -2805,7 +2874,7 @@ function renderSmeltModal(): void {
   let sumGold = 0;
   let sumFire = 0;
   for (const g of cands) {
-    const rate = SMELT_RATES[g.rarity];
+    const rate = GEM_SMELT_RATES[g.rarity];
     sumDia += rate.dia;
     sumGold += rate.gold;
     sumFire += rate.fire;
@@ -3156,11 +3225,8 @@ function renderWardrobe(): void {
             <button id="btn-stage-skin-eq" class="btn-mini ${heroSkinBtnCls}" style="padding:5px 6px;font-size:11.5px;" ${heroSkinBtnDisabled}>${heroSkinBtnLabel}</button>
           </div>`
       : `<button id="btn-stage-hero-eq" class="btn-mini ${heroEqBtnCls}" style="width:100%;padding:5px 8px;font-size:11.5px;" ${heroEqBtnDisabled}>${heroEqBtnLabel}</button>`;
-    const isTallPoster = stagePoster.includes('poster_swordlord');
     const posterLayersHtml = isMythicPoster
-      ? isTallPoster
-        ? `<img src="./${stagePoster}" class="mythic-bg-img tall-blur" alt="" /><img src="./${stagePoster}" class="mythic-bg-img tall-contain" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
-        : `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
+      ? `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
       : `<img src="${tierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`;
     stage.innerHTML = `
       ${posterLayersHtml}
@@ -3408,7 +3474,7 @@ function renderWardrobe(): void {
     pStage.innerHTML = `
       ${
         isPetCollectorPoster
-          ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img tall-blur" alt="" /><img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img tall-contain" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>`
+          ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>`
           : `<img src="${pTierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
       }
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -3834,7 +3900,7 @@ $('btn-do-smelt').addEventListener('click', () => {
   let sumGold = 0;
   let sumFire = 0;
   for (const g of cands) {
-    const rate = SMELT_RATES[g.rarity as 'common' | 'rare' | 'epic' | 'legendary'];
+    const rate = GEM_SMELT_RATES[g.rarity];
     sumDia += rate.dia;
     sumGold += rate.gold;
     sumFire += rate.fire;
@@ -3843,7 +3909,6 @@ $('btn-do-smelt').addEventListener('click', () => {
   save.credits += sumDia;
   save.gold += sumGold;
   save.smeltCharge = (save.smeltCharge || 0) + sumFire;
-  save.dailyQuests.draws = (save.dailyQuests.draws || 0) + 1;
   selectedGemUid = null;
   persistSave(save);
   engine.updateSaveRef(save);
@@ -3925,7 +3990,13 @@ function switchActiveLocalAccount(accountId: string): void {
 
 function renderAccountModal(): void {
   const cur = getActiveAccount();
-  $('acc-cur-name').textContent = `${cur.nickname} (${cur.username})`;
+  const isGuest = cur.id === 'guest_default' || cur.username === 'guest';
+  const nameEl = $('acc-cur-name');
+  nameEl.textContent = cur.nickname;
+  const badge = document.createElement('span');
+  badge.className = isGuest ? 'acc-mode-badge' : 'acc-mode-badge bound';
+  badge.textContent = isGuest ? '游客模式' : `@${cur.username}`;
+  nameEl.appendChild(badge);
   $('acc-cur-meta').textContent = `UID: ${cur.uid} · 指挥官 Lv.${save.commanderLevel || 1} · 累计击杀 ${save.totalKills.toLocaleString()}`;
 }
 

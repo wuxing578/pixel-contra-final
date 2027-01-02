@@ -485,6 +485,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     lockedGemIds: Array.isArray(parsed.lockedGemIds) ? parsed.lockedGemIds : [],
     claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
     lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,
+    freeGemDrawDate: typeof parsed.freeGemDrawDate === 'string' ? parsed.freeGemDrawDate : undefined,
     doubleClaimDate: typeof parsed.doubleClaimDate === 'string' ? parsed.doubleClaimDate : undefined,
     doubleClaimLeft:
       typeof parsed.doubleClaimLeft === 'number' && Number.isFinite(parsed.doubleClaimLeft)

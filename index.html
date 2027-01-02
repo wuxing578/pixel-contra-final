@@ -241,16 +241,18 @@
 
             <div class="section-card gacha-card">
               <div class="gacha-head">
-                <div>
+                <div style="display:flex;align-items:center;gap:6px;">
                   <strong>核心宝石补给箱</strong>
-                  <div id="gacha-pity-text" class="muted-xs">距离保底 👑 典藏星核：0 / 30 抽</div>
+                  <button id="btn-gem-odds" type="button" class="gem-odds-pill">ℹ️ 概率公示</button>
                 </div>
-                <div class="gacha-btns">
-                  <button id="btn-draw-gem" class="btn-mini gold-btn">✨ 单抽 💎100</button>
-                  <button id="btn-draw10-gem" class="btn-mini crimson-btn">🔥 十连 💎900</button>
-                </div>
+                <div id="gacha-pity-text" class="muted-xs" style="color:#fde68a;font-weight:800;">保底 👑典藏：0 / 30</div>
               </div>
               <div class="pity-track"><div id="gacha-pity-fill" class="pity-fill"></div></div>
+              <div class="gacha-draw-row">
+                <button id="btn-draw-free" class="btn-mini free-draw-btn">🎬 免费单抽</button>
+                <button id="btn-draw-gem" class="btn-mini gold-btn">💎 单抽 100</button>
+                <button id="btn-draw10-gem" class="btn-mini crimson-btn">🔥 十连 900</button>
+              </div>
               <div class="gacha-tools gacha-tools-3">
                 <button id="btn-auto-equip-gems" class="btn-tool gold-tool">⚡ 一键最强</button>
                 <button id="btn-merge-gems" class="btn-tool sky-tool">🔄 三合一</button>
@@ -264,13 +266,25 @@
                 <span class="muted-xs">点击查看 / 镶嵌 / 洗炼</span>
               </div>
               <div id="gem-inspector" class="gem-inspector hidden"></div>
-              <div class="gem-filter-bar" style="margin-bottom:0;">
+              <div class="gem-filter-bar cols-6" style="margin-bottom:0;">
                 <button id="gf-all" class="gf-pill active">全部</button>
                 <button id="gf-mythic" class="gf-pill">👑典藏</button>
                 <button id="gf-legendary" class="gf-pill">❤️神话</button>
                 <button id="gf-epic" class="gf-pill">🧡传说</button>
+                <button id="gf-rare" class="gf-pill">💜史诗</button>
+                <button id="gf-common" class="gf-pill">🔷经典</button>
               </div>
               <div id="gems-grid" class="gem-grid-4"></div>
+              <div class="gem-roadmap-bar">
+                <div class="gem-roadmap-tiers">
+                  <span style="color:#7dd3fc;">🔷经典</span><span>→</span>
+                  <span style="color:#d8b4fe;">💜史诗</span><span>→</span>
+                  <span style="color:#fcd34d;">🧡传说</span><span>→</span>
+                  <span style="color:#fda4af;">❤️神话</span><span>→</span>
+                  <span style="color:#fde047;">👑典藏(★5)</span>
+                </div>
+                <div class="gem-roadmap-tip">同品三合一升阶 · 30抽必出典藏 · 100炉火定向锻造词条</div>
+              </div>
             </div>
             </div>
 
@@ -433,7 +447,7 @@
       <div id="smelt-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact" style="text-align:left;">
           <div class="modal-tag">核心宝石熔炼炉</div>
-          <h2 class="modal-title" style="margin-bottom:10px;">🔥 熔炼回收 & 定向神话</h2>
+          <h2 class="modal-title" style="margin-bottom:10px;">🔥 熔炼回收 & 定向典藏</h2>
 
           <div class="section-card" style="margin-bottom:10px;">
             <div class="section-head" style="margin-bottom:4px;">
@@ -441,8 +455,8 @@
               <span id="smelt-charge-text" class="gold">0 / 100</span>
             </div>
             <div class="pity-track"><div id="smelt-charge-fill" class="pity-fill"></div></div>
-            <div class="muted-xs" style="margin:6px 0 5px;">选择你想要的定向神话词条（满 100 炉火免费锻造）：</div>
-            <div id="smelt-stat-picks" class="gem-filter-bar" style="grid-template-columns:repeat(4,1fr);"></div>
+            <div class="muted-xs" style="margin:6px 0 5px;">选择你想要的定向典藏词条（满 100 炉火免费锻造）：</div>
+            <div id="smelt-stat-picks" class="gem-filter-bar" style="grid-template-columns:repeat(3,1fr);"></div>
             <button id="btn-smelt-mythic" class="btn-primary" style="padding:8px 10px;font-size:12px;margin-top:4px;" disabled>
               👑 消耗 100 炉火定向锻造典藏星核
             </button>
@@ -467,6 +481,27 @@
           </div>
 
           <button id="btn-smelt-close" class="btn-ghost" style="width:100%;">关闭熔炼炉</button>
+        </div>
+      </div>
+
+      <!-- GEM GACHA ODDS DISCLOSURE MODAL (Compliance & Clarity) -->
+      <div id="gem-odds-modal" class="overlay stage-overlay hidden">
+        <div class="modal-card compact" style="text-align:left;padding:14px;">
+          <div class="modal-tag">补给箱公示</div>
+          <h2 class="modal-title" style="margin-bottom:8px;font-size:17px;">ℹ️ 核心宝石获取概率与保底</h2>
+          <div class="section-card" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+            <div class="odds-row"><span style="color:#fde047;font-weight:900;">👑 典藏星核 (最高档 · 可升★5)</span><strong class="gold">1.5%</strong></div>
+            <div class="odds-row"><span style="color:#fda4af;font-weight:900;">❤️ 神话核心</span><strong>7.5%</strong></div>
+            <div class="odds-row"><span style="color:#fcd34d;font-weight:900;">🧡 传说核心</span><strong>19.0%</strong></div>
+            <div class="odds-row"><span style="color:#d8b4fe;font-weight:900;">💜 史诗核心</span><strong>32.0%</strong></div>
+            <div class="odds-row"><span style="color:#7dd3fc;font-weight:900;">🔷 经典核心</span><strong>40.0%</strong></div>
+          </div>
+          <div class="section-card" style="font-size:11px;line-height:1.65;color:#cbd5e1;margin-bottom:10px;">
+            <div>• <strong>保底机制</strong>：每累计 <strong>30 抽</strong>必出 1 颗 <strong>👑 典藏星核</strong>，提前抽中则重置保底计数。</div>
+            <div>• <strong>三合一升阶</strong>：任意 3 颗同品质（未镶嵌、未锁定）宝石可免费合成为高一品质。</div>
+            <div>• <strong>熔炼与定向</strong>：分解/熔炼多余宝石返还钻石、金币与 🔥炉火，满 <strong>100 炉火</strong>可自选词条锻造 1 颗 👑典藏。</div>
+          </div>
+          <button id="btn-odds-close" class="btn-primary" style="width:100%;padding:9px;font-size:13px;">我知道了</button>
         </div>
       </div>
 
@@ -514,7 +549,7 @@
                   <div id="acc-cur-name" style="font-size:15px;font-weight:900;">防线指挥官</div>
                   <div id="acc-cur-meta" class="muted-xs" style="margin-top:3px;">UID: 10001 · Lv.1</div>
                 </div>
-                <button id="btn-acc-rename" class="btn-mini sky-tool">✏️ 改昵称</button>
+                <button id="btn-acc-rename" class="btn-mini ghost-tool" style="border:1px solid rgba(56,189,248,0.42);background:rgba(14,165,233,0.14);color:#7dd3fc;padding:6px 10px;flex-shrink:0;">✏️ 改昵称</button>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px;">
@@ -530,13 +565,6 @@
               <input id="inp-login-pass" class="acc-input" type="password" placeholder="请输入登录密码" autocomplete="current-password" />
               <button id="btn-acc-do-login" class="btn-primary" style="padding:10px;font-size:13px;">🔑 一键登录 / 自动注册</button>
               <div class="muted-xs" style="text-align:center;color:#94a3b8;">已注册账号直接登录 · 未注册账号自动创建并独立保存进度</div>
-            </div>
-            <div class="muted-xs" style="text-align:center;margin-bottom:6px;">—— 第三方快捷登录（云端接入后开放）——</div>
-            <div class="oauth-row">
-              <button class="oauth-btn" data-oauth="微信">💬 微信</button>
-              <button class="oauth-btn" data-oauth="抖音">🎵 抖音</button>
-              <button class="oauth-btn" data-oauth="QQ">🐧 QQ</button>
-              <button class="oauth-btn" data-oauth="手机号">📱 手机</button>
             </div>
           </div>
 
