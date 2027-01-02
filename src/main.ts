@@ -1026,9 +1026,6 @@ function renderBattleView(): void {
   });
 
   // First-time 3-step onboarding banner
-  const guideEl = $('onboarding-banner');
-  guideEl.classList.toggle('hidden', Boolean(save.onboardingDone || save.totalKills > 0));
-
   // Patrol Idle Loot
   const p = getPatrolAccumulated();
   $('patrol-time').textContent = p.mins >= 60 ? `${Math.floor(p.mins / 60)}时${p.mins % 60}分` : `${p.mins}分钟`;
@@ -3866,11 +3863,6 @@ $('btn-airstrike').addEventListener('click', (e) => {
 });
 $('btn-reroll').addEventListener('click', () => engine.rerollLevelUp());
 
-$('btn-dismiss-guide').addEventListener('click', () => {
-  save.onboardingDone = true;
-  persistSave(save);
-  $('onboarding-banner').classList.add('hidden');
-});
 $('btn-accept-revive').addEventListener('click', () => {
   reviveModal.classList.add('hidden');
   engine.acceptRevive();
