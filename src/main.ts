@@ -840,8 +840,23 @@ function isStageUnlocked(stageIndex: number, diff: DifficultyId = save.selectedD
   if (diff === 'hard' && !(save.clearedStages.highway > 0)) return false;
   if (diff === 'nightmare' && !(save.clearedStages.highway_hard > 0)) return false;
   if (stageIndex <= 1) return true;
+  const cur = STAGES.find((s) => s.index === stageIndex);
+  if (cur && (save.clearedStages[getStageClearKey(cur.id, diff)] || 0) > 0) return true;
   const prev = STAGES.find((s) => s.index === stageIndex - 1);
   return prev ? (save.clearedStages[getStageClearKey(prev.id, diff)] || 0) > 0 : false;
+}
+
+function ensureValidSelectedStage(diff: DifficultyId = save.selectedDifficulty, syncChapter = false): void {
+  const cur = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
+  if (isStageUnlocked(cur.index, diff)) return;
+  let fallback = STAGES[0];
+  for (const st of STAGES) {
+    if (isStageUnlocked(st.index, diff)) fallback = st;
+  }
+  save.selectedStage = fallback.id;
+  if (syncChapter) activeChapter = Math.ceil(fallback.index / 8);
+  persistSave(save);
+  engine.updateSaveRef(save);
 }
 
 function getTotalStars(): number {
@@ -1030,6 +1045,7 @@ function renderBattleView(): void {
   stageBox.className = 'route-map-wrap';
   stageBox.innerHTML = '';
   const diff = save.selectedMode === 'campaign' ? save.selectedDifficulty : 'normal';
+  if (save.selectedMode === 'campaign') ensureValidSelectedStage(diff);
   const totalStars = getTotalStars();
   const chObj = CHAPTERS[activeChapter - 1] || CHAPTERS[0];
   $('chapter-title').textContent = chObj.name;
@@ -1070,10 +1086,13 @@ function renderBattleView(): void {
   for (let i = 0; i < chapterStages.length - 1; i++) {
     const [x1, y1] = coords[i];
     const [x2, y2] = coords[i + 1];
+    const curCleared = (save.clearedStages[getStageClearKey(chapterStages[i].id, diff)] || 0) > 0;
+    const curUnlocked = isStageUnlocked(chapterStages[i].index, diff);
     const nextUnlocked = isStageUnlocked(chapterStages[i + 1].index, diff);
-    const stroke = nextUnlocked ? '#ffd43b' : 'rgba(148,163,184,0.32)';
-    const dash = nextUnlocked ? '' : 'stroke-dasharray="5 5"';
-    const w = nextUnlocked ? '3.2' : '2.2';
+    const lit = curCleared && curUnlocked && nextUnlocked;
+    const stroke = lit ? '#ffd43b' : 'rgba(148,163,184,0.32)';
+    const dash = lit ? '' : 'stroke-dasharray="5 5"';
+    const w = lit ? '3.2' : '2.2';
     const sx1 = x1 * 4;
     const sy1 = (y1 / 100) * 156;
     const sx2 = x2 * 4;
@@ -2831,6 +2850,7 @@ $('mode-bossrush').addEventListener('click', () => {
       return;
     }
     save.selectedDifficulty = d;
+    ensureValidSelectedStage(d, true);
     persistSave(save);
     engine.updateSaveRef(save);
     renderBattleView();
@@ -2858,6 +2878,15 @@ $('buff-wall').addEventListener('click', () => {
 
 // Play & Base Upgrade All
 $('btn-play').addEventListener('click', () => {
+  if (save.selectedMode === 'campaign') {
+    const selObj = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
+    if (!isStageUnlocked(selObj.index, save.selectedDifficulty)) {
+      ensureValidSelectedStage(save.selectedDifficulty, true);
+      renderBattleView();
+      showToast('🔒 该关卡尚未解锁，已自动切换至当前难度最高可挑战关卡', true);
+      return;
+    }
+  }
   const count = (preBuffs.fullAir ? 1 : 0) + (preBuffs.dmgBoost ? 1 : 0) + (preBuffs.wallBoost ? 1 : 0);
   const totalCost = count * PREBUFF_COST;
   if (totalCost > 0) {
