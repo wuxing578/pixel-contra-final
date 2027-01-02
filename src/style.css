@@ -2541,6 +2541,15 @@ body {
   }
 }
 
+@keyframes floorHaloSpin {
+  from {
+    transform: translate(-50%, 50%) scaleY(0.28) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, 50%) scaleY(0.28) rotate(360deg);
+  }
+}
+
 .mythic-bg-img {
   position: absolute;
   inset: 0;
@@ -2603,7 +2612,7 @@ body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(10, 16, 34, 0.45) 0%, rgba(10, 16, 34, 0.02) 22%, rgba(10, 16, 34, 0.04) 58%, rgba(10, 16, 34, 0.94) 88%);
+  background: linear-gradient(180deg, rgba(10, 16, 34, 0.34) 0%, rgba(10, 16, 34, 0) 18%, rgba(10, 16, 34, 0) 76%, rgba(8, 13, 28, 0.66) 100%);
 }
 
 .mythic-stage::after {
@@ -2650,7 +2659,7 @@ body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(10, 16, 34, 0.36) 0%, rgba(10, 16, 34, 0.06) 24%, rgba(10, 16, 34, 0.16) 64%, rgba(10, 16, 34, 0.9) 92%);
+  background: linear-gradient(180deg, rgba(10, 16, 34, 0.28) 0%, rgba(10, 16, 34, 0) 18%, rgba(10, 16, 34, 0) 78%, rgba(8, 13, 28, 0.62) 100%);
 }
 
 .wardrobe-stage > *:not(.mythic-bg-img):not(.mythic-bg-vignette):not(.tier-stage-bg):not(.tier-stage-vignette) {
@@ -3314,8 +3323,18 @@ body {
 }
 
 #view-hero .stage-halo-ring {
-  width: clamp(206px, 31vh, 292px) !important;
-  height: clamp(206px, 31vh, 292px) !important;
+  top: auto;
+  bottom: 22px;
+  left: 50%;
+  width: clamp(205px, 30vh, 270px) !important;
+  height: clamp(205px, 30vh, 270px) !important;
+  border-width: 2.5px;
+  opacity: 0.88;
+  animation: floorHaloSpin 14s linear infinite;
+}
+
+#view-hero .stage-arena.has-right-rail .stage-halo-ring {
+  left: calc(50% - 19px);
 }
 
 #view-hero .stage-arena {
@@ -3338,12 +3357,12 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  padding: 5px 4px;
+  padding: 4px 3px;
   border-radius: 99px;
-  background: rgba(8, 14, 30, 0.52);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  background: rgba(8, 14, 30, 0.4);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .skin-rail-vertical .skin-avatar-btn {
@@ -3370,15 +3389,15 @@ body {
   bottom: -2px;
 }
 
-/* Whisper-Light Borderless Floating Stat Caption (Releases +75px full-body stage view!) */
+/* Whisper-Light Borderless Floating Stat Caption (Zero dark rectangular box!) */
 .wardrobe-stat-box.floating-minimal {
-  background: linear-gradient(180deg, rgba(6, 11, 24, 0.22), rgba(6, 11, 24, 0.72));
-  backdrop-filter: blur(4px);
+  background: transparent;
+  backdrop-filter: none;
   border: none;
-  border-radius: 8px;
-  padding: 3px 6px 2px;
+  border-radius: 0;
+  padding: 2px 6px 1px;
   gap: 1px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 1), 0 0 9px rgba(0, 0, 0, 0.92);
 }
 
 /* Compact Zero-Scroll Base Armory & Gear Cards */
