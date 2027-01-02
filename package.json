@@ -1,6 +1,7 @@
 {
-  "name": "bangbang-zombie-ex",
-  "version": "2.0.0",
+  "name": "silverwing-frontline",
+  "version": "3.0.0",
+  "description": "《银翼防线》末日科幻 × 东方国风 9:16 竖屏肉鸽防线射击游戏",
   "private": true,
   "type": "module",
   "scripts": {
