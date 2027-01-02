@@ -1335,8 +1335,10 @@ export class CanvasEngine {
     let ty = 220;
     let hasTarget = false;
     const wep = this.getCurrentWeapon();
-    // Authentic tiered primary weapon engagement ranges (Sniper full-road, Rifle/Gatling mid-long, Shotgun close-mid!)
-    const wepMinY = wep.id === 'sniper' ? 55 : wep.id === 'shotgun' ? 320 : 185;
+    // Authentic 4-tier primary weapon engagement ranges (High-burst close-range vs long-range sniper!):
+    // Shotgun (short 340) < Gatling (mid 245) < Rifle (mid-long 175) < Sniper (full-screen 55)
+    const wepMinY =
+      wep.id === 'sniper' ? 55 : wep.id === 'shotgun' ? 340 : wep.id === 'gatling' ? 245 : 175;
 
     if (this.pointerDown) {
       tx = Math.max(ROAD_LEFT, Math.min(ROAD_RIGHT, this.pointerX));
@@ -1441,7 +1443,7 @@ export class CanvasEngine {
             });
           }
         } else if (drone.id === 'drone_missile') {
-          this.droneTimer = Math.max(0.8, 2.0 * cdFactor);
+          this.droneTimer = Math.max(0.8, 2.0 * cdFactor * chipCdMult);
           this.spawnExplosionVfx(target.x, target.y, 72, '#fb923c');
           for (let i = this.zombies.length - 1; i >= 0; i--) {
             const z = this.zombies[i];
@@ -1452,7 +1454,7 @@ export class CanvasEngine {
             }
           }
         } else if (drone.id === 'drone_frost') {
-          this.droneTimer = Math.max(0.85, 2.1 * cdFactor);
+          this.droneTimer = Math.max(0.85, 2.1 * cdFactor * chipCdMult);
           this.spawnFrostBurst(target.x, target.y, 78);
           for (let i = this.zombies.length - 1; i >= 0; i--) {
             const z = this.zombies[i];
@@ -1778,7 +1780,7 @@ export class CanvasEngine {
         vy: Math.sin(a) * speed,
         damage: dmg,
         radius: wep.id === 'sniper' ? 13 : wep.id === 'shotgun' ? 8 : 10,
-        life: wep.id === 'shotgun' ? 0.95 : 1.45,
+        life: wep.id === 'shotgun' ? 0.62 : wep.id === 'gatling' ? 0.72 : wep.id === 'rifle' ? 0.92 : 1.35,
         pierce: pierceLv,
         hitIds: new Set(),
         kind: 'normal',
