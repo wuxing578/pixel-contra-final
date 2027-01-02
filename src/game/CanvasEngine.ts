@@ -771,9 +771,7 @@ export class CanvasEngine {
   }
 
   public toggleSpeed(): void {
-    const isAdminTester =
-      (this.save.redeemedCodes || []).includes('GMMAX') ||
-      (this.save.redeemedCodes || []).includes('GMRICH');
+    const isAdminTester = (this.save.redeemedCodes || []).includes('GMRICH');
     const order: (1 | 2 | 6 | 10)[] = isAdminTester ? [1, 2, 6, 10] : [1, 2];
     const nextIdx = (order.indexOf(this.speedMultiplier) + 1) % order.length;
     this.speedMultiplier = order[nextIdx];
