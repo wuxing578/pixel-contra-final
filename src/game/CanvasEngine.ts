@@ -366,7 +366,14 @@ type AssetKey =
   | 'enemy_acidbug'
   | 'enemy_bannerman'
   | 'enemy_reflector'
-  | 'enemy_jammer';
+  | 'enemy_jammer'
+  | 'enemy_runner'
+  | 'enemy_shieldbearer'
+  | 'enemy_healer'
+  | 'enemy_assassin'
+  | 'enemy_juggernaut'
+  | 'enemy_frostling'
+  | 'enemy_necro';
 
 export class CanvasEngine {
   private canvas: HTMLCanvasElement;
@@ -447,6 +454,8 @@ export class CanvasEngine {
   private chainTimer = 2.6;
   private chainMaxCd = 3.8;
   private crateTimer = 15;
+  private airdropsSpawned = 0;
+  private eliteChestsDropped = 0;
   private eliteTimer = 16;
   private droneTimer = 1.4;
   private petTimer = 1.8;
@@ -754,7 +763,14 @@ export class CanvasEngine {
       enemy_acidbug: './assets/enemy_acidbug.png',
       enemy_bannerman: './assets/enemy_bannerman.png',
       enemy_reflector: './assets/enemy_reflector.png',
-      enemy_jammer: './assets/enemy_jammer.png'
+      enemy_jammer: './assets/enemy_jammer.png',
+      enemy_runner: './assets/enemy_runner.png',
+      enemy_shieldbearer: './assets/enemy_shieldbearer.png',
+      enemy_healer: './assets/enemy_healer.png',
+      enemy_assassin: './assets/enemy_assassin.png',
+      enemy_juggernaut: './assets/enemy_juggernaut.png',
+      enemy_frostling: './assets/enemy_frostling.png',
+      enemy_necro: './assets/enemy_necro.png'
     };
     (Object.keys(manifest) as AssetKey[]).forEach((k) => {
       const img = new Image();
@@ -926,6 +942,8 @@ export class CanvasEngine {
     this.meteorTimer = 3.6;
     this.chainTimer = 2.2;
     this.crateTimer = this.hasRelic('golden_compass') ? 38 : 52;
+    this.airdropsSpawned = 0;
+    this.eliteChestsDropped = 0;
     this.eliteTimer = 16;
     this.droneTimer = 1.2;
     this.petTimer = 1.6;
@@ -2301,8 +2319,11 @@ export class CanvasEngine {
       }
     }
 
+    const maxAirdrops =
+      this.save.selectedMode === 'bossrush' ? 0 : this.save.selectedMode === 'endless' ? 8 : 3;
     this.crateTimer -= dt;
-    if (this.crateTimer <= 0 && this.crates.length < 1) {
+    if (this.crateTimer <= 0 && this.crates.length < 1 && this.airdropsSpawned < maxAirdrops) {
+      this.airdropsSpawned++;
       this.crateTimer = this.hasRelic('golden_compass') ? 54 : 72;
       this.crates.push({
         x: ROAD_LEFT + 70 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 140),
@@ -3607,7 +3628,8 @@ export class CanvasEngine {
       });
       this.waveTimer = 4;
     } else {
-      if (z.isElite && this.crates.length === 0 && Math.random() < 0.06) {
+      if (z.isElite && this.crates.length === 0 && this.eliteChestsDropped < 2 && Math.random() < 0.06) {
+        this.eliteChestsDropped++;
         this.crates.push({
           x: Math.max(ROAD_LEFT + 60, Math.min(ROAD_RIGHT - 60, z.x)),
           y: Math.max(140, Math.min(WALL_Y - 120, z.y)),
@@ -4549,19 +4571,33 @@ export class CanvasEngine {
           ? 'boomer'
           : z.kind === 'spitter'
             ? 'spitter'
-            : z.kind === 'splitter'
-              ? 'enemy_splitter'
-              : z.kind === 'stalker'
-                ? 'enemy_stalker'
-                : z.kind === 'acidbug'
-                  ? 'enemy_acidbug'
-                  : z.kind === 'bannerman'
-                    ? 'enemy_bannerman'
-                    : z.kind === 'reflector'
-                      ? 'enemy_reflector'
-                      : z.kind === 'jammer'
-                        ? 'enemy_jammer'
-                        : z.isBoss
+            : z.kind === 'runner'
+              ? 'enemy_runner'
+              : z.kind === 'shieldbearer'
+                ? 'enemy_shieldbearer'
+                : z.kind === 'healer'
+                  ? 'enemy_healer'
+                  : z.kind === 'assassin'
+                    ? 'enemy_assassin'
+                    : z.kind === 'juggernaut'
+                      ? 'enemy_juggernaut'
+                      : z.kind === 'frostling'
+                        ? 'enemy_frostling'
+                        : z.kind === 'necro'
+                          ? 'enemy_necro'
+                          : z.kind === 'splitter'
+                            ? 'enemy_splitter'
+                            : z.kind === 'stalker'
+                              ? 'enemy_stalker'
+                              : z.kind === 'acidbug'
+                                ? 'enemy_acidbug'
+                                : z.kind === 'bannerman'
+                                  ? 'enemy_bannerman'
+                                  : z.kind === 'reflector'
+                                    ? 'enemy_reflector'
+                                    : z.kind === 'jammer'
+                                      ? 'enemy_jammer'
+                                      : z.isBoss
                           ? (() => {
                               const bn = z.bossName || '';
                               if (bn.includes('霜') || bn.includes('冰') || bn.includes('零度')) return 'boss_frost_dragon';
@@ -4727,17 +4763,8 @@ export class CanvasEngine {
       ctx.filter = 'hue-rotate(150deg) saturate(1.6) brightness(1.25)';
     } else if (z.burnTimer > 0) {
       ctx.filter = 'sepia(0.6) saturate(2.5) hue-rotate(-25deg)';
-    } else if (z.kind === 'runner') {
-      ctx.filter = 'hue-rotate(-40deg) saturate(1.4)';
-    } else if (z.kind === 'frostling') {
-      ctx.filter = 'hue-rotate(155deg) saturate(1.5) brightness(1.18)';
-    } else if (z.kind === 'necro') {
-      ctx.filter = 'hue-rotate(245deg) saturate(1.8) brightness(0.95)';
     } else if (z.kind === 'assassin') {
-      ctx.globalAlpha = 0.78;
-      ctx.filter = 'hue-rotate(215deg) saturate(2.0)';
-    } else if (z.kind === 'healer') {
-      ctx.filter = 'hue-rotate(75deg) saturate(1.8) brightness(1.12)';
+      ctx.globalAlpha = 0.88;
     } else if (z.kind === 'stalker') {
       ctx.globalAlpha = z.y < 350 ? 0.36 : 0.96;
     }
@@ -4747,56 +4774,8 @@ export class CanvasEngine {
     }
     ctx.restore();
 
-    // Distinct visual overlays for new mob/elite archetypes!
-    if (z.kind === 'shieldbearer') {
-      ctx.save();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.strokeStyle = '#7dd3fc';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(-24, z.size * 0.08, 48, 16, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    } else if (z.kind === 'healer') {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.8)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.ellipse(0, z.size * 0.3, 28, 12, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(-3, -z.size * 0.54, 6, 16);
-      ctx.fillRect(-8, -z.size * 0.54 + 5, 16, 6);
-      ctx.restore();
-    } else if (z.kind === 'necro') {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, 0, z.size * 0.44, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else if (z.kind === 'juggernaut') {
-      ctx.save();
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(-z.size * 0.28, -z.size * 0.18, 8, 0, Math.PI * 2);
-      ctx.arc(z.size * 0.28, -z.size * 0.18, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    } else if (z.kind === 'bannerman') {
-      ctx.save();
-      ctx.strokeStyle = '#fb7185';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(z.size * 0.24, -z.size * 0.68);
-      ctx.lineTo(z.size * 0.24, z.size * 0.15);
-      ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(z.size * 0.24, -z.size * 0.68, 18, 12);
-      ctx.restore();
-    } else if (z.kind === 'reflector' && z.reflectTimer && z.reflectTimer > 0) {
+    // Active tactical skill VFX indicators (all 17 mobs now render 100% bespoke HD sprites!)
+    if (z.kind === 'reflector' && z.reflectTimer && z.reflectTimer > 0) {
       ctx.save();
       ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
       ctx.strokeStyle = '#bae6fd';

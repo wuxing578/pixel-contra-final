@@ -2132,13 +2132,14 @@ function renderGuide(): void {
     { icon: '🚛💣', name: '爆破战车', req: '装甲车碾压 + 集束地雷阵', fx: '重装战车碾压伤害 +30% 并沿途触发烈焰连环爆破' }
   ];
   const zombies = [
-    { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
-    { img: './assets/zombie_bucket.png', name: '铁桶重甲尸 / 防爆盾尸 🛡️', tip: '防爆盾尸正面减免 45% 主枪普攻，用爆炸、雷电或轨道穿甲狙克制' },
-    { img: './assets/zombie_boomer.png', name: '自爆毒液胖尸 / 极寒冰尸 🧊', tip: '冰尸受火焰/陨石伤害 +35%；胖尸贴近自爆需优先集火或冰封' },
-    { img: './assets/zombie_spitter.png', name: '酸液喷射尸 / 瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满会群体回血，死灵会持续召唤小怪，务必优先点杀！' },
-    { img: './assets/zombie_walker.png', name: '幽影刺客 ⚡ / 泰坦重装兵 🦾', tip: '幽影刺客极速侧向闪现突进；泰坦重装兵自带高能护盾' },
-    { img: './assets/enemy_splitter.png', name: '分裂体 🧬 / 疾风潜行者 👻 / 腐蚀自爆虫 ☣️', tip: '分裂体死亡一分为二；潜行者中场隐身突袭；自爆虫死后留下腐蚀毒池' },
-    { img: './assets/enemy_bannerman.png', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手周期群体加速；护盾卫周期开启55%减伤盾；干扰体降低我方22%射速，务必优先点杀！' },
+    { img: './assets/enemy_runner.png', name: '普通行尸 / 疾跑丧尸 🏃', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
+    { img: './assets/enemy_shieldbearer.png', name: '铁桶重甲尸 / 防爆盾尸 🛡️', tip: '正面减免 45% 主枪普攻，用爆炸、雷电、破甲宝石或轨道穿甲狙克制' },
+    { img: './assets/enemy_frostling.png', name: '极寒冰尸 ❄️ / 自爆毒胖 🔥', tip: '冰尸冰冻免疫且弱火(+35%)；胖尸灼烧免疫且贴近自爆，需优先集火' },
+    { img: './assets/enemy_healer.png', name: '瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满周期群体回血，死灵持续召唤疾跑尸，务必优先点杀！' },
+    { img: './assets/enemy_assassin.png', name: '幽影刺客 ⚡ / 疾风潜行者 👻', tip: '自带 25% 普攻闪避并侧向闪现突进，镶嵌「真视星瞳晶」可彻底破闪避' },
+    { img: './assets/enemy_juggernaut.png', name: '重装泰坦 🦾 / 酸液自爆虫 ☣️', tip: '重装泰坦免击退免眩晕且自带护盾；酸液虫毒免且死后留下腐蚀毒池' },
+    { img: './assets/enemy_splitter.png', name: '分裂体 🧬 / 酸液喷射尸 🧪', tip: '分裂体死亡一分为二；喷射尸中远程发射酸液弹，需及时清剿' },
+    { img: './assets/enemy_bannerman.png', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手群体加速；护盾卫周期55%减伤；干扰体免眩晕且降22%射速，优先集火！' },
     { img: './assets/zombie_boss.png', name: '32 位章节尸王 Boss 👑（含 4 大主动技）', tip: '掌握红线激光扫射、半血狂暴冲锋、虚空传送门召唤、毒霜污染领域！首杀永久激活全伤 +2% 与防线 +40！' }
   ];
 
