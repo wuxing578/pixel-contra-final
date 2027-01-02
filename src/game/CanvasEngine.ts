@@ -387,6 +387,7 @@ export class CanvasEngine {
   public speedMultiplier: 1 | 2 | 6 | 10 = 1;
 
   private rafId = 0;
+  private dpr = 1;
   private lastTime = 0;
   private elapsed = 0;
   private nextId = 1;
@@ -540,9 +541,12 @@ export class CanvasEngine {
     callbacks: EngineCallbacks
   ) {
     this.canvas = canvas;
-    this.canvas.width = STAGE_W;
-    this.canvas.height = STAGE_H;
+    this.dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    this.canvas.width = Math.round(STAGE_W * this.dpr);
+    this.canvas.height = Math.round(STAGE_H * this.dpr);
     this.ctx = canvas.getContext('2d')!;
+    this.ctx.imageSmoothingEnabled = true;
+    this.ctx.imageSmoothingQuality = 'high';
     this.sound = sound;
     this.save = save;
     this.callbacks = callbacks;
@@ -4063,6 +4067,7 @@ export class CanvasEngine {
   // =========================================================================
   private render(): void {
     const ctx = this.ctx;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.save();
 
     if (this.shake > 0.3) {
