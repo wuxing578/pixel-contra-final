@@ -1177,10 +1177,7 @@ export class CanvasEngine {
       setTier === 5 ? 2.3 : setTier === 4 ? 1.9 : setTier === 3 ? 1.6 : setTier === 2 ? 1.35 : setTier === 1 ? 1.15 : 1;
     const gemMult = 1 + this.getGemStatSum('gunDmg') / 100;
 
-    // Bucket 4: In-Run Scaling (Pierce + Endless Overflow + Pre-Battle Buff)
-    const pierceDmg = 1 + (this.upgrades.gun_pierce || 0) * 0.16;
-
-    return baseGrowth * loadoutMult * setDmg * gemMult * pierceDmg * this.endlessBonusMult * this.runBuffDmgMult;
+    return baseGrowth * loadoutMult * setDmg * gemMult * this.endlessBonusMult * this.runBuffDmgMult;
   }
 
   private getCooldownFactor(): number {
@@ -1744,7 +1741,8 @@ export class CanvasEngine {
     const incendiary = (this.upgrades.skill_thermobaric || 0) > 0 && volleyLv > 0;
     const totalCount = wep.pellets + volleyLv;
     const speed = wep.id === 'sniper' ? 1120 : wep.id === 'gatling' ? 880 : wep.id === 'shotgun' ? 680 : 780;
-    const dmg = 24 * wep.dmgMult * this.getDamageMultiplier() * (incendiary ? 1.15 : 1);
+    const gunPierceBonus = 1 + (this.upgrades.gun_pierce || 0) * 0.18;
+    const dmg = 24 * wep.dmgMult * gunPierceBonus * this.getDamageMultiplier() * (incendiary ? 1.15 : 1);
 
     this.heroRecoil = wep.id === 'shotgun' || wep.id === 'sniper' ? 1.35 : 0.85;
     this.muzzleFlashTimer = wep.id === 'gatling' ? 0.05 : 0.09;
@@ -2426,6 +2424,16 @@ export class CanvasEngine {
     const isIntrinsicElite =
       isElite || kind === 'juggernaut' || kind === 'bannerman' || kind === 'reflector' || kind === 'jammer';
     const shieldMax = isIntrinsicElite ? Math.round(baseHp * 0.38) : 0;
+    const stageDmgScale = 1 + Math.min(3.5, Math.log2(this.getCurrentStage().hpMult + 1) * 0.42);
+    const diffDmgScale =
+      this.save.selectedMode === 'campaign'
+        ? this.save.selectedDifficulty === 'nightmare'
+          ? 2.0
+          : this.save.selectedDifficulty === 'hard'
+            ? 1.45
+            : 1.0
+        : 1.25;
+    const lateWaveSpeedBoost = this.wave > 10 ? 1 + Math.min(0.14, (this.wave - 10) * 0.014) : 1;
     this.zombies.push({
       id: this.nextId++,
       kind,
@@ -2435,10 +2443,10 @@ export class CanvasEngine {
       maxHp: baseHp,
       shieldHp: shieldMax,
       shieldMaxHp: shieldMax,
-      speed: st.spd * dailySpd * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
+      speed: st.spd * dailySpd * (1 + Math.min(0.35, (this.wave - 1) * 0.03)) * lateWaveSpeedBoost,
       radius: st.rad * (isElite ? 1.2 : 1),
       size: st.size * (isElite ? 1.25 : 1),
-      wallDamage: Math.round(st.dmg * (1 + (this.wave - 1) * 0.1) * (isElite ? 1.4 : 1)),
+      wallDamage: Math.round(st.dmg * (1 + (this.wave - 1) * 0.1) * stageDmgScale * diffDmgScale * (isElite ? 1.45 : 1)),
       xpValue: st.xp * (isElite ? 3 : 1),
       scoreValue: st.score * (isElite ? 3 : 1),
       creditValue: st.cred * (isElite ? 4 : 1),
@@ -2537,6 +2545,15 @@ export class CanvasEngine {
       'portal_summon',
       'hazard_zone'
     ];
+    const bossStageDmg = 1 + Math.min(3.5, Math.log2(this.getCurrentStage().hpMult + 1) * 0.42);
+    const bossDiffDmg =
+      this.save.selectedMode === 'campaign'
+        ? this.save.selectedDifficulty === 'nightmare'
+          ? 2.0
+          : this.save.selectedDifficulty === 'hard'
+            ? 1.45
+            : 1.0
+        : 1.25;
     this.zombies.push({
       id: this.nextId++,
       kind,
@@ -2549,7 +2566,7 @@ export class CanvasEngine {
       speed: 38 + Math.min(28, tier * 4),
       radius: 58,
       size: isFinalBoss ? 190 : 175,
-      wallDamage: 65 * tier,
+      wallDamage: Math.round(65 * tier * bossStageDmg * bossDiffDmg),
       xpValue: 180,
       scoreValue: 1800 * tier,
       creditValue: 35 * tier,
@@ -3562,7 +3579,7 @@ export class CanvasEngine {
         : Math.min(4.5, this.getCurrentStage().creditMult);
       const endlessDiminish = isEndlessMode && this.wave > 25 ? 0.45 : isEndlessMode && this.wave > 15 ? 0.68 : 1;
       const stageGoldMult = baseModeGoldMult * dailyCred * (this.weatherEvent === 'goldrush' ? 1.8 : 1) * endlessDiminish;
-      const rawGold = z.creditValue * 1.45 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
+      const rawGold = z.creditValue * 1.12 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
       this.goldEarned += Math.max(1, Math.round(rawGold));
       const rifleChargeMult = (this.save.equippedWeapon || 'rifle') === 'rifle' ? 1.2 : 1;
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2 * rifleChargeMult));
@@ -4082,6 +4099,32 @@ export class CanvasEngine {
         ctx.stroke();
       }
       ctx.restore();
+    }
+
+    // 1c. Subtle Tactical Weapon Engagement Range Line on Road (for short/mid-range weapons)
+    if (this.state === 'playing') {
+      const wep = this.getCurrentWeapon();
+      if (wep.id !== 'sniper') {
+        const rangeY = wep.id === 'shotgun' ? 340 : wep.id === 'gatling' ? 245 : 175;
+        const anyInRange = this.zombies.some((z) => z.hp > 0 && z.y >= rangeY);
+        const rangeLabel = wep.id === 'shotgun' ? '💥 霰弹有效射程' : wep.id === 'gatling' ? '⚙️ 机枪有效射程' : '🔫 步枪有效射程';
+        ctx.save();
+        ctx.strokeStyle = wep.color || '#38bdf8';
+        ctx.globalAlpha = anyInRange ? 0.34 : 0.18;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ROAD_LEFT + 8, rangeY);
+        ctx.lineTo(ROAD_RIGHT - 8, rangeY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '800 10px "Segoe UI", sans-serif';
+        ctx.fillStyle = wep.color || '#38bdf8';
+        ctx.globalAlpha = anyInRange ? 0.62 : 0.36;
+        ctx.textAlign = 'right';
+        ctx.fillText(rangeLabel, ROAD_RIGHT - 10, rangeY - 5);
+        ctx.restore();
+      }
     }
 
     // 2. Burning Fire Seas (Additive Layered Flames on Road!)

@@ -1053,6 +1053,20 @@ function renderGear(): void {
       ? `解锁 💎${w.costDiamonds}`
       : `解锁 💰${w.costGold.toLocaleString()}`;
 
+  const rangeBadge =
+    w.id === 'shotgun'
+      ? '📏 短距贴脸'
+      : w.id === 'gatling'
+        ? '📏 中距压制'
+        : w.id === 'sniper'
+          ? '📏 全屏超远'
+          : '📏 中远均衡';
+  const statPills = `<div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:2px 0;">
+    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;">${rangeBadge}</span>
+    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(251,146,60,0.16);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;">⚡ 射速 ${w.fireRateMult.toFixed(2)}x</span>
+    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(192,132,252,0.16);border:1px solid rgba(192,132,252,0.45);color:#e9d5ff;">💥 弹道 ${w.pellets}发 · 穿透+${w.pierceBonus}</span>
+  </div>`;
+
   const prevW = WEAPONS[(wIdx - 1 + WEAPONS.length) % WEAPONS.length];
   const nextW = WEAPONS[(wIdx + 1) % WEAPONS.length];
   const wStage = document.createElement('div');
@@ -1070,6 +1084,7 @@ function renderGear(): void {
       <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:196px;height:156px;z-index:2;" />
       <button id="btn-wep-next" class="stage-arrow-btn right" title="${nextW.name}">▶</button>
     </div>
+    ${statPills}
     <div class="muted-xs" style="color:#e2e8f0;text-align:center;line-height:1.4;">${w.desc}</div>
     <button id="btn-stage-wep-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
       ${eq ? '✅ 当前已装备' : owned ? '🔫 切换装备该武器' : priceLabel}
