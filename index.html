@@ -492,24 +492,19 @@
       <!-- SETTINGS & ARCHIVES MODAL -->
       <div id="settings-modal" class="overlay stage-overlay hidden">
         <div class="modal-card compact">
-          <div class="modal-tag">系统设置与存档</div>
+          <div class="modal-tag">系统设置</div>
           <h2 class="modal-title">指挥官设置</h2>
-          <div class="menu-toggles" style="margin:0 0 14px;">
-            <button id="toggle-bgm" class="chip-btn active">🎵 BGM: 开</button>
-            <button id="toggle-sfx" class="chip-btn active">🔊 音效: 开</button>
+          <div class="menu-toggles pause-toggles-4" style="margin:0 0 12px;">
+            <button id="toggle-bgm" class="chip-btn active">🎵 背景音乐: 开</button>
+            <button id="toggle-sfx" class="chip-btn active">🔊 战斗音效: 开</button>
             <button id="toggle-autoair" class="chip-btn">✈️ 自动轰炸: 关</button>
             <button id="toggle-autopick" class="chip-btn">🤖 自动选卡: 关</button>
-            <button id="btn-fullscreen" class="chip-btn">⛶ 全屏</button>
           </div>
-          <div class="stack-btns" style="margin-top:0;">
-            <button id="btn-open-account" class="btn-secondary" style="background:linear-gradient(180deg,#0ea5e9,#0369a1);">👤 指挥官账号中心 (切换/注册/改名)</button>
-            <button id="btn-redeem-code" class="btn-secondary" style="background:linear-gradient(180deg,#f59e0b,#d97706);">🎁 输入礼包兑换码 (VIP666 / VIP888)</button>
-            <button id="btn-rank" class="btn-secondary">🏆 银翼防线战绩榜 TOP 10</button>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button id="btn-export-save" class="btn-ghost">💾 导出存档</button>
-              <button id="btn-import-save" class="btn-ghost">📂 导入存档</button>
-            </div>
-            <button id="btn-settings-close" class="btn-primary" style="padding:11px;">关闭设置</button>
+          <div class="stack-btns" style="margin-top:0;gap:8px;">
+            <button id="btn-open-account" class="btn-ghost" style="padding:11px;border-color:rgba(56,189,248,0.45);color:#e0f2fe;">👤 指挥官账号与通行证</button>
+            <button id="btn-redeem-code" class="btn-ghost" style="padding:11px;border-color:rgba(250,204,21,0.42);color:#fef08a;">🎁 礼包码兑换</button>
+            <button id="btn-rank" class="btn-ghost" style="padding:11px;border-color:rgba(148,163,184,0.35);color:#e2e8f0;">🏆 银翼防线战绩榜 TOP 10</button>
+            <button id="btn-settings-close" class="btn-primary" style="padding:11px;margin-top:2px;">关闭设置</button>
           </div>
         </div>
       </div>

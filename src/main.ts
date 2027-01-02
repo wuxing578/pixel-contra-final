@@ -3808,55 +3808,6 @@ $('pause-toggle-bgm').addEventListener('click', () => {
   persistSave(save);
   updateTopBarAndDots();
 });
-$('btn-fullscreen').addEventListener('click', () => {
-  if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.();
-  else void document.exitFullscreen?.();
-});
-$('btn-export-save').addEventListener('click', () => {
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(save))));
-  void navigator.clipboard?.writeText(encoded);
-  openInputModal({
-    tag: '云端迁移备份',
-    title: '💾 导出本地存档码',
-    desc: '已自动复制到剪贴板，也可手动全选复制保存以便更换设备导入：',
-    initialValue: encoded,
-    confirmText: '复制并关闭',
-    readOnly: true,
-    onConfirm: (val) => {
-      void navigator.clipboard?.writeText(val);
-      showToast('💾 存档码已复制到剪贴板！');
-    }
-  });
-});
-$('btn-import-save').addEventListener('click', () => {
-  openInputModal({
-    tag: '云端迁移恢复',
-    title: '📂 导入本地存档码',
-    desc: '请粘贴之前导出的存档码（将覆盖当前账号存档）：',
-    placeholder: '粘贴存档码...',
-    confirmText: '确认导入',
-    onConfirm: (raw) => {
-      if (!raw.trim()) return;
-      try {
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
-        if (typeof parsed.credits === 'number' && parsed.meta) {
-          const normalized = sanitizeSave(parsed);
-          Object.assign(save, normalized);
-          persistSave(save);
-          engine.updateSaveRef(save);
-          sound.setBgmEnabled(save.settings.bgm);
-          sound.setSfxEnabled(save.settings.sfx);
-          refreshAllLobbyViews();
-          showToast('✅ 存档导入成功！');
-        } else {
-          showToast('存档格式无效，请检查存档码', true);
-        }
-      } catch {
-        showToast('存档码解析失败，请确认粘贴完整', true);
-      }
-    }
-  });
-});
 
 // Input Modal controls & click-backdrop-to-close for all non-blocking lobby modals
 $('btn-input-cancel').addEventListener('click', closeInputModal);
