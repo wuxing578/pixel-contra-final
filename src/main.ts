@@ -2103,7 +2103,9 @@ function renderGuide(): void {
     { icon: '🌀🔥', name: '烈焰电锯', req: '回旋锯刃 + 温压燃烧弹', fx: '合金锯刃进化为火焰锯轮，点燃沿途全员且伤害 +45%' },
     { icon: '🌌⚡', name: '虚空雷暴', req: '黑洞奇点 + 电磁雷击', fx: '黑洞坍缩瞬间向周围 5 名僵尸轰出连锁暗紫天雷' },
     { icon: '☄️🌌', name: '灭世陨星', req: '天火陨石雨 + 黑洞奇点', fx: '陨石砸落产生引力坍缩聚怪，并额外造成 +35% 范围爆发' },
-    { icon: '⚡❄️', name: '极光瞬刃', req: '链式光刃 + 干冰急冻弹', fx: '弹射光刃每次斩击冰冻目标 1.2 秒并触发 +40% 碎冰增伤' }
+    { icon: '⚡❄️', name: '极光瞬刃', req: '链式光刃 + 干冰急冻弹', fx: '弹射光刃每次斩击冰冻目标 1.2 秒并触发 +40% 碎冰增伤' },
+    { icon: '☄️🛰️', name: '歼星轨道炮', req: '高能射线 + 卫星离子炮', fx: '激光加宽 40%、伤害 +35% 并在目标点触发金色冲击波爆破' },
+    { icon: '🚛💣', name: '爆破战车', req: '装甲车碾压 + 集束地雷阵', fx: '重装战车碾压伤害 +30% 并沿途触发烈焰连环爆破' }
   ];
   const zombies = [
     { img: './assets/zombie_walker.png', name: '普通行尸 / 疾跑尸', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
@@ -2141,7 +2143,13 @@ function renderGuide(): void {
         <div class="muted-xs">${ok ? r.effectDesc : `探索线索：${r.clue}`}</div>
       </div>`;
     }).join('') +
-    `<div class="modal-tag" style="margin-top:6px;">⚡ 11 大核心羁绊配方</div>` +
+    `<div class="modal-tag" style="margin-top:6px;">🔥❄️ 元素异常反应与抗性克制</div>` +
+    `<div class="section-card" style="border-color:rgba(250,204,21,0.45);display:flex;flex-direction:column;gap:4px;">
+      <div class="muted-xs" style="color:#fef08a;">• <strong>🔥❄️ 融化 (+28%)</strong>：火焰技能命中冰冻目标触发爆发</div>
+      <div class="muted-xs" style="color:#a7f3d0;">• <strong>☣️⚡ 感电 (+25%)</strong>：雷电/光刃命中剧毒破甲目标触发传导</div>
+      <div class="muted-xs" style="color:#7dd3fc;">• <strong>💥 破甲破抗 / 👁️ 真视破闪避</strong>：镶嵌「裂盾琥珀晶」无视护甲与火冰抗性，镶嵌「真视星瞳晶」克制潜行/刺客 25% 闪避</div>
+    </div>` +
+    `<div class="modal-tag" style="margin-top:6px;">⚡ 13 大核心融合羁绊配方</div>` +
     synergies
       .map(
         (s) => `
