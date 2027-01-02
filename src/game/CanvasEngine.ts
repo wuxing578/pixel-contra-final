@@ -1040,7 +1040,6 @@ export class CanvasEngine {
   public tryAirstrike(fromAuto = false): void {
     if (this.state !== 'playing' || this.airstrikeCharge < 100) return;
     if ((this.save.commanderLevel || 1) < 5) return;
-    if ((this.save.commanderLevel || 1) < 5) return;
     let spentGold = false;
     if (this.airstrikeFreeLeft > 0) {
       this.airstrikeFreeLeft -= 1;
@@ -2609,12 +2608,20 @@ export class CanvasEngine {
           if (z.hp <= 0) continue;
         }
       }
+      const ccDecay =
+        this.save.selectedMode === 'campaign'
+          ? this.save.selectedDifficulty === 'nightmare'
+            ? 1.55
+            : this.save.selectedDifficulty === 'hard'
+              ? 1.25
+              : 1
+          : 1;
       if (z.freezeTimer > 0) {
-        z.freezeTimer -= dt;
+        z.freezeTimer -= dt * ccDecay;
         continue;
       }
       if (z.stunTimer > 0) {
-        z.stunTimer -= dt;
+        z.stunTimer -= dt * ccDecay;
         continue;
       }
 
