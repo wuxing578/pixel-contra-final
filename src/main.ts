@@ -1298,9 +1298,9 @@ function showGachaModal(pulled: GemItem[]): void {
   const hasMythic = pulled.some((g) => g.rarity === 'mythic');
   const hasLeg = pulled.some((g) => g.rarity === 'legendary');
   $('gacha-modal-title').textContent = hasMythic
-    ? '❤️ 神话降临！！'
+    ? '👑 典藏星核降临！！'
     : hasLeg
-      ? '🧡 传说出货！！'
+      ? '❤️ 神话宝石出货！！'
       : '✨ 补给箱开启！';
   const grid = $('gacha-result-grid');
   grid.style.gridTemplateColumns = pulled.length === 1 ? '1fr' : 'repeat(5, 1fr)';
@@ -1319,12 +1319,12 @@ function showGachaModal(pulled: GemItem[]): void {
 }
 
 const MARKET_OFFERS = [
-  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 4,000 金币', badge: '5折', currency: 'dia' as const, cost: 180, grant: () => { save.gold += 4000; } },
+  { id: 'mk_gold', icon: '💰', name: '军备金币箱', desc: '立即获得 5,500 金币', badge: '5折', currency: 'dia' as const, cost: 180, grant: () => { save.gold += 5500; } },
   { id: 'mk_fire', icon: '🔥', name: '熔炼炉火罐', desc: '熔炼炉充能 +35 炉火', badge: '7折', currency: 'gold' as const, cost: 2400, grant: () => { save.smeltCharge = (save.smeltCharge || 0) + 35; } },
   { id: 'mk_pass', icon: '🎖️', name: '战令加速包', desc: '赛季战令经验 +600 XP', badge: '7折', currency: 'dia' as const, cost: 240, grant: () => { save.passXp += 600; } },
-  { id: 'mk_epic', icon: '💜', name: '黑市·史诗核心', desc: '随机直购 1 颗史诗宝石', badge: '5折', currency: 'gold' as const, cost: 3200, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
-  { id: 'mk_leg', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '7折', currency: 'dia' as const, cost: 680, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
-  { id: 'mk_mythic', icon: '❤️', name: '黑市特供·神话', desc: '限量直购 1 颗神话红宝石', badge: '限量', currency: 'dia' as const, cost: 1980, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
+  { id: 'mk_epic', icon: '🧡', name: '黑市·传说核心', desc: '随机直购 1 颗传说宝石', badge: '5折', currency: 'gold' as const, cost: 3600, grant: () => { const g = createGemByRarity('epic'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_leg', icon: '❤️', name: '黑市·神话核心', desc: '随机直购 1 颗神话宝石', badge: '7折', currency: 'dia' as const, cost: 680, grant: () => { const g = createGemByRarity('legendary'); save.gems.unshift(g); showGachaModal([g]); } },
+  { id: 'mk_mythic', icon: '👑', name: '黑市特供·典藏', desc: '限量直购 1 颗典藏星核', badge: '限量', currency: 'dia' as const, cost: 1980, grant: () => { const g = createGemByRarity('mythic'); save.gems.unshift(g); showGachaModal([g]); } }
 ];
 
 function renderMarket(): void {
@@ -1375,7 +1375,7 @@ const COMMANDER_PACKS = [
     id: 'pk_starter_free',
     icon: '🎁',
     name: '指挥官启航免费礼',
-    desc: '免费领取：💰 2,000 金币 + 💎 100 钻石 + 史诗宝石×1',
+    desc: '免费领取：💰 2,000 金币 + 💎 100 钻石 + 🧡 传说宝石×1',
     badge: '免费限1次',
     costDia: 0,
     grant: () => {
@@ -1401,8 +1401,8 @@ const COMMANDER_PACKS = [
   {
     id: 'pk_mythic_vip',
     icon: '👑',
-    name: '神话核心尊享礼盒',
-    desc: '必得 ❤️ 神话红宝石×2 + 💰 10,000 金币 + 🎖️ 1,000 战令XP',
+    name: '典藏星核尊享礼盒',
+    desc: '必得 👑 典藏星核×2 + 💰 10,000 金币 + 🎖️ 1,000 战令XP',
     badge: '限购1次',
     costDia: 2680,
     grant: () => {
