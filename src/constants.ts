@@ -2996,7 +2996,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     rarity: 'rare',
     icon: '🔫',
     maxLevel: 5,
-    desc: (lv) => `主枪每次开火额外增加 +1 发平行子弹（Lv.${lv}）`
+    desc: () => `主枪每次开火额外增加 +1 发平行子弹`
   },
   {
     id: 'gun_split',
@@ -3005,7 +3005,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     rarity: 'epic',
     icon: '💥',
     maxLevel: 4,
-    desc: (lv) => `子弹命中僵尸后向四周分裂出 ${lv + 1} 发次级弹片（Lv.${lv}）`
+    desc: (lv) => `子弹命中僵尸后向四周分裂出 ${lv + 1} 发次级弹片`
   },
   {
     id: 'gun_pierce',
@@ -3014,7 +3014,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     rarity: 'rare',
     icon: '🔩',
     maxLevel: 5,
-    desc: (lv) => `主枪子弹穿透僵尸 +1 次，伤害 +18%（Lv.${lv}）`
+    desc: () => `主枪子弹穿透僵尸 +1 次，伤害 +18%`
   },
   {
     id: 'gun_rapid',
@@ -3023,7 +3023,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     rarity: 'common',
     icon: '⚡',
     maxLevel: 6,
-    desc: (lv) => `主枪射速 +20%，暴击率 +5%（Lv.${lv}）`
+    desc: () => `主枪射速 +20%，暴击率 +5%`
   },
   {
     id: 'skill_thermobaric',
@@ -3224,7 +3224,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     rarity: 'common',
     icon: '🛡️',
     maxLevel: 5,
-    desc: (lv) => `防线最大血量 +150 并立即修复 35% 血量（Lv.${lv}）`
+    desc: () => `防线最大血量 +150 并立即修复 35% 血量`
   },
   {
     id: 'wall_tesla',
@@ -3233,7 +3233,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     rarity: 'rare',
     icon: '🛡️',
     maxLevel: 4,
-    desc: (lv) => `僵尸攻击城墙时触发高压反伤电击并小幅击退（Lv.${lv}）`
+    desc: () => `僵尸攻击城墙时触发高压反伤电击并小幅击退`
   }
 ];
 
