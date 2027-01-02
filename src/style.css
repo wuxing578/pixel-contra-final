@@ -2537,14 +2537,59 @@ body {
 
 .mythic-bg-img {
   position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center 10%;
   z-index: 0;
   pointer-events: none;
-  animation: mythicKenBurns 11s ease-in-out infinite;
+}
+
+@keyframes auroraBreath {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+.splash-aurora-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 32% at 65% 12%, rgba(56, 189, 248, 0.26), transparent 72%),
+    radial-gradient(ellipse 70% 28% at 30% 85%, rgba(250, 204, 21, 0.16), transparent 70%);
+  animation: auroraBreath 5.5s ease-in-out infinite;
+}
+
+@keyframes btnShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+  }
+  38%, 100% {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.48) 50%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  animation: btnShimmerSweep 3.4s ease-in-out infinite;
 }
 
 .mythic-bg-vignette {

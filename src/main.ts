@@ -3982,6 +3982,78 @@ if (splashCover) {
   }
 }
 
+// Ambient stardust & golden ember particle canvas for the steady-HD Splash Cover (auto-pauses when hidden)
+{
+  const fxCanvas = document.getElementById('splash-fx-canvas') as HTMLCanvasElement | null;
+  const splashEl = document.getElementById('splash-cover');
+  if (fxCanvas && splashEl) {
+    const fctx = fxCanvas.getContext('2d');
+    if (fctx) {
+      const W = 540;
+      const H = 960;
+      fxCanvas.width = W;
+      fxCanvas.height = H;
+      type SplashMote = {
+        x: number;
+        y: number;
+        vx: number;
+        vy: number;
+        r: number;
+        alpha: number;
+        phase: number;
+        color: string;
+      };
+      const palette = ['#fef08a', '#ffd43b', '#7dd3fc', '#bae6fd', '#fb923c'];
+      const motes: SplashMote[] = Array.from({ length: 42 }, (_, idx) => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -(12 + Math.random() * 26),
+        r: 1.2 + Math.random() * 2.4,
+        alpha: 0.35 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        color: palette[idx % palette.length]
+      }));
+      let lastTs = performance.now();
+      const tickSplashFx = (now: number) => {
+        requestAnimationFrame(tickSplashFx);
+        if (splashEl.style.display === 'none' || splashEl.style.opacity === '0' || document.hidden) {
+          lastTs = now;
+          return;
+        }
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        fctx.clearRect(0, 0, W, H);
+        fctx.save();
+        fctx.globalCompositeOperation = 'lighter';
+        for (const m of motes) {
+          m.phase += dt * 2.4;
+          m.x += (m.vx + Math.sin(m.phase) * 8) * dt;
+          m.y += m.vy * dt;
+          if (m.y < -12) {
+            m.y = H + 10;
+            m.x = Math.random() * W;
+          }
+          if (m.x < -10) m.x = W + 10;
+          if (m.x > W + 10) m.x = -10;
+          const twinkle = 0.45 + 0.55 * Math.sin(m.phase * 1.4);
+          const a = m.alpha * twinkle;
+          const g = fctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r * 3.4);
+          g.addColorStop(0, m.color);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          fctx.globalAlpha = a;
+          fctx.fillStyle = g;
+          fctx.beginPath();
+          fctx.arc(m.x, m.y, m.r * 3.4, 0, Math.PI * 2);
+          fctx.fill();
+        }
+        fctx.restore();
+      };
+      requestAnimationFrame(tickSplashFx);
+    }
+  }
+}
+
 // Auto-pause battle when player switches apps / minimizes tab (mobile & Mini-Program UX guard)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && engine.state === 'playing') {
