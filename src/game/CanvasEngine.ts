@@ -1519,84 +1519,86 @@ export class CanvasEngine {
       }
     }
 
-    // 2. 温压燃烧弹
+    const hasEnemyIn = (minY: number) => this.zombies.some((z) => z.hp > 0 && z.y >= minY);
+
+    // 2. 温压燃烧弹 (中远距 y>=130)
     const thermoLv = this.upgrades.skill_thermobaric || 0;
     if (thermoLv > 0 && this.zombies.length > 0) {
       this.thermoMaxCd = Math.max(2.0, (4.2 - thermoLv * 0.35) * cdFactor);
       this.thermoTimer -= dt;
-      if (this.thermoTimer <= 0) {
+      if (this.thermoTimer <= 0 && hasEnemyIn(130)) {
         this.thermoTimer = this.thermoMaxCd;
         this.castThermobaric(thermoLv);
       }
     }
 
-    // 3. 干冰急冻弹
+    // 3. 干冰急冻弹 (中远距 y>=130)
     const cryoLv = this.upgrades.skill_cryo || 0;
     if (cryoLv > 0 && this.zombies.length > 0) {
       this.cryoMaxCd = Math.max(2.0, (4.0 - cryoLv * 0.3) * cdFactor);
       this.cryoTimer -= dt;
-      if (this.cryoTimer <= 0) {
+      if (this.cryoTimer <= 0 && hasEnemyIn(130)) {
         this.cryoTimer = this.cryoMaxCd;
         this.castCryo(cryoLv);
       }
     }
 
-    // 4. 电磁雷击
+    // 4. 电磁雷击 (全屏入场 y>=75)
     const lightLv = this.upgrades.skill_lightning || 0;
     if (lightLv > 0 && this.zombies.length > 0) {
       this.lightningMaxCd = Math.max(1.8, (3.6 - lightLv * 0.28) * cdFactor);
       this.lightningTimer -= dt;
-      if (this.lightningTimer <= 0) {
+      if (this.lightningTimer <= 0 && hasEnemyIn(75)) {
         this.lightningTimer = this.lightningMaxCd;
         this.castLightning(lightLv);
       }
     }
 
-    // 5. 装甲车碾压
+    // 5. 装甲车碾压 (中远距 y>=140)
     const truckLv = this.upgrades.skill_truck || 0;
     if (truckLv > 0 && this.zombies.length > 0) {
       this.truckMaxCd = Math.max(3.6, (7.6 - truckLv * 0.65) * cdFactor);
       this.truckTimer -= dt;
-      if (this.truckTimer <= 0) {
+      if (this.truckTimer <= 0 && hasEnemyIn(140)) {
         this.truckTimer = this.truckMaxCd;
         this.castTruck(truckLv);
       }
     }
 
-    // 6. 旋风加农
+    // 6. 旋风加农 (中近距 y>=220)
     const tornadoLv = this.upgrades.skill_tornado || 0;
     if (tornadoLv > 0 && this.zombies.length > 0) {
       this.tornadoMaxCd = Math.max(3.8, (7.2 - tornadoLv * 0.55) * cdFactor);
       this.tornadoTimer -= dt;
-      if (this.tornadoTimer <= 0) {
+      if (this.tornadoTimer <= 0 && hasEnemyIn(220)) {
         this.tornadoTimer = this.tornadoMaxCd;
         this.castTornado(tornadoLv);
       }
     }
 
-    // 7. 高能射线
+    // 7. 高能射线 (全屏入场 y>=75)
     const beamLv = this.upgrades.skill_beam || 0;
     if (beamLv > 0 && this.zombies.length > 0) {
       this.beamMaxCd = Math.max(2.6, (5.5 - beamLv * 0.5) * cdFactor);
       this.beamTimer -= dt;
-      if (this.beamTimer <= 0) {
+      if (this.beamTimer <= 0 && hasEnemyIn(75)) {
         this.beamTimer = this.beamMaxCd;
         this.castBeam(beamLv);
       }
     }
 
-    // 8. 卫星离子炮
+    // 8. 卫星离子炮 (全屏入场 y>=75)
     const orbLv = this.upgrades.skill_orbital || 0;
     if (orbLv > 0 && this.zombies.length > 0) {
       this.orbitalMaxCd = Math.max(2.8, (6.2 - orbLv * 0.55) * cdFactor);
       this.orbitalTimer -= dt;
-      if (this.orbitalTimer <= 0) {
+      if (this.orbitalTimer <= 0 && hasEnemyIn(75)) {
         this.orbitalTimer = this.orbitalMaxCd;
         this.castOrbitalCannon(orbLv);
       }
     }
 
-    // 9. 集束地雷阵
+    // 9. 集束地雷阵 (近防区域 y=460~670)
     const mineLv = this.upgrades.skill_mines || 0;
     if (mineLv > 0) {
       this.mineMaxCd = Math.max(2.6, (5.4 - mineLv * 0.45) * cdFactor);
@@ -1607,44 +1609,44 @@ export class CanvasEngine {
       }
     }
 
-    // 10. 回旋锯刃
+    // 10. 回旋锯刃 (中近距 y>=240，最远飞至 y=190 回旋)
     const sawLv = this.upgrades.skill_sawblade || 0;
     if (sawLv > 0 && this.zombies.length > 0) {
       this.sawTimer -= dt;
-      if (this.sawTimer <= 0) {
+      if (this.sawTimer <= 0 && hasEnemyIn(240)) {
         this.sawMaxCd = Math.max(2.1, (4.8 - sawLv * 0.42) * this.getCooldownFactor());
         this.sawTimer = this.sawMaxCd;
         this.castSawblade(sawLv);
       }
     }
 
-    // 11. 黑洞奇点
+    // 11. 黑洞奇点 (中远距 y>=110)
     const bhLv = this.upgrades.skill_blackhole || 0;
     if (bhLv > 0 && this.zombies.length > 0) {
       this.bhTimer -= dt;
-      if (this.bhTimer <= 0) {
+      if (this.bhTimer <= 0 && hasEnemyIn(110)) {
         this.bhMaxCd = Math.max(3.6, (8.0 - bhLv * 0.65) * this.getCooldownFactor());
         this.bhTimer = this.bhMaxCd;
         this.castBlackhole(bhLv);
       }
     }
 
-    // 12. 天火陨石雨
+    // 12. 天火陨石雨 (全屏入场 y>=75)
     const meteorLv = this.upgrades.skill_meteor || 0;
     if (meteorLv > 0 && this.zombies.length > 0) {
       this.meteorTimer -= dt;
-      if (this.meteorTimer <= 0) {
+      if (this.meteorTimer <= 0 && hasEnemyIn(75)) {
         this.meteorMaxCd = Math.max(3.0, (6.8 - meteorLv * 0.55) * this.getCooldownFactor());
         this.meteorTimer = this.meteorMaxCd;
         this.castMeteor(meteorLv);
       }
     }
 
-    // 13. 链式光刃
+    // 13. 链式光刃 (中远距 y>=145，单次弹射上限 245px)
     const chainLv = this.upgrades.skill_chainblade || 0;
     if (chainLv > 0 && this.zombies.length > 0) {
       this.chainTimer -= dt;
-      if (this.chainTimer <= 0) {
+      if (this.chainTimer <= 0 && hasEnemyIn(145)) {
         this.chainMaxCd = Math.max(1.6, (3.8 - chainLv * 0.32) * this.getCooldownFactor());
         this.chainTimer = this.chainMaxCd;
         this.castChainBlade(chainLv);
@@ -1653,11 +1655,13 @@ export class CanvasEngine {
   }
 
   private castMeteor(lv: number): void {
+    const valid = this.zombies.filter((z) => z.hp > 0 && z.y >= 75);
+    if (valid.length === 0) return;
     const count = 2 + lv;
     const hasBlackhole = (this.upgrades.skill_blackhole || 0) > 0;
     const dmg = (105 + lv * 42) * this.getDamageMultiplier() * (hasBlackhole ? 1.35 : 1);
     const radius = 64 + lv * 13;
-    const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
+    const sorted = [...valid].sort((a, b) => b.y - a.y);
     for (let i = 0; i < count; i++) {
       const isWukong = this.save.selectedHero === 'wukong';
       const target = sorted[i % sorted.length];
@@ -1696,6 +1700,8 @@ export class CanvasEngine {
   }
 
   private castChainBlade(lv: number): void {
+    const inRange = this.zombies.filter((z) => z.hp > 0 && z.y >= 145);
+    if (inRange.length === 0) return;
     const bounces = 3 + lv;
     const hasCryo = (this.upgrades.skill_cryo || 0) > 0;
     const dmg = (68 + lv * 28) * this.getDamageMultiplier() * (hasCryo ? 1.4 : 1);
@@ -1705,10 +1711,11 @@ export class CanvasEngine {
     for (let step = 0; step < bounces; step++) {
       let best: Zombie | null = null;
       let bestDist = Infinity;
+      const maxJump = step === 0 ? 720 : 245;
       for (const z of this.zombies) {
-        if (z.hp <= 0 || hitSet.has(z.id)) continue;
+        if (z.hp <= 0 || z.y < 85 || hitSet.has(z.id)) continue;
         const d = Math.hypot(z.x - curX, z.y - curY);
-        if (d < bestDist) {
+        if (d <= maxJump && d < bestDist) {
           bestDist = d;
           best = z;
         }
@@ -1792,7 +1799,7 @@ export class CanvasEngine {
   }
 
   private castThermobaric(lv: number): void {
-    const target = this.getPriorityZombie();
+    const target = this.getPriorityZombie(130);
     if (!target) return;
     const baseA = Math.atan2(target.y - this.muzzleY, target.x - this.muzzleX);
     const spd = 500;
@@ -1819,7 +1826,7 @@ export class CanvasEngine {
   }
 
   private castCryo(lv: number): void {
-    const target = this.getPriorityZombie();
+    const target = this.getPriorityZombie(130);
     if (!target) return;
     const baseA = Math.atan2(target.y - this.muzzleY, target.x - this.muzzleX);
     // Lv.5 Awakening: 5-Spear Absolute Zero Fan!
@@ -1848,7 +1855,8 @@ export class CanvasEngine {
   private castLightning(lv: number): void {
     const strikes = lv >= 5 ? 8 : 2 + lv;
     const dmg = (62 + lv * 28) * this.getDamageMultiplier();
-    const candidates = [...this.zombies].sort((a, b) => b.y - a.y);
+    const candidates = this.zombies.filter((z) => z.hp > 0 && z.y >= 75).sort((a, b) => b.y - a.y);
+    if (candidates.length === 0) return;
     const hasCryo = (this.upgrades.skill_cryo || 0) > 0;
 
     let hitAny = false;
@@ -1881,7 +1889,8 @@ export class CanvasEngine {
   }
 
   private castTruck(lv: number): void {
-    const target = this.getPriorityZombie();
+    const target = this.getPriorityZombie(140);
+    if (!target) return;
     const baseX = target ? Math.max(ROAD_LEFT + 50, Math.min(ROAD_RIGHT - 50, target.x)) : HERO_X;
     // Lv.5 Awakening: 3-Lane Steel Convoy! Lv.3+: Twin Trucks!
     const lanes =
@@ -1903,7 +1912,8 @@ export class CanvasEngine {
   }
 
   private castTornado(lv: number): void {
-    const target = this.getPriorityZombie();
+    const target = this.getPriorityZombie(220);
+    if (!target) return;
     const count = lv >= 5 ? 2 : 1;
     for (let i = 0; i < count; i++) {
       this.tornados.push({
@@ -1923,6 +1933,7 @@ export class CanvasEngine {
   private castBeam(lv: number): void {
     let target: Zombie | null = null;
     for (const z of this.zombies) {
+      if (z.hp <= 0 || z.y < 75) continue;
       if (!target || z.hp > target.hp) target = z;
     }
     if (!target) return;
@@ -1964,7 +1975,7 @@ export class CanvasEngine {
   }
 
   private castOrbitalCannon(lv: number): void {
-    const targets = [...this.zombies].sort((a, b) => b.hp - a.hp);
+    const targets = this.zombies.filter((z) => z.hp > 0 && z.y >= 75).sort((a, b) => b.hp - a.hp);
     if (targets.length === 0) return;
     const count = lv >= 5 ? 2 : 1;
     const radius = 66 + lv * 16;
@@ -2011,11 +2022,12 @@ export class CanvasEngine {
   }
 
   private castSawblade(lv: number): void {
+    const target = this.getPriorityZombie(240);
+    if (!target) return;
     const count = lv >= 5 ? 2 : 1;
     const fiery = (this.upgrades.skill_thermobaric || 0) > 0;
     const dmg = (68 + lv * 32) * (fiery ? 1.45 : 1) * this.getDamageMultiplier();
-    const target = this.zombies.reduce((best, z) => (!best || z.y > best.y ? z : best), null as Zombie | null);
-    const baseAngle = target ? Math.atan2(target.y - HERO_Y, target.x - HERO_X) : -Math.PI / 2;
+    const baseAngle = Math.atan2(target.y - HERO_Y, target.x - HERO_X);
     for (let i = 0; i < count; i++) {
       const a = baseAngle + (count === 2 ? (i === 0 ? -0.18 : 0.18) : 0);
       this.sawblades.push({
@@ -2042,7 +2054,7 @@ export class CanvasEngine {
         s.x += s.vx * dt;
         s.y += s.vy * dt;
         if (s.x < ROAD_LEFT + 22 || s.x > ROAD_RIGHT - 22) s.vx *= -1;
-        if (s.y <= 95) s.returning = true;
+        if (s.y <= 190) s.returning = true;
       } else {
         const dx = HERO_X - s.x;
         const dy = WALL_Y - s.y;
@@ -2078,7 +2090,9 @@ export class CanvasEngine {
   }
 
   private castBlackhole(lv: number): void {
-    const target = this.zombies.reduce((best, z) => (!best || z.hp > best.hp ? z : best), null as Zombie | null);
+    const valid = this.zombies.filter((z) => z.hp > 0 && z.y >= 110);
+    if (valid.length === 0) return;
+    const target = valid.reduce((best, z) => (!best || z.hp > best.hp ? z : best), null as Zombie | null);
     const x = target ? Math.max(ROAD_LEFT + 70, Math.min(ROAD_RIGHT - 70, target.x)) : HERO_X;
     const y = target ? Math.max(150, Math.min(WALL_Y - 140, target.y)) : 360;
     const dur = 2.8 + lv * 0.45;
@@ -2379,8 +2393,8 @@ export class CanvasEngine {
       else if (this.wave >= 4 && r > 0.996) kind = 'juggernaut';
     }
 
-    // Balanced exponential scaling past wave 10 so high waves are genuinely challenging!
-    const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
+    // Hardcore exponential scaling so players cannot breeze through 20 waves without real builds!
+    const expScale = this.wave > 10 ? Math.pow(1.22, this.wave - 10) : 1;
     const dailyHp = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieHpMult : 1;
     const diffHp =
       this.save.selectedMode === 'campaign'
@@ -2388,13 +2402,13 @@ export class CanvasEngine {
         : 1;
     const dailySpd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieSpdMult : 1;
     const scale =
-      1.35 *
-      (1 + (this.wave - 1) * 0.36) *
+      1.75 *
+      (1 + (this.wave - 1) * 0.46) *
       expScale *
       this.getCurrentStage().hpMult *
       diffHp *
       dailyHp *
-      (isElite ? 2.5 : 1);
+      (isElite ? 3.0 : 1);
     const cfg: Record<
       Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>,
       { hp: number; spd: number; rad: number; size: number; dmg: number; xp: number; score: number; cred: number }
@@ -2528,13 +2542,13 @@ export class CanvasEngine {
     const bossDef = BOSS_ROSTER_16[bossIdx];
     const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
     const name = isFinalBoss ? `👑 关底·${bossDef.name.replace(/^[^\s]+\s/, '')}` : bossDef.name;
-    const expScale = this.wave > 10 ? Math.pow(1.18, this.wave - 10) : 1;
+    const expScale = this.wave > 10 ? Math.pow(1.22, this.wave - 10) : 1;
     const diffHp =
       this.save.selectedMode === 'campaign'
         ? DIFFICULTIES[this.save.selectedDifficulty].hpMult
         : 1;
     const hp = Math.round(
-      2100 * Math.pow(1.75, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.45 : 1)
+      3200 * Math.pow(1.85, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.65 : 1)
     );
     const bossShield = Math.round(hp * bossDef.shield);
 
@@ -2601,6 +2615,24 @@ export class CanvasEngine {
           if (z.hp <= 0) continue;
         }
       }
+      // Universal 5-Type Status Immunities across ALL skills, pets, drones & guns!
+      if (z.freezeTimer > 0 && (z.kind === 'frostling' || (z.isBoss && !!z.bossName?.includes('霜')))) {
+        z.freezeTimer = 0;
+        if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '❄️ 冰免', '#bae6fd', false);
+      }
+      if (z.burnTimer > 0 && (z.kind === 'boomer' || (z.isBoss && !!z.bossName?.includes('炎')))) {
+        z.burnTimer = 0;
+        if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🔥 烧免', '#fb923c', false);
+      }
+      if (z.poisonTimer && z.poisonTimer > 0 && (z.kind === 'acidbug' || (z.isBoss && !!z.bossName?.includes('毒')))) {
+        z.poisonTimer = 0;
+        if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '☣️ 毒免', '#4ade80', false);
+      }
+      if (z.stunTimer > 0 && (z.kind === 'jammer' || z.kind === 'juggernaut')) {
+        z.stunTimer = 0;
+        if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '⚡ 晕免', '#fde047', false);
+      }
+
       if (z.poisonTimer && z.poisonTimer > 0) {
         z.poisonTimer -= dt;
         if (Math.random() < dt * 3.5) {

@@ -2772,8 +2772,8 @@ export const DIFFICULTIES: Record<
   { id: DifficultyId; name: string; hpMult: number; rewardMult: number; badge: string }
 > = {
   normal: { id: 'normal', name: '普通', hpMult: 1.0, rewardMult: 1.0, badge: '1.0x' },
-  hard: { id: 'hard', name: '困难', hpMult: 2.3, rewardMult: 1.4, badge: '2.3x' },
-  nightmare: { id: 'nightmare', name: '噩梦', hpMult: 4.8, rewardMult: 1.8, badge: '4.8x' }
+  hard: { id: 'hard', name: '困难', hpMult: 2.8, rewardMult: 1.45, badge: '2.8x' },
+  nightmare: { id: 'nightmare', name: '噩梦', hpMult: 6.5, rewardMult: 1.9, badge: '6.5x' }
 };
 
 export function getStageClearKey(stageId: string, diff: DifficultyId): string {
