@@ -516,7 +516,7 @@ export class CanvasEngine {
 
   private images: Partial<Record<AssetKey, HTMLImageElement>> = {};
   public state: GameState = 'menu';
-  public speedMultiplier: 1 | 2 | 10 | 20 = 1;
+  public speedMultiplier: 1 | 2 | 10 | 20 | 50 = 1;
 
   private rafId = 0;
   private dpr = 1;
@@ -562,6 +562,9 @@ export class CanvasEngine {
   private comboTimer = 0;
   private airstrikeCharge = 0;
   private airstrikeFreeLeft = 1;
+  private airstrikePaidCount = 0;
+  private airstrikeCd = 0;
+  private inAirstrikeBlast = false;
 
   // Skills & cooldowns
   private upgrades: Record<string, number> = {};
@@ -999,7 +1002,7 @@ export class CanvasEngine {
 
   public toggleSpeed(): void {
     const isAdminTester = (this.save.redeemedCodes || []).includes('SWF9X7K2M8Q4V6R9Z8');
-    const order: (1 | 2 | 10 | 20)[] = isAdminTester ? [1, 2, 10, 20] : [1, 2];
+    const order: (1 | 2 | 10 | 20 | 50)[] = isAdminTester ? [1, 2, 10, 20, 50] : [1, 2];
     const nextIdx = (order.indexOf(this.speedMultiplier) + 1) % order.length;
     this.speedMultiplier = order[nextIdx];
     this.showBanner(`战斗速度：${this.speedMultiplier}x`, 1.0);
@@ -1088,7 +1091,8 @@ export class CanvasEngine {
       skin.wallBonus +
       setWallBonus +
       (hero.id === 'vanguard' ? 150 : 0);
-    this.wallMaxHp = Math.round(baseWallHp * (buffs?.wallBoost ? 1.3 : 1));
+    const lifeGemWallMult = 1 + Math.min(0.45, this.getGemStatSum('wallKillHeal') * 0.01);
+    this.wallMaxHp = Math.round(baseWallHp * lifeGemWallMult * (buffs?.wallBoost ? 1.3 : 1));
     this.wallHp = this.wallMaxHp;
     this.wallHitFlash = 0;
     this.wallInvulnTimer = 0;
@@ -1117,6 +1121,9 @@ export class CanvasEngine {
     this.petBeams = [];
     this.petCastTimer = 0;
     this.airstrikeFreeLeft = 1;
+    this.airstrikePaidCount = 0;
+    this.airstrikeCd = 0;
+    this.inAirstrikeBlast = false;
     this.airstrikeCharge = (this.save.commanderLevel || 1) < 5
       ? 0
       : buffs?.fullAir
@@ -1274,28 +1281,40 @@ export class CanvasEngine {
     return added;
   }
 
+  private getNextAirstrikeCost(): number {
+    const tiers = [150, 300, 500, 800, 1200, 1500];
+    return tiers[Math.min(tiers.length - 1, this.airstrikePaidCount)];
+  }
+
   public tryAirstrike(fromAuto = false): void {
     if (this.state !== 'playing' || this.airstrikeCharge < 100) return;
     if ((this.save.commanderLevel || 1) < 5) return;
-    let spentGold = false;
+    if (this.airstrikeCd > 0) {
+      if (!fromAuto) this.showBanner(`✈️ 轰炸整备中，还需 ${Math.ceil(this.airstrikeCd)} 秒`, 1.2);
+      return;
+    }
+    let spentGold = 0;
     if (this.airstrikeFreeLeft > 0) {
       this.airstrikeFreeLeft -= 1;
     } else {
       if (fromAuto) return; // Auto-airstrike only fires free charges so it never silently drains player gold!
-      if (this.save.gold < 150) {
-        this.showBanner('💰 金币不足 150，无法呼叫付费战术轰炸！', 1.5);
+      const cost = this.getNextAirstrikeCost();
+      if (this.save.gold < cost) {
+        this.showBanner(`💰 金币不足 ${cost}，无法呼叫付费战术轰炸！`, 1.5);
         return;
       }
-      this.save.gold -= 150;
-      spentGold = true;
+      this.save.gold -= cost;
+      spentGold = cost;
+      this.airstrikePaidCount++;
     }
     this.airstrikeCharge = 0;
+    this.airstrikeCd = 12; // 12s independent cooldown prevents rapid spam!
     this.sound.playOverdrive();
     this.sound.playExplosion(true);
     this.shake = 18;
     this.screenFlash = 0.55;
     this.showBanner(
-      spentGold ? '✈️ 战术地毯式轰炸！！（消耗 💰150）' : '✈️ 战术地毯式轰炸！！（本局免费）',
+      spentGold > 0 ? `✈️ 战术地毯式轰炸！！（消耗 💰${spentGold}）` : '✈️ 战术地毯式轰炸！！（本局免费）',
       2.0
     );
 
@@ -1306,7 +1325,8 @@ export class CanvasEngine {
       { x: HERO_X + 110, y: STAGE_H + 125, vy: -1180, life: 1.15, maxLife: 1.15 }
     );
 
-    const baseDmg = 260 * this.getDamageMultiplier();
+    // Pure player-stat tactical blast (NO %MaxHP scaling -> never 1-shots Wave 86+ Bosses!)
+    const baseDmg = 320 * this.getDamageMultiplier();
     const spots: [number, number][] = [
       [150, 220],
       [390, 220],
@@ -1321,7 +1341,7 @@ export class CanvasEngine {
         x: sx,
         y: sy,
         radius: 82,
-        dps: 38 * this.getDamageMultiplier(),
+        dps: 42 * this.getDamageMultiplier(),
         life: 4.5,
         maxLife: 4.5,
         tickTimer: 0.25,
@@ -1331,22 +1351,17 @@ export class CanvasEngine {
     }
 
     const isBossRush = this.save.selectedMode === 'bossrush';
-    for (let i = this.zombies.length - 1; i >= 0; i--) {
-      const z = this.zombies[i];
-      z.y = Math.max(40, z.y - (z.isBoss ? 28 : 90));
-      // Balanced Rescue Blast: flat + %MaxHP with strict anti-oneshot hard caps!
-      // Normal: base + 35% maxHP | Elite: base + 18% (cap 35%) | Boss: base + 6% (hard cap 8%) | BossRush Titan: flat only
-      let hitDmg: number;
-      if (isBossRush && z.isBoss) {
-        hitDmg = baseDmg * 1.4;
-      } else if (z.isBoss) {
-        hitDmg = Math.min(z.maxHp * 0.08, baseDmg + z.maxHp * 0.06);
-      } else if (z.isElite) {
-        hitDmg = Math.min(z.maxHp * 0.35, baseDmg + z.maxHp * 0.18);
-      } else {
-        hitDmg = baseDmg + z.maxHp * 0.35;
+    this.inAirstrikeBlast = true;
+    try {
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        z.y = Math.max(40, z.y - (z.isBoss ? 28 : 95));
+        const hitDmg = isBossRush && z.isBoss ? baseDmg * 1.4 : baseDmg;
+        // Post-multiplier final damage cap is enforced inside damageZombie() (Boss <= 8%, Elite <= 28%)!
+        this.damageZombie(z, hitDmg, true, '#ff9f1c', '✈️ 战术轰炸');
       }
-      this.damageZombie(z, hitDmg, true, '#ff9f1c', '✈️ 战术轰炸');
+    } finally {
+      this.inAirstrikeBlast = false;
     }
     this.emitHud();
   }
@@ -1454,10 +1469,10 @@ export class CanvasEngine {
             ? 0.1
             : 0;
     const dailyCd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().cdMult : 1;
-    return Math.max(
-      0.26,
-      (1 - this.save.meta.cooldown * 0.015 - gemCd - bootsCd - enchantCd - talentCd - skinCd - droneCd - heroCd) * dailyCd
-    );
+    // Hyperbolic Haste formula: prevents late-game CDR gems from hitting 0-benefit flat floor while guaranteeing >=0.28 cap!
+    const totalHaste =
+      this.save.meta.cooldown * 0.015 + gemCd + bootsCd + enchantCd + talentCd + skinCd + droneCd + heroCd;
+    return Math.max(0.28, (1 / (1 + totalHaste * 1.35)) * dailyCd);
   }
 
   private showBanner(text: string, duration = 2.0): void {
@@ -1472,9 +1487,11 @@ export class CanvasEngine {
     this.elapsed += rawDt;
 
     if (this.state === 'playing') {
-      // Sub-step simulation so 6x / 10x speed never causes bullet tunneling!
-      const stepDt = Math.min(0.025, rawDt);
-      for (let s = 0; s < this.speedMultiplier; s++) {
+      // Sub-step simulation so 10x / 50x speed runs smoothly without bullet tunneling!
+      const baseDt = Math.min(0.025, rawDt);
+      const subSteps = this.speedMultiplier >= 50 ? 25 : this.speedMultiplier;
+      const stepDt = (baseDt * this.speedMultiplier) / subSteps;
+      for (let s = 0; s < subSteps; s++) {
         if (this.state !== 'playing') break;
         this.update(stepDt);
       }
@@ -1566,8 +1583,16 @@ export class CanvasEngine {
     this.updatePetProjectilesAndBeams(dt);
     this.updateVfx(dt);
 
+    if (this.airstrikeCd > 0) this.airstrikeCd = Math.max(0, this.airstrikeCd - dt);
+
     // Auto-Airstrike when enabled (requires Commander Lv.5 unlock, NEVER spends gold)!
-    if ((this.save.commanderLevel || 1) >= 5 && this.save.settings.autoAirstrike && this.airstrikeCharge >= 100 && this.zombies.length > 0) {
+    if (
+      (this.save.commanderLevel || 1) >= 5 &&
+      this.save.settings.autoAirstrike &&
+      this.airstrikeCharge >= 100 &&
+      this.airstrikeCd <= 0 &&
+      this.zombies.length > 0
+    ) {
       this.tryAirstrike(true);
     }
 
@@ -1766,11 +1791,14 @@ export class CanvasEngine {
             this.damageZombie(t, baseDmg * 1.65, true, '#fef08a', '🛸 苍穹圣盾·离子');
           }
           const heal = Math.max(15, Math.round(this.wallMaxHp * 0.015));
+          const healed = Math.min(this.wallMaxHp - this.wallHp, heal);
           this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
-          this.spawnRing(HERO_X - 96, HERO_Y - 12, '#4ade80', 46, 0.3);
+          if (healed > 0) {
+            this.spawnRing(droneX, droneY, '#4ade80', 46, 0.3);
+          }
         } else {
           // drone_rail: Twin Shield-Breaker Electromagnetic Beams!
-          this.droneTimer = Math.max(0.7, 1.7 * cdFactor);
+          this.droneTimer = Math.max(0.7, 1.7 * cdFactor * chipCdMult);
           const sorted = [...this.zombies].sort((a, b) => ((b.shieldHp || 0) > 0 ? 1 : 0) - ((a.shieldHp || 0) > 0 ? 1 : 0) || b.y - a.y);
           for (const t of sorted.slice(0, 2)) {
             this.lasers.push({ x1: droneX, y1: droneY, x2: t.x, y2: t.y, width: 6, life: 0.18, maxLife: 0.18 });
@@ -3001,13 +3029,22 @@ export class CanvasEngine {
     const bossDef = BOSS_ROSTER_16[bossIdx];
     const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
     const name = isFinalBoss ? `👑 关底·${bossDef.name.replace(/^[^\s]+\s/, '')}` : bossDef.name;
-    const expScale = this.wave > 10 ? Math.pow(1.11, this.wave - 10) : 1;
+    const expScale =
+      this.wave <= 10
+        ? 1
+        : this.wave <= 20
+          ? Math.pow(1.11, this.wave - 10)
+          : Math.pow(1.11, 10) * Math.pow(1.062, this.wave - 20);
+    const tierScale =
+      tier <= 5
+        ? Math.pow(1.72, tier - 1)
+        : Math.pow(1.72, 4) * Math.pow(1.15, tier - 5);
     const diffHp =
       this.save.selectedMode === 'campaign'
         ? DIFFICULTIES[this.save.selectedDifficulty].hpMult
         : 1;
     const hp = Math.round(
-      2600 * Math.pow(1.72, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.45 : 1)
+      2600 * tierScale * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.45 : 1)
     );
     const bossShield = Math.round(hp * bossDef.shield);
 
@@ -3111,7 +3148,8 @@ export class CanvasEngine {
               : 1
           : 1;
       if (z.freezeTimer > 0) {
-        z.freezeTimer -= dt * ccDecay;
+        const frostHold = this.save.selectedHero === 'frost' ? (z.isBoss ? 1.2 : 1.35) : 1;
+        z.freezeTimer -= (dt * ccDecay) / frostHold;
         continue;
       }
       if (z.stunTimer > 0) {
@@ -4003,10 +4041,30 @@ export class CanvasEngine {
       (this.save.talents?.t_pyro_lord || 0) > 0
         ? 1 + (this.save.talents.t_pyro_lord || 0) * 0.06
         : 1;
-    const finalDmg = Math.max(
+    // TrueSight Weakpoint Precision bonus (+0.3% final dmg per 1% trueSight, capped +30% at 100%)
+    const trueSightWeakpoint = 1 + Math.min(0.3, this.getGemStatSum('trueSight') * 0.003);
+    let finalDmg = Math.max(
       1,
-      Math.round(rawDmg * bossMult * bossTraitMult * reactionMult * freezeMult * masteryMult * pyroTalentMult * (isCrit ? critMult : 1))
+      Math.round(
+        rawDmg *
+          bossMult *
+          bossTraitMult *
+          reactionMult *
+          freezeMult *
+          masteryMult *
+          pyroTalentMult *
+          trueSightWeakpoint *
+          (isCrit ? critMult : 1)
+      )
     );
+    // Strict POST-MULTIPLIER Airstrike Anti-Oneshot Caps (Boss <= 8% MaxHP, Elite <= 28% MaxHP)!
+    if (sourceLabel === '✈️ 战术轰炸' && this.save.selectedMode !== 'bossrush') {
+      if (z.isBoss) {
+        finalDmg = Math.min(finalDmg, Math.max(1, Math.round(z.maxHp * 0.08)));
+      } else if (z.isElite) {
+        finalDmg = Math.min(finalDmg, Math.max(1, Math.round(z.maxHp * 0.28)));
+      }
+    }
 
     this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp + (z.shieldHp || 0), finalDmg);
     if (this.save.selectedMode === 'bossrush' && z.isBoss) {
@@ -4083,7 +4141,14 @@ export class CanvasEngine {
     });
     this.spawnSparks(z.x, z.y, isCrit ? '#ffd43b' : hitColor, isCrit ? 6 : 3);
     const isSuperCrit = isCrit && overflowCritDmg > 0.08;
-    const dmgStr = finalDmg >= 10000 ? `${(finalDmg / 1000).toFixed(1)}k` : String(finalDmg);
+    const dmgStr =
+      finalDmg >= 1e9
+        ? `${(finalDmg / 1e9).toFixed(2)}B`
+        : finalDmg >= 1e6
+          ? `${(finalDmg / 1e6).toFixed(2)}M`
+          : finalDmg >= 1e4
+            ? `${(finalDmg / 1e3).toFixed(1)}k`
+            : String(finalDmg);
     this.spawnDamageText(
       z.x,
       z.y - z.size * 0.35,
@@ -4193,7 +4258,10 @@ export class CanvasEngine {
       const rawGold = z.creditValue * 1.45 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
       this.goldEarned += Math.max(1, Math.round(rawGold));
       const rifleChargeMult = (this.save.equippedWeapon || 'rifle') === 'rifle' ? 1.2 : 1;
-      this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2 * rifleChargeMult));
+      // Kills caused directly by Airstrike do NOT self-recharge Airstrike (prevents infinite carpet-bombing loop!)
+      if (!this.inAirstrikeBlast) {
+        this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2 * rifleChargeMult));
+      }
 
       // Relic: Blood Emblem heals 3% wall HP every 25 combo!
       if (this.hasRelic('blood_emblem') && this.combo > 0 && this.combo % 25 === 0) {
@@ -4326,8 +4394,9 @@ export class CanvasEngine {
       this.spawnDamageText(HERO_X, WALL_Y - 12, '🛡️ 免疫!', '#38bdf8', false);
       return;
     }
-    const gemArmor = this.getGemStatSum('wallArmor') / 100;
-    const mult = Math.max(0.28, 1 - this.save.meta.wallArmor * 0.02 - gemArmor);
+    const totalWallArmor = this.save.meta.wallArmor * 0.02 + this.getGemStatSum('wallArmor') / 100;
+    // Hyperbolic Armor formula: prevents late-game WallArmor gems from wasting over flat cap while keeping >=0.25 floor!
+    const mult = Math.max(0.25, 1 / (1 + totalWallArmor * 1.55));
     const dmg = Math.max(1, Math.round(raw * mult));
     this.wallHp = Math.max(0, this.wallHp - dmg);
     this.wallHitFlash = 1;
@@ -6077,19 +6146,19 @@ export class CanvasEngine {
         const xwHeal = Math.max(12, Math.round(this.wallMaxHp * 0.014));
         const healed = Math.min(this.wallMaxHp - this.wallHp, xwHeal);
         this.wallHp = Math.min(this.wallMaxHp, this.wallHp + xwHeal);
-        this.petBeams.push({
-          kind: 'xuanwu_heal',
-          x1: petX,
-          y1: petY,
-          x2: HERO_X,
-          y2: WALL_Y - 12,
-          radius: 26,
-          life: 0.52,
-          maxLife: 0.52,
-          color: '#4ade80',
-          accent: '#bbf7d0'
-        });
         if (healed > 0) {
+          this.petBeams.push({
+            kind: 'xuanwu_heal',
+            x1: petX,
+            y1: petY - 6,
+            x2: HERO_X,
+            y2: WALL_Y - 12,
+            radius: 26,
+            life: 0.56,
+            maxLife: 0.56,
+            color: '#4ade80',
+            accent: '#bbf7d0'
+          });
           this.spawnDamageText(HERO_X + 46, WALL_Y - 30, `💚 玄武回血 +${healed}`, '#4ade80', false);
         }
       } else {
@@ -6342,19 +6411,50 @@ export class CanvasEngine {
         ctx.ellipse(0, 0, rad * 0.58, rad * 0.35, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else if (b.kind === 'xuanwu_heal') {
-        // Glowing Emerald Healing Ribbon arching from Xuanwu to Fortress Wall!
+        // Translucent Emerald Spirit Orbs gliding from Xuanwu to Fortress Wall + Wall Mend Shimmer!
+        const p = 1 - a;
         const cx = (b.x1 + b.x2) * 0.5;
-        const cy = Math.min(b.y1, b.y2) - 42;
-        ctx.strokeStyle = `rgba(74, 222, 128, ${0.88 * a})`;
-        ctx.lineWidth = 8 * a + 2;
+        const cy = Math.min(b.y1, b.y2) - 40;
+        const grad = ctx.createLinearGradient(b.x1, b.y1, b.x2, b.y2);
+        grad.addColorStop(0, `rgba(16, 185, 129, ${0.15 * a})`);
+        grad.addColorStop(0.5, `rgba(74, 222, 128, ${0.52 * a})`);
+        grad.addColorStop(1, `rgba(254, 240, 138, ${0.38 * a})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 4.5 * a + 1;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(b.x1, b.y1);
         ctx.quadraticCurveTo(cx, cy, b.x2, b.y2);
         ctx.stroke();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * a})`;
-        ctx.lineWidth = 2.5 * a;
-        ctx.stroke();
+
+        // 3 Jade Spirit Orbs traveling along the curve into the wall
+        for (let orb = 0; orb < 3; orb++) {
+          const t = Math.min(1, Math.max(0, p * 1.25 - orb * 0.14));
+          if (t <= 0 || t >= 1) continue;
+          const mt = 1 - t;
+          const ox = mt * mt * b.x1 + 2 * mt * t * cx + t * t * b.x2;
+          const oy = mt * mt * b.y1 + 2 * mt * t * cy + t * t * b.y2;
+          const r = (7.5 - orb * 1.4) * Math.sin(t * Math.PI);
+          const og = ctx.createRadialGradient(ox, oy, 0.5, ox, oy, r * 2.1);
+          og.addColorStop(0, `rgba(255, 255, 255, ${0.95 * a})`);
+          og.addColorStop(0.45, `rgba(74, 222, 128, ${0.82 * a})`);
+          og.addColorStop(1, 'rgba(16, 185, 129, 0)');
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(ox, oy, r * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Emerald mend wave rippling on wall when orbs arrive
+        if (p > 0.35) {
+          const wa = Math.sin(((p - 0.35) / 0.65) * Math.PI);
+          const wr = 18 + (p - 0.35) * 58;
+          ctx.strokeStyle = `rgba(134, 239, 172, ${0.65 * wa})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(b.x2, b.y2, wr, wr * 0.34, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       } else if (b.kind === 'frost_star' || b.kind === 'fox_star') {
         const cryoImg = this.images.vfx_cryo_burst;
         const rad = b.radius * (0.48 + (1 - a) * 0.68);
@@ -7188,6 +7288,8 @@ export class CanvasEngine {
       speedMultiplier: this.speedMultiplier,
       airstrikeCharge: Math.floor(this.airstrikeCharge),
       airstrikeFreeLeft: this.airstrikeFreeLeft,
+      airstrikeCost: this.getNextAirstrikeCost(),
+      airstrikeCdLeft: Math.ceil(this.airstrikeCd),
       empShieldRatio:
         this.empShieldCd <= 0
           ? 1

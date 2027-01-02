@@ -3,12 +3,14 @@ import {
   BOSS_ROSTER_16,
   BOUNTIES,
   CHAPTERS,
+  clampGemValue,
   createGemByRarity,
   createGemByStatAndRarity,
   DAILY_QUEST_DEFS,
   DIFFICULTIES,
   DRONE_MAX_LEVEL,
   DRONES,
+  formatGemDesc,
   GACHA_PITY_MAX,
   GEAR_ENCHANT_COST,
   GEAR_MAX_LEVEL,
@@ -309,12 +311,45 @@ const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v:
   critRate: { icon: '🎯', short: '暴击', fmt: (v) => `+${v}%` },
   cooldown: { icon: '⏱️', short: '冷却', fmt: (v) => `-${v}%` },
   bossDmg: { icon: '👑', short: '首领', fmt: (v) => `+${v}%` },
-  wallKillHeal: { icon: '💚', short: '回血', fmt: (v) => `+${v}` },
-  wallArmor: { icon: '🛡️', short: '减伤', fmt: (v) => `-${v}%` },
+  wallKillHeal: { icon: '💚', short: '生机', fmt: (v) => `+${v}` },
+  wallArmor: { icon: '🛡️', short: '减伤', fmt: (v) => `+${v}%` },
   startPierce: { icon: '🔩', short: '穿透', fmt: (v) => `+${v}` },
   armorBreak: { icon: '💥', short: '破甲', fmt: (v) => `+${v}%` },
-  trueSight: { icon: '👁️', short: '必中', fmt: (v) => `+${v}%` }
+  trueSight: { icon: '👁️', short: '弱点', fmt: (v) => `+${v}%` }
 };
+
+// Crisp painted-sprite & bespoke sci-fi SVG skill icon renderer (replaces cartoon Android emojis!)
+const UPGRADE_SPRITE_ICON: Record<string, string> = {
+  skill_thermobaric: './assets/vfx_rocket_thermo.webp',
+  skill_cryo: './assets/vfx_cryo_burst.webp',
+  skill_lightning: './assets/vfx_lightning_ring.webp',
+  skill_truck: './assets/truck.webp',
+  skill_tornado: './assets/vfx_tornado.webp',
+  skill_mines: './assets/mine.webp',
+  skill_sawblade: './assets/sawblade.webp',
+  skill_blackhole: './assets/vfx_blackhole.webp',
+  skill_meteor: './assets/vfx_meteor.webp',
+  skill_chainblade: './assets/vfx_blade_wave.webp'
+};
+
+const UPGRADE_SVG_ICON: Record<string, string> = {
+  gun_volley: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><path d="M5 18l4-11 2 2-3 9H5zm6 0V5h2v13h-2zm6 0l-3-9 2-2 4 11h-3z" fill="#fbbf24" stroke="#78350f" stroke-width="0.8"/><circle cx="12" cy="4.5" r="2" fill="#fef08a"/></svg>`,
+  gun_split: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><path d="M12 20v-7m0 0L6 6m6 7l6-7M12 13V4" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round"/><path d="M4.5 9L6 5.5 9.5 7M14.5 7L18 5.5 19.5 9M10 6l2-3 2 3" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  gun_pierce: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><path d="M4 20L19 5m-6 0h6v6" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 11l4 4" stroke="#fef08a" stroke-width="2.2" stroke-linecap="round"/><circle cx="11.5" cy="12.5" r="5" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 2"/></svg>`,
+  gun_rapid: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><path d="M6 19l6-14h3l-3 7h5l-8 10 1.5-6H6z" fill="#facc15" stroke="#b45309" stroke-width="0.9"/><path d="M4 11h4M16 14h4" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  skill_beam: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><line x1="12" y1="2" x2="12" y2="22" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.55"/><line x1="12" y1="2" x2="12" y2="22" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="none" stroke="#7dd3fc" stroke-width="1.6"/></svg>`,
+  skill_orbital: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><circle cx="12" cy="12" r="8" fill="none" stroke="#38bdf8" stroke-width="1.8"/><circle cx="12" cy="12" r="3.5" fill="#fde047"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round"/></svg>`,
+  wall_repair: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><path d="M12 3l7 3v5c0 4.8-3 8.5-7 10-4-1.5-7-5.2-7-10V6l7-3z" fill="#065f46" stroke="#34d399" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="#bbf7d0" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  wall_tesla: `<svg viewBox="0 0 24 24" class="skill-svg-icon"><path d="M12 3l7 3v5c0 4.8-3 8.5-7 10-4-1.5-7-5.2-7-10V6l7-3z" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.8"/><path d="M13 7l-3.5 5h3l-1.5 5 4.5-6h-3L13 7z" fill="#fde047"/></svg>`
+};
+
+function renderUpgradeIconHtml(id: string, fallbackIcon: string): string {
+  const sp = UPGRADE_SPRITE_ICON[id];
+  if (sp) return `<img src="${sp}" alt="" class="skill-sprite-icon" />`;
+  const svg = UPGRADE_SVG_ICON[id];
+  if (svg) return svg;
+  return `<em>${fallbackIcon}</em>`;
+}
 
 const engine = new CanvasEngine(canvas, sound, save, {
   onHudUpdate: (hud) => renderHud(hud),
@@ -472,7 +507,16 @@ function renderDpsStats(containerId: string): void {
   box.classList.remove('hidden');
   const maxDmg = Math.max(1, stats[0].damage);
   const totalDmg = Math.max(1, stats.reduce((sum, s) => sum + s.damage, 0));
-  const fmtDmg = (n: number) => (n >= 1000000 ? `${(n / 1000000).toFixed(2)}M` : n >= 10000 ? `${(n / 1000).toFixed(1)}k` : n.toLocaleString());
+  const fmtDmg = (n: number) =>
+    n >= 1e12
+      ? `${(n / 1e12).toFixed(2)}T`
+      : n >= 1e9
+        ? `${(n / 1e9).toFixed(2)}B`
+        : n >= 1e6
+          ? `${(n / 1e6).toFixed(2)}M`
+          : n >= 1e4
+            ? `${(n / 1e3).toFixed(1)}k`
+            : n.toLocaleString();
   box.innerHTML =
     `<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#b8c9eb;font-weight:900;margin-bottom:4px;"><span>📊 技能伤害统计 TOP</span><span class="gold">总伤 ${fmtDmg(totalDmg)}</span></div>` +
     stats
@@ -540,13 +584,16 @@ function renderHud(hud: HudSnapshot): void {
   const airBtn = $('btn-airstrike');
   airBtn.classList.toggle('hidden', cmdLvHud < 5);
   $('hud-air-fill').style.width = `${hud.airstrikeCharge}%`;
+  const airReadyNow = hud.airstrikeCharge >= 100 && hud.airstrikeCdLeft <= 0;
   $('hud-air-pct').textContent =
-    hud.airstrikeCharge >= 100
-      ? hud.airstrikeFreeLeft > 0
-        ? '免费'
-        : '💰150'
-      : `${hud.airstrikeCharge}%`;
-  airBtn.classList.toggle('ready', hud.airstrikeCharge >= 100);
+    hud.airstrikeCdLeft > 0
+      ? `${hud.airstrikeCdLeft}s`
+      : hud.airstrikeCharge >= 100
+        ? hud.airstrikeFreeLeft > 0
+          ? '免费'
+          : `💰${hud.airstrikeCost}`
+        : `${hud.airstrikeCharge}%`;
+  airBtn.classList.toggle('ready', airReadyNow);
 
   const shieldBtn = $('btn-shield');
   shieldBtn.classList.toggle('hidden', cmdLvHud < 3);
@@ -558,19 +605,9 @@ function renderHud(hud: HudSnapshot): void {
       : `${Math.round(hud.empShieldRatio * 100)}%`;
   shieldBtn.classList.toggle('ready', hud.empShieldRatio >= 1);
 
-  const synLeft = hud.activeSynergies.slice(0, 4);
-  const synRight = hud.activeSynergies.slice(4, 8);
-  $('synergy-strip').innerHTML =
-    (synLeft.length > 0
-      ? `<div class="synergy-col left">${synLeft
-          .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon}${s.name}</div>`)
-          .join('')}</div>`
-      : '') +
-    (synRight.length > 0
-      ? `<div class="synergy-col right">${synRight
-          .map((s) => `<div class="synergy-pill" title="羁绊：${s.name}">${s.icon}${s.name}</div>`)
-          .join('')}</div>`
-      : '');
+  $('synergy-strip').innerHTML = hud.activeSynergies
+    .map((s) => `<div class="synergy-pill" title="已激活羁绊：${s.name}">${s.icon} ${s.name}</div>`)
+    .join('');
 
   $('weapon-chips').innerHTML = hud.activeSkills
     .map((w) => {
@@ -578,7 +615,7 @@ function renderHud(hud: HudSnapshot): void {
         w.cooldownRatio !== undefined
           ? `<div class="chip-cd-track"><div class="chip-cd-fill" style="width:${(w.cooldownRatio * 100).toFixed(0)}%"></div></div>`
           : '';
-      return `<div class="weapon-chip icon-chip" title="${w.name} Lv.${w.level}"><em>${w.icon}</em><span>${w.level}</span>${cdBar}</div>`;
+      return `<div class="weapon-chip icon-chip" title="${w.name} Lv.${w.level}">${renderUpgradeIconHtml(w.id, w.icon)}<span>${w.level}</span>${cdBar}</div>`;
     })
     .join('');
 }
@@ -655,7 +692,7 @@ function showLevelUpModal(choices: UpgradeDef[]): void {
     card.className = `upgrade-card rarity-${isAwaken ? 'mythic' : u.rarity}`;
     card.innerHTML = `
       <div class="up-top">
-        <span class="up-icon">${u.icon}</span>
+        <span class="up-icon">${renderUpgradeIconHtml(u.id, u.icon)}</span>
         <div style="flex:1">
           <div class="up-name">${u.name} <span class="up-lv">Lv.${nextLv}/${u.maxLevel}</span></div>
           <div class="up-desc">${u.desc(nextLv)}</div>
@@ -1025,7 +1062,7 @@ function renderBattleView(): void {
       portraitImg.style.width = '100%';
       portraitImg.style.height = '100%';
       portraitImg.style.objectFit = 'cover';
-      portraitImg.style.objectPosition = 'center 14%';
+      portraitImg.style.objectPosition = 'center 28%';
       portraitImg.style.transform = 'none';
       portraitImg.style.animation = 'none';
     } else {
@@ -1050,7 +1087,7 @@ function renderBattleView(): void {
   const isPetPoster = !!activePetSkin?.fullPoster;
   petBadge.style.padding = isPetPoster ? '0' : '2px';
   petBadge.innerHTML = petSpriteSrc
-    ? `<img src="./${petSpriteSrc}" alt="${activePetSkin?.name || activePet.name}" style="width:100%;height:100%;object-fit:${isPetPoster ? 'cover' : 'contain'};object-position:${isPetPoster ? 'center 18%' : 'center'};border-radius:50%;" />`
+    ? `<img src="./${petSpriteSrc}" alt="${activePetSkin?.name || activePet.name}" style="width:100%;height:100%;object-fit:${isPetPoster ? 'cover' : 'contain'};object-position:${isPetPoster ? 'center 45%' : 'center'};border-radius:50%;" />`
     : activePet.icon;
   petBadge.style.borderColor = activePetSkin?.ringColor || activePet.color;
 
@@ -2066,12 +2103,11 @@ function renderGems(): void {
         if (!canStarUp) return;
         const m = GEM_STAT_META[selGem.stat];
         const previewVal = Math.max(selGem.value + 1, Math.round(selGem.value * 1.18));
-        const clampedNext =
-          selGem.stat === 'cooldown'
-            ? Math.min(35, previewVal)
-            : selGem.stat === 'wallArmor'
-              ? Math.min(45, previewVal)
-              : previewVal;
+        const clampedNext = clampGemValue(selGem.stat, previewVal);
+        if (clampedNext <= selGem.value) {
+          showToast(`✨ 该词条已达单颗属性上限（${m.fmt(selGem.value)}），无需继续升星`);
+          return;
+        }
         openConfirmModal({
           tag: '典藏升星确认',
           title: `🌟 确认突破至 ★${curStars + 1}？`,
@@ -2092,7 +2128,7 @@ function renderGems(): void {
             save.gems = save.gems.filter((x) => !eatIds.has(x.uid));
             liveSel.stars = (liveSel.stars || 0) + 1;
             liveSel.value = clampedNext;
-            liveSel.desc = `${m.short} ${m.fmt(liveSel.value)}（★${liveSel.stars}突破）`;
+            liveSel.desc = `${formatGemDesc(liveSel.stat, liveSel.value)}（★${liveSel.stars}突破）`;
             persistSave(save);
             engine.updateSaveRef(save);
             sound.unlock();
@@ -2173,14 +2209,9 @@ function renderGems(): void {
         starLv > 0
           ? Math.max(next.value + starLv, Math.round(next.value * Math.pow(1.18, starLv)))
           : next.value;
-      selGem.value =
-        selGem.stat === 'cooldown'
-          ? Math.min(35, rawVal)
-          : selGem.stat === 'wallArmor'
-            ? Math.min(45, rawVal)
-            : rawVal;
-      const m = GEM_STAT_META[selGem.stat];
-      selGem.desc = starLv > 0 ? `${m.short} ${m.fmt(selGem.value)}（★${starLv}突破）` : next.desc;
+      selGem.value = clampGemValue(selGem.stat, rawVal);
+      selGem.desc =
+        starLv > 0 ? `${formatGemDesc(selGem.stat, selGem.value)}（★${starLv}突破）` : formatGemDesc(selGem.stat, selGem.value);
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
@@ -2735,15 +2766,15 @@ $('subtab-packs').addEventListener('click', () => {
 $('btn-auto-equip-gems').addEventListener('click', () => {
   const rank: Record<UpgradeRarity, number> = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
   const statWeight: Record<GemStatType, number> = {
-    gunDmg: 7,
-    cooldown: 6,
+    gunDmg: 8,
+    cooldown: 7,
+    armorBreak: 6,
+    trueSight: 6,
+    bossDmg: 5,
     critRate: 5,
     startPierce: 4,
-    bossDmg: 3,
-    wallArmor: 2,
-    wallKillHeal: 1,
-    armorBreak: 6,
-    trueSight: 5
+    wallArmor: 3,
+    wallKillHeal: 3
   };
   const scoreGem = (g: GemItem) =>
     rank[g.rarity] * 1000 + (g.stars || 0) * 350 + statWeight[g.stat] * 25 + Math.min(20, g.value * 0.2);
@@ -2886,8 +2917,9 @@ $('btn-sweep-stage').addEventListener('click', () => {
   const goldGain = Math.round((380 + stage.index * 85) * diffMult);
   save.sweepLeft--;
   save.gold += goldGain;
-  save.passXp += 160;
-  const cmdUp = addCommanderXp(save, 180);
+  save.passXp += Math.round(140 + stage.index * 5);
+  const sweepXp = Math.round((110 + stage.index * 16) * diffMult);
+  const cmdUp = addCommanderXp(save, sweepXp);
   save.dailyQuests.runs = (save.dailyQuests.runs || 0) + 1;
   persistSave(save);
   engine.updateSaveRef(save);
@@ -3618,7 +3650,7 @@ function renderWardrobe(): void {
       const shortSkinName = sk.name.replace(/·典藏$/, '').slice(0, 5);
       orb.innerHTML = `
         <div class="skin-avatar-ring ${tierCls}">
-          <img src="./${sk.sprite || h.sprite}" alt="${shortSkinName}" style="object-fit:${sk.fullPoster ? 'cover' : 'contain'};" />
+          <img src="./${sk.sprite || h.sprite}" alt="${shortSkinName}" style="object-fit:${sk.fullPoster ? 'cover' : 'contain'};object-position:${sk.fullPoster ? 'center 30%' : 'center'};" />
           ${ownedHero && isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
         </div>
       `;
@@ -3781,7 +3813,7 @@ function renderWardrobe(): void {
       const cell = document.createElement('button');
       cell.className = `wd-codex-cell ${isOwned ? 'owned' : 'locked'} ${isSel ? 'selected' : ''}`;
       cell.innerHTML = `
-        <img src="./${thumbSrc}" alt="${hero.name}" style="object-fit:${eqSk.fullPoster ? 'cover' : 'contain'};" />
+        <img src="./${thumbSrc}" alt="${hero.name}" style="object-fit:${eqSk.fullPoster ? 'cover' : 'contain'};object-position:${eqSk.fullPoster ? 'center 32%' : 'center'};" />
         <span class="wd-codex-name">${hero.name}</span>
         ${isEq ? '<span class="wd-codex-tag eq">战</span>' : !isOwned ? '<span class="wd-codex-tag lock">🔒</span>' : ''}
       `;
@@ -3944,7 +3976,7 @@ function renderWardrobe(): void {
         skOrb.title = `${psk.name}：${psk.bonusDesc}`;
         skOrb.innerHTML = `
           <div class="skin-avatar-ring ${tierCls}">
-            <img src="./${psk.sprite}" alt="${shortName}" style="object-fit:${psk.fullPoster ? 'cover' : 'contain'};" />
+            <img src="./${psk.sprite}" alt="${shortName}" style="object-fit:${psk.fullPoster ? 'cover' : 'contain'};object-position:${psk.fullPoster ? 'center 46%' : 'center'};" />
             ${pOwned && isEq ? '<span class="skin-avatar-check">✓</span>' : ''}
           </div>
         `;
@@ -4143,7 +4175,7 @@ function renderWardrobe(): void {
         const cell = document.createElement('button');
         cell.className = `wd-codex-cell ${isOwned ? 'owned' : 'locked'} ${isSel ? 'selected' : ''}`;
         cell.innerHTML = `
-          <img src="./${thumbSrc}" alt="${pet.name}" style="object-fit:${eqPsk?.fullPoster ? 'cover' : 'contain'};" />
+          <img src="./${thumbSrc}" alt="${pet.name}" style="object-fit:${eqPsk?.fullPoster ? 'cover' : 'contain'};object-position:${eqPsk?.fullPoster ? 'center 46%' : 'center'};" />
           <span class="wd-codex-name">${pet.name}</span>
           ${isEq ? '<span class="wd-codex-tag eq">战</span>' : !isOwned ? '<span class="wd-codex-tag lock">🔒</span>' : ''}
         `;
@@ -4317,7 +4349,7 @@ function renderPurePreview(): void {
     const curSk = heroSkins.find((s) => s.id === previewSkinId) || equippedSkin;
     const isPoster = Boolean(curSk.fullPoster && !previewBackView);
     if (isPoster) {
-      stageEl.style.background = `radial-gradient(ellipse at 50% 48%, ${curSk.haloColor}38 0%, #070d1f 64%, #030610 100%)`;
+      stageEl.style.background = '#040712';
       stageEl.innerHTML = `<img src="./${curSk.fullPoster}" alt="" class="pure-preview-poster" />`;
     } else {
       const tierBg =
@@ -4350,7 +4382,7 @@ function renderPurePreview(): void {
           : getEquippedPetSkin(pPet.id, save.equippedPetSkins);
     const color = pSkin?.ringColor || pPet.color;
     if (pSkin?.fullPoster) {
-      stageEl.style.background = `radial-gradient(ellipse at 50% 48%, ${color}38 0%, #070d1f 64%, #030610 100%)`;
+      stageEl.style.background = '#040712';
       stageEl.innerHTML = `<img src="./${pSkin.fullPoster}" alt="" class="pure-preview-poster" />`;
     } else {
       const tierBg = !pSkin

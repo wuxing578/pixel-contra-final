@@ -584,7 +584,6 @@ export function getFiveTierMeta(lv: number, maxLv: number): FiveTierMeta {
 }
 
 export function getGearRarity(lv: number): UpgradeRarity {
-  if (lv > 40) return 'mythic';
   if (lv > 30) return 'mythic';
   if (lv > 20) return 'legendary';
   if (lv > 10) return 'epic';
@@ -651,28 +650,69 @@ export function getSkillMasteryCost(lv: number): number {
   return 260 + lv * 220 + lv * lv * 16;
 }
 
+export const GEM_SINGLE_MAX: Record<GemStatType, number> = {
+  gunDmg: 50,
+  critRate: 26,
+  cooldown: 28,
+  bossDmg: 88,
+  wallKillHeal: 20,
+  wallArmor: 35,
+  startPierce: 5,
+  armorBreak: 50,
+  trueSight: 50
+};
+
+export function clampGemValue(stat: GemStatType, val: number): number {
+  const safe = typeof val === 'number' && Number.isFinite(val) ? Math.round(val) : 1;
+  return Math.max(1, Math.min(GEM_SINGLE_MAX[stat] || 50, safe));
+}
+
+export function formatGemDesc(stat: GemStatType, v: number): string {
+  switch (stat) {
+    case 'gunDmg':
+      return `全武器与技能伤害 +${v}%`;
+    case 'critRate':
+      return `暴击率 +${v}%`;
+    case 'cooldown':
+      return `技能急速冷却 -${v}%`;
+    case 'bossDmg':
+      return `对尸王BOSS伤害 +${v}%`;
+    case 'wallKillHeal':
+      return `击杀回血 +${v} · 防线血上限 +${v}%`;
+    case 'wallArmor':
+      return `防线护甲减伤 +${v}%`;
+    case 'startPierce':
+      return `主枪初始穿透 +${v}`;
+    case 'armorBreak':
+      return `无视护甲与元素抗性 +${v}%`;
+    case 'trueSight':
+      return `无视闪避 +${v}% · 弱点终伤 +${Math.round(v * 0.3)}%`;
+  }
+}
+
 export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarity): GemItem {
+  // Rebalanced for 6-slot core system (max 2 same-stat): crisp tier curve with zero overflow waste!
   const multMap: Record<UpgradeRarity, number> = {
     common: 1,
-    rare: 1.45,
-    epic: 2.0,
-    legendary: 2.8,
-    mythic: 3.8
+    rare: 1.35,
+    epic: 1.8,
+    legendary: 2.4,
+    mythic: 3.1
   };
   const mult = multMap[rarity];
-  const templates: { stat: GemStatType; name: string; base: number; fmt: (v: number) => string }[] = [
-    { stat: 'gunDmg', name: '狂怒红宝石', base: 10, fmt: (v) => `全武器与技能伤害 +${v}%` },
-    { stat: 'critRate', name: '鹰眼黄宝石', base: 5, fmt: (v) => `暴击率 +${v}%` },
-    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `全大招冷却缩短 -${v}%` },
-    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王BOSS伤害 +${v}%` },
-    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `击杀僵尸回防线血量 +${v}` },
-    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受击伤害减免 -${v}%` },
-    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` },
-    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视护甲与元素抗性 +${v}%` },
-    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视闪避 +${v}%（克刺客）` }
+  const templates: { stat: GemStatType; name: string; base: number }[] = [
+    { stat: 'gunDmg', name: '狂怒红宝石', base: 8 },
+    { stat: 'critRate', name: '鹰眼黄宝石', base: 4 },
+    { stat: 'cooldown', name: '时空蓝宝石', base: 5 },
+    { stat: 'bossDmg', name: '弑君紫宝石', base: 14 },
+    { stat: 'wallKillHeal', name: '生命绿宝石', base: 3 },
+    { stat: 'wallArmor', name: '泰坦青宝石', base: 6 },
+    { stat: 'startPierce', name: '破甲棱晶', base: 1 },
+    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 10 },
+    { stat: 'trueSight', name: '真视星瞳晶', base: 12 }
   ];
   const tpl = templates.find((t) => t.stat === stat) || templates[0];
-  const val =
+  const rawVal =
     tpl.stat === 'startPierce'
       ? rarity === 'mythic'
         ? 3
@@ -680,6 +720,7 @@ export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarit
           ? 2
           : 1
       : Math.max(1, Math.round(tpl.base * mult));
+  const val = clampGemValue(tpl.stat, rawVal);
   const prefix: Record<UpgradeRarity, string> = {
     common: '经典',
     rare: '史诗',
@@ -693,7 +734,7 @@ export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarit
     rarity,
     stat: tpl.stat,
     value: val,
-    desc: tpl.fmt(val)
+    desc: formatGemDesc(tpl.stat, val)
   };
 }
 
@@ -2520,8 +2561,8 @@ export const WEAPONS: WeaponDef[] = [
     unlockCmdLv: 4,
     tag: '贴脸灼烧·击退',
     desc: '近中射程5连散弹强力击退；贴近防线伤害 +25% 并附加炽热灼烧',
-    fireRateMult: 0.62,
-    dmgMult: 0.44,
+    fireRateMult: 0.72,
+    dmgMult: 0.62,
     pellets: 5,
     spread: 0.36,
     pierceBonus: 0,
@@ -2559,7 +2600,7 @@ export const WEAPONS: WeaponDef[] = [
     tag: '全屏穿甲·克王',
     desc: '全屏射程+4穿透+18%暴击，无视重甲；对精英/首领额外 +25% 伤害',
     fireRateMult: 0.45,
-    dmgMult: 2.85,
+    dmgMult: 2.45,
     pellets: 1,
     spread: 0.02,
     pierceBonus: 4,
@@ -3015,52 +3056,19 @@ export const BATTLE_PASS_TIERS: BattlePassTier[] = [
 ];
 
 export function createGemByRarity(rarity: UpgradeRarity): GemItem {
-  const multMap: Record<UpgradeRarity, number> = {
-    common: 1,
-    rare: 1.45,
-    epic: 2.0,
-    legendary: 2.8,
-    mythic: 3.8
-  };
-  const mult = multMap[rarity];
-
-  const templates: { stat: GemStatType; name: string; base: number; fmt: (v: number) => string }[] = [
-    { stat: 'gunDmg', name: '狂怒红宝石', base: 10, fmt: (v) => `全武器与技能伤害 +${v}%` },
-    { stat: 'critRate', name: '鹰眼黄宝石', base: 5, fmt: (v) => `暴击率 +${v}%` },
-    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `全大招冷却缩短 -${v}%` },
-    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王BOSS伤害 +${v}%` },
-    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `击杀僵尸回防线血量 +${v}` },
-    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受击伤害减免 -${v}%` },
-    { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` },
-    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视护甲与元素抗性 +${v}%` },
-    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视闪避 +${v}%（克刺客）` }
+  const stats: GemStatType[] = [
+    'gunDmg',
+    'critRate',
+    'cooldown',
+    'bossDmg',
+    'wallKillHeal',
+    'wallArmor',
+    'startPierce',
+    'armorBreak',
+    'trueSight'
   ];
-
-  const tpl = templates[Math.floor(Math.random() * templates.length)];
-  const val =
-    tpl.stat === 'startPierce'
-      ? rarity === 'mythic'
-        ? 3
-        : rarity === 'legendary'
-          ? 2
-          : 1
-      : Math.max(1, Math.round(tpl.base * mult));
-  const prefix: Record<UpgradeRarity, string> = {
-    common: '经典',
-    rare: '史诗',
-    epic: '传说',
-    legendary: '神话',
-    mythic: '典藏'
-  };
-
-  return {
-    uid: `gem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    name: `${prefix[rarity]}·${tpl.name}`,
-    rarity,
-    stat: tpl.stat,
-    value: val,
-    desc: tpl.fmt(val)
-  };
+  const stat = stats[Math.floor(Math.random() * stats.length)];
+  return createGemByStatAndRarity(stat, rarity);
 }
 
 export function rollRandomGem(): GemItem {

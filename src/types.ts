@@ -420,9 +420,11 @@ export interface HudSnapshot {
   creditsEarned: number;
   kills: number;
   combo: number;
-  speedMultiplier: 1 | 2 | 10 | 20;
+  speedMultiplier: 1 | 2 | 10 | 20 | 50;
   airstrikeCharge: number; // 0..100
-  airstrikeFreeLeft: number; // Free airstrike charges remaining this run (1 free per run, then 150 gold each)
+  airstrikeFreeLeft: number; // Free airstrike charges remaining this run (1 free per run, then escalating gold)
+  airstrikeCost: number; // Current paid gold cost for next airstrike
+  airstrikeCdLeft: number; // Independent cooldown seconds remaining (0 = ready)
   empShieldRatio: number; // 0..1 (1 = ready)
   wallInvuln: boolean;
   boss: {

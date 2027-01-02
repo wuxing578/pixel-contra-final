@@ -1,13 +1,27 @@
+import {
+  clampGemValue,
+  DRONE_MAX_LEVEL,
+  DRONES,
+  formatGemDesc,
+  GEAR_MAX_LEVEL,
+  META_UPGRADES,
+  PET_GEAR_MAX_LEVEL,
+  PET_MAX_LEVEL,
+  SKILL_MASTERY_MAX
+} from './constants';
 import { platformStorageGet, platformStorageSet } from './platform';
 import type {
   DailyQuestState,
   DifficultyId,
   DroneId,
   GearSlotId,
+  GemItem,
+  GemStatType,
   LeaderboardEntry,
   MetaUpgradeId,
   PetGearSlotId,
   SaveData,
+  UpgradeRarity,
   WeaponId
 } from './types';
 
@@ -299,63 +313,140 @@ export function createDefaultSave(): SaveData {
   };
 }
 
+function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(v)));
+}
+
+const VALID_DRONE_IDS = new Set<string>(DRONES.map((d) => d.id));
+const VALID_GEM_STATS = new Set<GemStatType>([
+  'gunDmg',
+  'critRate',
+  'cooldown',
+  'bossDmg',
+  'wallKillHeal',
+  'wallArmor',
+  'startPierce',
+  'armorBreak',
+  'trueSight'
+]);
+const VALID_GEM_RARITIES = new Set<UpgradeRarity>(['common', 'rare', 'epic', 'legendary', 'mythic']);
+
 export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
   const def = createDefaultSave();
-  const mergedGear = { ...DEFAULT_GEAR, ...(parsed.gear || {}) };
-  const maxGearLv = Math.max(1, ...Object.values(mergedGear));
+  const rawGear = (parsed.gear && typeof parsed.gear === 'object' ? parsed.gear : {}) as Partial<Record<GearSlotId, number>>;
+  const cleanGear: Record<GearSlotId, number> = {
+    weapon: clampInt(rawGear.weapon, 1, GEAR_MAX_LEVEL, DEFAULT_GEAR.weapon),
+    helmet: clampInt(rawGear.helmet, 1, GEAR_MAX_LEVEL, DEFAULT_GEAR.helmet),
+    armor: clampInt(rawGear.armor, 1, GEAR_MAX_LEVEL, DEFAULT_GEAR.armor),
+    gloves: clampInt(rawGear.gloves, 1, GEAR_MAX_LEVEL, DEFAULT_GEAR.gloves),
+    boots: clampInt(rawGear.boots, 1, GEAR_MAX_LEVEL, DEFAULT_GEAR.boots),
+    core: clampInt(rawGear.core, 1, GEAR_MAX_LEVEL, DEFAULT_GEAR.core)
+  };
+  const rawMeta = (parsed.meta && typeof parsed.meta === 'object' ? parsed.meta : {}) as Partial<Record<MetaUpgradeId, number>>;
+  const metaMaxMap = Object.fromEntries(META_UPGRADES.map((m) => [m.id, m.maxLevel])) as Record<MetaUpgradeId, number>;
+  const cleanMeta: Record<MetaUpgradeId, number> = {
+    wallHp: clampInt(rawMeta.wallHp, 0, metaMaxMap.wallHp || 20, 0),
+    gunDmg: clampInt(rawMeta.gunDmg, 0, metaMaxMap.gunDmg || 20, 0),
+    crit: clampInt(rawMeta.crit, 0, metaMaxMap.crit || 20, 0),
+    cooldown: clampInt(rawMeta.cooldown, 0, metaMaxMap.cooldown || 20, 0),
+    wallArmor: clampInt(rawMeta.wallArmor, 0, metaMaxMap.wallArmor || 20, 0),
+    greed: clampInt(rawMeta.greed, 0, metaMaxMap.greed || 20, 0)
+  };
+  const rawPetGear = (parsed.petGear && typeof parsed.petGear === 'object' ? parsed.petGear : {}) as Partial<Record<PetGearSlotId, number>>;
+  const cleanPetGear: Record<PetGearSlotId, number> = {
+    collar: clampInt(rawPetGear.collar, 1, PET_GEAR_MAX_LEVEL, DEFAULT_PET_GEAR.collar),
+    core: clampInt(rawPetGear.core, 1, PET_GEAR_MAX_LEVEL, DEFAULT_PET_GEAR.core),
+    wing: clampInt(rawPetGear.wing, 1, PET_GEAR_MAX_LEVEL, DEFAULT_PET_GEAR.wing)
+  };
+  const clampMap = (obj: unknown, min: number, max: number): Record<string, number> => {
+    const out: Record<string, number> = {};
+    if (obj && typeof obj === 'object') {
+      for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+        out[k] = clampInt(v, min, max, min);
+      }
+    }
+    return out;
+  };
+  const maxGearLv = Math.max(1, ...Object.values(cleanGear));
   const inferredCmdLv = Math.min(
     COMMANDER_MAX_LEVEL,
-    Math.max(1, maxGearLv, Math.floor(((parsed.bestWave || 1) as number) / 3) + 1)
+    Math.max(1, maxGearLv, Math.floor(((typeof parsed.bestWave === 'number' && Number.isFinite(parsed.bestWave) ? parsed.bestWave : 1)) / 3) + 1)
   );
+  const now = Date.now();
+  const monthlyActive =
+    typeof parsed.monthlyCardExpiry === 'number' && Number.isFinite(parsed.monthlyCardExpiry) && parsed.monthlyCardExpiry > now;
+  const maxDoubleClaims = monthlyActive ? 5 : 3;
+
+  // Sanitize gems & enforce <=6 slots, <=2 same-stat, no duplicates, no dangling UIDs
+  const cleanGems: GemItem[] = Array.isArray(parsed.gems)
+    ? parsed.gems
+        .filter((g): g is GemItem => Boolean(g && typeof g === 'object' && typeof g.uid === 'string' && VALID_GEM_STATS.has(g.stat) && VALID_GEM_RARITIES.has(g.rarity)))
+        .map((g) => {
+          const val = clampGemValue(g.stat, g.value);
+          const stars = g.rarity === 'mythic' ? clampInt(g.stars, 0, 5, 0) : 0;
+          const desc = stars > 0 ? `${formatGemDesc(g.stat, val)}（★${stars}突破）` : formatGemDesc(g.stat, val);
+          return {
+            uid: g.uid,
+            name: typeof g.name === 'string' && g.name.trim() ? g.name : '核心宝石',
+            rarity: g.rarity,
+            stat: g.stat,
+            value: val,
+            desc,
+            ...(stars > 0 ? { stars } : {})
+          };
+        })
+    : def.gems;
+  const gemByUid = new Map<string, GemItem>(cleanGems.map((g) => [g.uid, g]));
+  const rawEqIds = Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds : def.equippedGemIds;
+  const cleanEquippedGemIds: string[] = [];
+  const seenEq = new Set<string>();
+  const statCount = new Map<GemStatType, number>();
+  for (const id of rawEqIds) {
+    if (cleanEquippedGemIds.length >= 6) break;
+    if (typeof id !== 'string' || seenEq.has(id)) continue;
+    const g = gemByUid.get(id);
+    if (!g) continue;
+    const sc = statCount.get(g.stat) || 0;
+    if (sc >= 2) continue;
+    seenEq.add(id);
+    statCount.set(g.stat, sc + 1);
+    cleanEquippedGemIds.push(id);
+  }
+  const cleanUnlockedDrones: DroneId[] =
+    Array.isArray(parsed.unlockedDrones) && parsed.unlockedDrones.length > 0
+      ? (Array.from(new Set(parsed.unlockedDrones.filter((id) => typeof id === 'string' && VALID_DRONE_IDS.has(id)))) as DroneId[])
+      : ['drone_pulse'];
+  if (cleanUnlockedDrones.length === 0) cleanUnlockedDrones.push('drone_pulse');
+  const cleanEquippedDrone: DroneId =
+    typeof parsed.equippedDrone === 'string' && VALID_DRONE_IDS.has(parsed.equippedDrone)
+      ? (parsed.equippedDrone as DroneId)
+      : 'drone_pulse';
+
   return {
     schemaVersion: 3,
-    updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
-    commanderLevel:
-      typeof parsed.commanderLevel === 'number' && Number.isFinite(parsed.commanderLevel)
-        ? Math.max(1, Math.min(COMMANDER_MAX_LEVEL, Math.round(parsed.commanderLevel)))
-        : inferredCmdLv,
-    commanderXp:
-      typeof parsed.commanderXp === 'number' && Number.isFinite(parsed.commanderXp)
-        ? Math.max(0, Math.round(parsed.commanderXp))
-        : 0,
+    updatedAt: typeof parsed.updatedAt === 'number' && Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : now,
+    commanderLevel: clampInt(parsed.commanderLevel, 1, COMMANDER_MAX_LEVEL, inferredCmdLv),
+    commanderXp: clampInt(parsed.commanderXp, 0, 10_000_000, 0),
     gold:
       typeof parsed.gold === 'number' && Number.isFinite(parsed.gold)
         ? Math.max(0, Math.round(parsed.gold))
-        : 600 + Math.min(25000, Math.round((parsed.credits || 0) * 0.4)),
-    credits:
-      typeof parsed.credits === 'number' && Number.isFinite(parsed.credits)
-        ? Math.max(0, Math.round(parsed.credits))
-        : def.credits,
-    gachaPity:
-      typeof parsed.gachaPity === 'number' && Number.isFinite(parsed.gachaPity)
-        ? Math.max(0, Math.round(parsed.gachaPity))
-        : 0,
-    smeltCharge:
-      typeof parsed.smeltCharge === 'number' && Number.isFinite(parsed.smeltCharge)
-        ? Math.max(0, Math.round(parsed.smeltCharge))
-        : 0,
+        : 600 + Math.min(25000, Math.round((typeof parsed.credits === 'number' && Number.isFinite(parsed.credits) ? Math.max(0, parsed.credits) : 0) * 0.4)),
+    credits: clampInt(parsed.credits, 0, 9_999_999_999, def.credits),
+    gachaPity: clampInt(parsed.gachaPity, 0, 30, 0),
+    smeltCharge: clampInt(parsed.smeltCharge, 0, 999999, 0),
     lastPatrolTime:
       typeof parsed.lastPatrolTime === 'number' && Number.isFinite(parsed.lastPatrolTime)
-        ? parsed.lastPatrolTime
-        : Date.now() - 15 * 60 * 1000,
-    passXp:
-      typeof parsed.passXp === 'number' && Number.isFinite(parsed.passXp)
-        ? Math.max(0, Math.round(parsed.passXp))
-        : 0,
+        ? Math.min(now, Math.max(0, parsed.lastPatrolTime))
+        : now - 15 * 60 * 1000,
+    passXp: clampInt(parsed.passXp, 0, 9_999_999, 0),
     claimedPassTiers: Array.isArray(parsed.claimedPassTiers) ? parsed.claimedPassTiers : [],
-    loginDaysClaimed:
-      typeof parsed.loginDaysClaimed === 'number' && Number.isFinite(parsed.loginDaysClaimed)
-        ? Math.max(0, Math.min(7, Math.round(parsed.loginDaysClaimed)))
-        : 0,
-    monthlyLoginDay:
-      typeof parsed.monthlyLoginDay === 'number' && Number.isFinite(parsed.monthlyLoginDay)
-        ? Math.max(0, Math.min(28, Math.round(parsed.monthlyLoginDay)))
-        : 0,
-    gear: { ...DEFAULT_GEAR, ...(parsed.gear || {}) },
+    loginDaysClaimed: clampInt(parsed.loginDaysClaimed, 0, 7, 0),
+    monthlyLoginDay: clampInt(parsed.monthlyLoginDay, 0, 28, 0),
+    gear: cleanGear,
     gearEnchants:
       parsed.gearEnchants && typeof parsed.gearEnchants === 'object' ? { ...parsed.gearEnchants } : {},
-    skillMastery:
-      parsed.skillMastery && typeof parsed.skillMastery === 'object' ? { ...parsed.skillMastery } : {},
+    skillMastery: clampMap(parsed.skillMastery, 0, SKILL_MASTERY_MAX),
     unlockedSkins: Array.from(
       new Set([
         'default',
@@ -367,6 +458,10 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         'alchemist_default',
         'sakura_default',
         'stella_default',
+        'swordlord_default',
+        'feitian_default',
+        'wukong_default',
+        'change_default',
         ...(Array.isArray(parsed.unlockedSkins) ? parsed.unlockedSkins : [])
       ])
     ),
@@ -391,22 +486,18 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
         ? parsed.unlockedPets
         : ['drone_spark'],
     equippedPet: typeof parsed.equippedPet === 'string' ? parsed.equippedPet : 'drone_spark',
-    petLevels:
-      parsed.petLevels && typeof parsed.petLevels === 'object'
-        ? { drone_spark: 1, ...parsed.petLevels }
-        : { drone_spark: 1 },
+    petLevels: { drone_spark: 1, ...clampMap(parsed.petLevels, 1, PET_MAX_LEVEL) },
     unlockedPetSkins: Array.isArray(parsed.unlockedPetSkins) ? parsed.unlockedPetSkins : [],
     equippedPetSkins:
       parsed.equippedPetSkins && typeof parsed.equippedPetSkins === 'object'
         ? { ...parsed.equippedPetSkins }
         : {},
-    petGear: { ...DEFAULT_PET_GEAR, ...(parsed.petGear || {}) },
+    petGear: cleanPetGear,
     petGearEnchants:
       parsed.petGearEnchants && typeof parsed.petGearEnchants === 'object'
         ? { ...parsed.petGearEnchants }
         : {},
-    petTalents:
-      parsed.petTalents && typeof parsed.petTalents === 'object' ? { ...parsed.petTalents } : {},
+    petTalents: clampMap(parsed.petTalents, 0, 20),
     unlockedWeapons:
       Array.isArray(parsed.unlockedWeapons) && parsed.unlockedWeapons.length > 0
         ? (parsed.unlockedWeapons as WeaponId[])
@@ -417,27 +508,13 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
       parsed.equippedWeapon === 'sniper'
         ? parsed.equippedWeapon
         : 'rifle',
-    unlockedDrones:
-      Array.isArray(parsed.unlockedDrones) && parsed.unlockedDrones.length > 0
-        ? (parsed.unlockedDrones as DroneId[])
-        : ['drone_pulse'],
-    equippedDrone:
-      parsed.equippedDrone === 'drone_missile' ||
-      parsed.equippedDrone === 'drone_frost' ||
-      parsed.equippedDrone === 'drone_rail'
-        ? parsed.equippedDrone
-        : 'drone_pulse',
-    droneLevels:
-      parsed.droneLevels && typeof parsed.droneLevels === 'object'
-        ? { drone_pulse: 1, ...parsed.droneLevels }
-        : { drone_pulse: 1 },
+    unlockedDrones: cleanUnlockedDrones,
+    equippedDrone: cleanEquippedDrone,
+    droneLevels: { drone_pulse: 1, ...clampMap(parsed.droneLevels, 1, DRONE_MAX_LEVEL) },
     droneChip:
       parsed.droneChip === 'swarm' || parsed.droneChip === 'guardian' ? parsed.droneChip : 'hunter',
     sweepDate: typeof parsed.sweepDate === 'string' ? parsed.sweepDate : undefined,
-    sweepLeft:
-      typeof parsed.sweepLeft === 'number' && Number.isFinite(parsed.sweepLeft)
-        ? Math.max(0, Math.min(10, Math.round(parsed.sweepLeft)))
-        : 5,
+    sweepLeft: clampInt(parsed.sweepLeft, 0, 10, 5),
     monthlyCardExpiry:
       typeof parsed.monthlyCardExpiry === 'number' && Number.isFinite(parsed.monthlyCardExpiry)
         ? parsed.monthlyCardExpiry
@@ -445,9 +522,9 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     monthlyCardLastClaim:
       typeof parsed.monthlyCardLastClaim === 'string' ? parsed.monthlyCardLastClaim : undefined,
     defeatedBosses: Array.isArray(parsed.defeatedBosses) ? parsed.defeatedBosses : [],
-    bestScore: typeof parsed.bestScore === 'number' ? parsed.bestScore : 0,
-    bestWave: typeof parsed.bestWave === 'number' ? parsed.bestWave : 1,
-    totalKills: typeof parsed.totalKills === 'number' ? parsed.totalKills : 0,
+    bestScore: clampInt(parsed.bestScore, 0, 999_999_999_999, 0),
+    bestWave: clampInt(parsed.bestWave, 1, 99999, 1),
+    totalKills: clampInt(parsed.totalKills, 0, 999_999_999, 0),
     selectedMode:
       parsed.selectedMode === 'endless' ||
       parsed.selectedMode === 'daily' ||
@@ -463,40 +540,39 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
     selectedStage: parsed.selectedStage || 'highway',
     unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length > 0 ? parsed.unlockedHeroes : ['vanguard'],
     clearedStages: parsed.clearedStages && typeof parsed.clearedStages === 'object' ? parsed.clearedStages : {},
-    talents: parsed.talents && typeof parsed.talents === 'object' ? { ...parsed.talents } : {},
+    talents: clampMap(parsed.talents, 0, 25),
     dailyQuests: (() => {
       const today = new Date().toISOString().slice(0, 10);
       const dq = parsed.dailyQuests;
       if (dq && dq.date === today) {
         return {
           date: today,
-          kills: Number(dq.kills) || 0,
-          runs: Number(dq.runs) || 0,
-          upgrades: Number(dq.upgrades) || 0,
-          draws: Number(dq.draws) || 0,
+          kills: clampInt(dq.kills, 0, 999_999_999, 0),
+          runs: clampInt(dq.runs, 0, 999_999, 0),
+          upgrades: clampInt(dq.upgrades, 0, 999_999, 0),
+          draws: clampInt(dq.draws, 0, 999_999, 0),
           claimed: Array.isArray(dq.claimed) ? dq.claimed : []
         };
       }
       return createFreshDailyQuests();
     })(),
-    bestBossDamage: typeof parsed.bestBossDamage === 'number' ? parsed.bestBossDamage : 0,
-    gems: Array.isArray(parsed.gems) ? parsed.gems : def.gems,
-    equippedGemIds: Array.isArray(parsed.equippedGemIds) ? parsed.equippedGemIds.slice(0, 6) : def.equippedGemIds,
-    lockedGemIds: Array.isArray(parsed.lockedGemIds) ? parsed.lockedGemIds : [],
+    bestBossDamage: clampInt(parsed.bestBossDamage, 0, 999_999_999_999, 0),
+    gems: cleanGems,
+    equippedGemIds: cleanEquippedGemIds,
+    lockedGemIds: Array.isArray(parsed.lockedGemIds)
+      ? parsed.lockedGemIds.filter((id) => typeof id === 'string' && gemByUid.has(id))
+      : [],
     claimedBounties: Array.isArray(parsed.claimedBounties) ? parsed.claimedBounties : [],
     lastDailyDate: typeof parsed.lastDailyDate === 'string' ? parsed.lastDailyDate : undefined,
     freeGemDrawDate: typeof parsed.freeGemDrawDate === 'string' ? parsed.freeGemDrawDate : undefined,
     doubleClaimDate: typeof parsed.doubleClaimDate === 'string' ? parsed.doubleClaimDate : undefined,
-    doubleClaimLeft:
-      typeof parsed.doubleClaimLeft === 'number' && Number.isFinite(parsed.doubleClaimLeft)
-        ? Math.max(0, Math.min(3, Math.round(parsed.doubleClaimLeft)))
-        : 3,
+    doubleClaimLeft: clampInt(parsed.doubleClaimLeft, 0, maxDoubleClaims, 3),
     marketDate: typeof parsed.marketDate === 'string' ? parsed.marketDate : undefined,
     marketBought: Array.isArray(parsed.marketBought) ? parsed.marketBought : [],
     claimedPacks: Array.isArray(parsed.claimedPacks) ? parsed.claimedPacks : [],
     redeemedCodes: Array.isArray(parsed.redeemedCodes) ? parsed.redeemedCodes : [],
     onboardingDone: Boolean(parsed.onboardingDone || (parsed.totalKills || 0) > 0),
-    meta: { ...def.meta, ...(parsed.meta || {}) },
+    meta: cleanMeta,
     leaderboard: Array.isArray(parsed.leaderboard) ? parsed.leaderboard.slice(0, 10) : [],
     settings: { ...def.settings, ...(parsed.settings || {}) }
   };

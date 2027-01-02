@@ -476,14 +476,20 @@ function renderMiniGameOverlay(ctx: CanvasRenderingContext2D): void {
       14,
       () => engine.tryEmpShield()
     );
-    const airReady = hudSnap.airstrikeCharge >= 100;
+    const airReady = hudSnap.airstrikeCharge >= 100 && hudSnap.airstrikeCdLeft <= 0;
     drawBtn(
       ctx,
       STAGE_W - 114,
       STAGE_H - 62,
       100,
       46,
-      airReady ? '✈️ 轰炸' : `✈️ ${Math.round(hudSnap.airstrikeCharge)}%`,
+      hudSnap.airstrikeCdLeft > 0
+        ? `✈️ ${hudSnap.airstrikeCdLeft}s`
+        : airReady
+          ? hudSnap.airstrikeFreeLeft > 0
+            ? '✈️ 免费轰'
+            : `✈️ 💰${hudSnap.airstrikeCost}`
+          : `✈️ ${Math.round(hudSnap.airstrikeCharge)}%`,
       airReady ? '#f59e0b' : '#1e293b',
       airReady ? '#fef08a' : '#475569',
       airReady ? '#0b1120' : '#fff',
