@@ -39,6 +39,28 @@ import type {
 } from '../types';
 import { SoundEngine } from '../audio/SoundEngine';
 
+// Polyfill CanvasRenderingContext2D.roundRect for Android 7-11 WebViews / Emulators (Chromium < 99)!
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (
+    this: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    radii?: number | DOMPointInit | Iterable<number | DOMPointInit>
+  ) {
+    const rRaw = typeof radii === 'number' ? radii : Array.isArray(radii) ? Number(radii[0] || 0) : 6;
+    const r = Math.max(0, Math.min(rRaw, Math.abs(w) / 2, Math.abs(h) / 2));
+    this.moveTo(x + r, y);
+    this.arcTo(x + w, y, x + w, y + h, r);
+    this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r);
+    this.arcTo(x, y, x + w, y, r);
+    this.closePath();
+    return this;
+  } as typeof CanvasRenderingContext2D.prototype.roundRect;
+}
+
 // Logical 9:16 HD stage coordinates (crisp on both desktop vertical stage & mobile!)
 export const STAGE_W = 540;
 export const STAGE_H = 960;
@@ -619,6 +641,7 @@ export class CanvasEngine {
       this.canvas.addEventListener('pointerdown', this.boundPointerDown);
       window.addEventListener('pointermove', this.boundPointerMove);
       window.addEventListener('pointerup', this.boundPointerUp);
+      window.addEventListener('pointercancel', this.boundPointerUp);
     }
 
     this.lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -1444,7 +1467,8 @@ export class CanvasEngine {
       const jammed = this.zombies.some((z) => z.hp > 0 && z.kind === 'jammer' && z.y > 80);
       const jamMult = jammed ? 0.78 : 1;
       const sakuraSpd = this.save.selectedHero === 'sakura' ? 1.18 : 1;
-      this.fireTimer = Math.max(0.045, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult * wep.fireRateMult * jamMult * sakuraSpd));
+      const focusFireBoost = this.pointerDown ? 1.1 : 1;
+      this.fireTimer = Math.max(0.045, 0.25 / ((1 + rapidLv * 0.2) * frenzyMult * wep.fireRateMult * jamMult * sakuraSpd * focusFireBoost));
       this.firePrimaryGun();
     }
 
@@ -2287,7 +2311,7 @@ export class CanvasEngine {
           this.triggerWeatherEvent();
         } else {
           this.showBanner(
-            isCampaign ? `第 ${this.wave}/10 波 · 尸潮来袭！` : `第 ${this.wave} 波 · 无尽尸潮升级！`,
+            isCampaign ? `第 ${this.wave}/20 波 · 尸潮来袭！` : `第 ${this.wave} 波 · 无尽尸潮升级！`,
             2.2
           );
           this.sound.playLevelUp();
@@ -2438,7 +2462,7 @@ export class CanvasEngine {
       { id: 'storm', msg: '⛈️ 突发天气：雷暴降临！野生天雷持续劈击尸潮！' },
       { id: 'goldrush', msg: '💰 突发事件：黄金尸潮！本波金币收益 2.5x！' },
       { id: 'blizzard', msg: '❄️ 突发天气：极地暴风雪！全场僵尸移速 -30%！' },
-      { id: 'bloodfrenzy', msg: '🩸 突发事件：狂热时刻！全武器暴击率 +25%！' }
+      { id: 'bloodfrenzy', msg: '🔥 突发事件：狂热时刻！全武器暴击率 +25%！' }
     ];
     const picked = events[Math.floor(Math.random() * events.length)];
     this.weatherEvent = picked.id;
@@ -3308,7 +3332,7 @@ export class CanvasEngine {
       this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
       this.goldEarned += 240;
       this.spawnDamageText(c.x, c.y - 10, `+${heal}防线 +240💰`, '#2ed573', true);
-      this.showBanner(`🧱 空投：紧急抢修！防线 +30% · 💰+240！`, 2.2);
+      this.showBanner(`🛡️ 空投：紧急抢修！防线 +30% · 💰+240！`, 2.2);
     } else {
       this.airstrikeCharge = 100;
       this.spawnDamageText(c.x, c.y - 10, '✈️ 轰炸瞬间就绪!', '#ff7b00', true);
@@ -5056,7 +5080,7 @@ export class CanvasEngine {
       ctx.font = '900 11px "Segoe UI", sans-serif';
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'center';
-      ctx.fillText(`🧱 防线 ${Math.ceil(this.wallHp)} / ${this.wallMaxHp}`, STAGE_W / 2, by + 11.5);
+      ctx.fillText(`🛡️ 防线 ${Math.ceil(this.wallHp)} / ${this.wallMaxHp}`, STAGE_W / 2, by + 11.5);
     }
   }
 
@@ -5962,6 +5986,7 @@ export class CanvasEngine {
       this.canvas.removeEventListener('pointerdown', this.boundPointerDown);
       window.removeEventListener('pointermove', this.boundPointerMove);
       window.removeEventListener('pointerup', this.boundPointerUp);
+      window.removeEventListener('pointercancel', this.boundPointerUp);
     }
   }
 }

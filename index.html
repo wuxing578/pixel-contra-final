@@ -183,12 +183,23 @@
                 </div>
               </div>
               <div id="diff-strip" class="gem-filter-bar" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px;">
-                <button id="diff-normal" class="gf-pill active">🟢 普通 1x</button>
-                <button id="diff-hard" class="gf-pill">🟠 困难 2.8x</button>
-                <button id="diff-nightmare" class="gf-pill">🔴 噩梦 6.5x</button>
+                <button id="diff-normal" class="gf-pill active">⭐ 普通 1x</button>
+                <button id="diff-hard" class="gf-pill">🔥 困难 2.8x</button>
+                <button id="diff-nightmare" class="gf-pill">💀 噩梦 6.5x</button>
               </div>
               <div id="stage-selector" class="selector-row stage-5-grid"></div>
             </div>
+
+            <button id="btn-main-quest" type="button" class="patrol-bar" style="border-color:rgba(56,189,248,0.52);background:linear-gradient(90deg,rgba(15,27,58,0.92),rgba(24,38,76,0.92));padding:6px 10px;">
+              <div class="patrol-left" style="gap:7px;min-width:0;">
+                <span class="patrol-icon" style="font-size:17px;">📜</span>
+                <div style="min-width:0;text-align:left;">
+                  <div id="mq-title" class="patrol-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">主线任务 1/12 · 首战守卫</div>
+                  <div id="mq-sub" class="patrol-loot" style="font-size:10px;color:#bae6fd;">通关第 1 关 (0/1) · 奖励 💎40 💰800</div>
+                </div>
+              </div>
+              <span id="mq-cta" class="patrol-cta" style="font-size:10.5px;padding:4px 9px;flex-shrink:0;">前往</span>
+            </button>
 
             <button id="btn-claim-patrol" class="patrol-bar">
               <div class="patrol-left">
@@ -207,17 +218,6 @@
               <button id="buff-wall" class="prebuff-chip">🛡️防线+30% <span>💰150</span></button>
             </div>
 
-            <button id="btn-main-quest" type="button" class="patrol-bar" style="border-color:rgba(56,189,248,0.5);background:linear-gradient(90deg,rgba(15,27,58,0.92),rgba(24,38,76,0.92));padding:6px 10px;">
-              <div class="patrol-left" style="gap:7px;min-width:0;">
-                <span class="patrol-icon" style="font-size:18px;">📜</span>
-                <div style="min-width:0;text-align:left;">
-                  <div id="mq-title" class="patrol-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">主线任务 1/12 · 首战守卫</div>
-                  <div id="mq-sub" class="patrol-loot" style="font-size:10px;color:#bae6fd;">通关第 1 关 (0/1) · 奖励 💎40 💰800</div>
-                </div>
-              </div>
-              <span id="mq-cta" class="patrol-cta" style="font-size:10.5px;padding:4px 9px;flex-shrink:0;">前往</span>
-            </button>
-
             <button id="btn-play" class="btn-primary launch-cta">⚔️ 开始守卫防线</button>
           </section>
 
@@ -226,7 +226,7 @@
             <div class="mode-strip" style="grid-template-columns:repeat(3,1fr);">
               <button id="subtab-gem-bag" class="mode-pill active" style="font-size:11px;">💎 核心宝石</button>
               <button id="subtab-market" class="mode-pill" style="font-size:11px;">🛒 每日黑市</button>
-              <button id="subtab-packs" class="mode-pill" style="font-size:11px;">🎁 军备礼包</button>
+              <button id="subtab-packs" class="mode-pill" style="font-size:11px;">👑 军备礼包</button>
             </div>
 
             <div id="panel-gem-bag" style="display:flex;flex-direction:column;gap:9px;">
@@ -288,10 +288,10 @@
             <div id="panel-packs" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
               <div class="section-card base-banner">
                 <div>
-                  <div class="brand-kicker" style="color:#ffd43b;">商业特惠补给与成长基金</div>
-                  <strong style="font-size:14px;">🎁 指挥官军备礼包</strong>
+                  <div class="brand-kicker" style="color:#ffd43b;">尊享特惠补给与成长基金</div>
+                  <strong style="font-size:14px;">👑 指挥官军备礼包</strong>
                 </div>
-                <span class="muted-xs" style="color:#7dd3fc;">充值接口已预留</span>
+                <span class="muted-xs" style="color:#7dd3fc;">超值限购 · 钻石直兑</span>
               </div>
               <div id="packs-grid" class="compact-list" style="margin-top:0;"></div>
             </div>

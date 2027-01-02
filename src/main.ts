@@ -1563,8 +1563,8 @@ function renderPacks(): void {
   card.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <div>
-        <div style="font-size:14px;font-weight:900;color:#fef08a;">👑 指挥官至尊月卡 <span style="font-size:10px;background:#f59e0b;color:#141824;padding:1px 6px;border-radius:999px;margin-left:4px;">${active ? `生效中 · 剩${daysLeft}天` : '首推特权'}</span></div>
-        <div class="muted-xs" style="color:#fde68a;margin-top:2px;">商业标配效率特权 · 爽感免费，效率打包</div>
+        <div style="font-size:14px;font-weight:900;color:#fef08a;">👑 指挥官至尊月卡 <span style="font-size:10px;background:#f59e0b;color:#141824;padding:1px 6px;border-radius:999px;margin-left:4px;">${active ? `生效中 · 剩${daysLeft}天` : '尊享特权'}</span></div>
+        <div class="muted-xs" style="color:#fde68a;margin-top:2px;">指挥官专属尊享特权 · 每日领钻极速推图</div>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:11px;color:#e2e8f0;">
@@ -1576,9 +1576,9 @@ function renderPacks(): void {
     <div style="display:flex;gap:6px;">
       ${
         active
-          ? `<button id="btn-mc-claim" class="btn-mini ${claimedToday ? 'ghost-tool' : 'gold-btn'}" style="flex:1;padding:7px;font-size:12px;" ${claimedToday ? 'disabled' : ''}>${claimedToday ? '✅ 今日俸禄已领' : '🎁 领取今日俸禄 (+100💎 +2000💰)'}</button>
-             <button id="btn-mc-toggle-test" class="btn-mini ghost-tool" style="padding:7px 9px;font-size:10px;" title="开发测试开关：随时切换免费/月卡视角">切回免费视角</button>`
-          : `<button id="btn-mc-activate" class="btn-mini gold-btn" style="flex:1;padding:8px;font-size:12px;">👑 激活月卡特权（测试期免费体验 30 天）</button>`
+          ? `<button id="btn-mc-claim" class="btn-mini ${claimedToday ? 'ghost-tool' : 'gold-btn'}" style="flex:1;padding:8px;font-size:12px;" ${claimedToday ? 'disabled' : ''}>${claimedToday ? '✅ 今日俸禄已领' : '✨ 领取今日俸禄 (+100💎 +2000💰)'}</button>`
+          : `<button id="btn-mc-activate" class="btn-mini gold-btn" style="flex:1.25;padding:8px 6px;font-size:11.5px;">💎 1,280 兑换 30天</button>
+             <button id="btn-mc-trial" class="btn-mini sky-tool" style="flex:1;padding:8px 6px;font-size:11.5px;">🎬 免费体验 24h</button>`
       }
     </div>
   `;
@@ -1587,6 +1587,12 @@ function renderPacks(): void {
   const actBtn = card.querySelector('#btn-mc-activate');
   if (actBtn) {
     actBtn.addEventListener('click', () => {
+      const costDia = 1280;
+      if (save.credits < costDia) {
+        showToast(`💎 钻石不足（需 ${costDia.toLocaleString()} 钻，也可先点击右侧免费体验 24h）`, true);
+        return;
+      }
+      save.credits -= costDia;
       save.monthlyCardExpiry = Date.now() + 30 * 86400000;
       save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
       save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
@@ -1595,7 +1601,26 @@ function renderPacks(): void {
       sound.unlock();
       sound.playOverdrive();
       refreshAllLobbyViews();
-      showToast('👑 指挥官至尊月卡已激活！2x加速、自动选卡、扫荡翻倍全部解锁！');
+      showToast('👑 指挥官至尊月卡（30天）已激活！2x加速、自动选卡、扫荡翻倍全部解锁！');
+    });
+  }
+  const trialBtn = card.querySelector('#btn-mc-trial');
+  if (trialBtn) {
+    trialBtn.addEventListener('click', async () => {
+      const adRes = await showRewardedVideoAd('sweep');
+      if (!adRes.ok) {
+        showToast(adRes.reason || '未完成视频观看', true);
+        return;
+      }
+      save.monthlyCardExpiry = Date.now() + 86400000;
+      save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
+      save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      refreshAllLobbyViews();
+      showToast('🎬 已开启 24 小时至尊月卡体验！快去畅享 2x 加速与自动选卡！');
     });
   }
   const claimBtn = card.querySelector('#btn-mc-claim');
@@ -1609,20 +1634,7 @@ function renderPacks(): void {
       sound.unlock();
       sound.playOverdrive();
       refreshAllLobbyViews();
-      showToast('🎁 领取今日月卡俸禄：💎+100 · 💰+2,000！');
-    });
-  }
-  const testOffBtn = card.querySelector('#btn-mc-toggle-test');
-  if (testOffBtn) {
-    testOffBtn.addEventListener('click', () => {
-      save.monthlyCardExpiry = 0;
-      save.sweepLeft = Math.min(5, save.sweepLeft || 0);
-      save.doubleClaimLeft = Math.min(3, save.doubleClaimLeft || 0);
-      if (!canUseAutoPick()) save.settings.autoPick = false;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      refreshAllLobbyViews();
-      showToast('🔧 已切回【免费玩家视角】，可体验无月卡时的权限与引导');
+      showToast('✨ 领取今日月卡俸禄：💎+100 · 💰+2,000！');
     });
   }
 
@@ -2822,7 +2834,7 @@ function renderWardrobe(): void {
   const wdBonusPct = Math.min(36, wdOwnedCount * 0.6);
   const wdBar = document.createElement('div');
   wdBar.style.cssText =
-    'margin:0 2px 8px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(250,204,21,0.14),rgba(56,189,248,0.1));border:1px solid rgba(250,204,21,0.35);display:flex;flex-direction:column;gap:4px;';
+    'margin:6px 2px 2px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,rgba(250,204,21,0.14),rgba(56,189,248,0.1));border:1px solid rgba(250,204,21,0.35);display:flex;flex-direction:column;gap:4px;';
   wdBar.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;">
       <span style="color:#fef08a;">👑 收藏图鉴 ${wdOwnedCount}/${wdTotalCount}</span>
@@ -2832,7 +2844,6 @@ function renderWardrobe(): void {
       <div style="height:100%;width:${Math.min(100, (wdBonusPct / 36) * 100).toFixed(1)}%;background:linear-gradient(90deg,#f59e0b,#fef08a,#38bdf8);border-radius:99px;"></div>
     </div>
   `;
-  list.appendChild(wdBar);
 
   if (activeWardrobeTab === 'drones') {
     const curCmdLv = save.commanderLevel || 1;
@@ -2958,6 +2969,7 @@ function renderWardrobe(): void {
       });
     }
     list.appendChild(dStage);
+    list.appendChild(wdBar);
     return;
   }
 
@@ -3021,32 +3033,32 @@ function renderWardrobe(): void {
           ? `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
           : `<img src="${tierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
       }
-      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
         <div>
           <div style="font-size:17px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:11px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
-          <div style="font-size:11px;color:#fef08a;font-weight:800;">${curSk.icon} ${curSk.name}${tierBadgeHtml}</div>
+          <div style="font-size:11px;color:#fef08a;font-weight:800;margin-top:2px;">${curSk.icon} ${curSk.name}${tierBadgeHtml}</div>
         </div>
-        <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:5px 9px;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;z-index:8;">
+          <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 9px;white-space:nowrap;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
+          <button id="btn-stage-skin-eq" class="btn-mini ${!ownedHero ? 'ghost-tool' : skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="font-size:10px;padding:4px 9px;white-space:nowrap;" ${!ownedHero || skEq || skLvLocked ? 'disabled' : ''}>
+            ${!ownedHero ? '🔒 先解锁英雄' : skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 皮肤Lv.${skReqLv}` : skOwned ? '🎭 穿戴皮肤' : `💎${curSk.cost} 解锁皮肤`}
+          </button>
+        </div>
       </div>
       <div class="stage-arena">
-        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="width:${previewBackView ? 268 : 248}px;height:${previewBackView ? 268 : 248}px;border-color:${curSk.haloColor}55;box-shadow:0 0 38px ${curSk.haloColor}33, inset 0 0 28px ${curSk.haloColor}22;"></div>`}
+        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="width:${previewBackView ? 256 : 238}px;height:${previewBackView ? 256 : 238}px;border-color:${curSk.haloColor}55;box-shadow:0 0 38px ${curSk.haloColor}33, inset 0 0 28px ${curSk.haloColor}22;"></div>`}
         <button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
-        ${isMythicPoster ? '<div style="width:280px;height:310px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:${previewBackView ? 332 : 312}px;height:${previewBackView ? 332 : 312}px;z-index:2;" />`}
+        ${isMythicPoster ? '<div style="width:270px;height:286px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:${previewBackView ? 306 : 292}px;height:${previewBackView ? 306 : 292}px;z-index:2;" />`}
         <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>
       </div>
       <div class="skin-avatar-dock" id="hero-skin-rail"></div>
       <div style="width:100%;background:rgba(10,16,34,0.82);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,0.24);border-radius:12px;padding:7px 10px;text-align:center;">
-        <div style="font-size:11.5px;font-weight:700;color:#f1f5f9;line-height:1.4;letter-spacing:0.2px;">${h.passiveDesc}</div>
-        <div style="font-size:10.5px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">皮肤加成：${curSk.bonusDesc}</div>
+        <div style="font-size:11.5px;font-weight:700;color:#f1f5f9;line-height:1.38;letter-spacing:0.2px;">${h.passiveDesc}</div>
+        <div style="font-size:10.5px;font-weight:800;color:#fde047;margin-top:2px;line-height:1.32;">皮肤加成：${curSk.bonusDesc}</div>
       </div>
-      <div style="width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px;">
-        <button id="btn-stage-hero-eq" class="btn-mini ${eqHero ? 'ghost-tool' : lvLocked ? 'ghost-tool' : ownedHero ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${eqHero || lvLocked ? 'disabled' : ''}>
-          ${eqHero ? '✅ 英雄出战中' : lvLocked ? `🔒 英雄需 Lv.${h.unlockCmdLv}` : ownedHero ? '🦸 出战该英雄' : `💎${h.unlockCost} 解锁英雄`}
-        </button>
-        <button id="btn-stage-skin-eq" class="btn-mini ${!ownedHero ? 'ghost-tool' : skEq ? 'ghost-tool' : skLvLocked ? 'ghost-tool' : skOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${!ownedHero || skEq || skLvLocked ? 'disabled' : ''}>
-          ${!ownedHero ? '🔒 需先解锁英雄' : skEq ? '✅ 皮肤已穿戴' : skLvLocked ? `🔒 皮肤需 Lv.${skReqLv}` : skOwned ? '🎭 穿戴该皮肤' : `💎${curSk.cost} 解锁皮肤`}
-        </button>
-      </div>
+      <button id="btn-stage-hero-eq" class="btn-mini ${eqHero ? 'ghost-tool' : lvLocked ? 'ghost-tool' : ownedHero ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:9px 8px;font-size:12.5px;margin-top:2px;" ${eqHero || lvLocked ? 'disabled' : ''}>
+        ${eqHero ? '✅ 英雄出战中' : lvLocked ? `🔒 英雄需 Lv.${h.unlockCmdLv}` : ownedHero ? '🦸 出战该英雄' : `💎${h.unlockCost} 解锁并出战`}
+      </button>
     `;
     const goPrevHero = () => {
       previewHeroId = prevHero.id;
@@ -3146,6 +3158,7 @@ function renderWardrobe(): void {
       refreshAllLobbyViews();
     });
     list.appendChild(stage);
+    list.appendChild(wdBar);
     return;
   } else {
     // PET BIG SHOWCASE STAGE + CENTER-FOCUS COVERFLOW CAROUSEL!
@@ -3358,6 +3371,7 @@ function renderWardrobe(): void {
       });
     }
     list.appendChild(pStage);
+    list.appendChild(wdBar);
 
     // Pet Equipment & Enchanting (3 Slots, Lv.1..30 + Enchant + 1-Tap Balanced Forge!)
     const petCmdCap = Math.min(PET_GEAR_MAX_LEVEL, save.commanderLevel || 1);

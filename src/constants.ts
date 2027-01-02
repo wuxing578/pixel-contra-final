@@ -358,7 +358,7 @@ const EXTRA_STAGE_SPECS: [string, string, string][] = [
   ['ch2_1', '9·冰封大桥', '❄️'],
   ['ch2_2', '10·雪崩隧道', '🏔️'],
   ['ch2_3', '11·极光哨所', '🌌'],
-  ['ch2_4', '12·冰川裂谷', '🧊'],
+  ['ch2_4', '12·冰川裂谷', '❄️'],
   ['ch2_5', '13·暴雪机场', '✈️'],
   ['ch2_6', '14·冻土核站', '☢️'],
   ['ch2_7', '15·零度堡垒', '🏰'],
@@ -386,7 +386,7 @@ const EXTRA_STAGE_SPECS: [string, string, string][] = [
   ['ch5_5', '37·磁暴高塔', '🌩️'],
   ['ch5_6', '38·核心反应堆', '☢️'],
   ['ch5_7', '39·天网中枢', '🖥️'],
-  ['ch5_8', '40·机械主宰', '🦾'],
+  ['ch5_8', '40·机械主宰', '🤖'],
   ['ch6_1', '41·星云长桥', '✨'],
   ['ch6_2', '42·碎星裂谷', '🌠'],
   ['ch6_3', '43·脉冲灯塔', '🔭'],
@@ -396,14 +396,14 @@ const EXTRA_STAGE_SPECS: [string, string, string][] = [
   ['ch6_7', '47·创世之门', '⛩️'],
   ['ch6_8', '48·星穹原初神', '👑'],
   ['ch7_1', '49·地热裂谷', '🌋'],
-  ['ch7_2', '50·黑曜石桥', '🪨'],
+  ['ch7_2', '50·黑曜石桥', '⛰️'],
   ['ch7_3', '51·岩浆海湾', '🔥'],
   ['ch7_4', '52·地心锻炉', '⚒️'],
   ['ch7_5', '53·硫磺火山口', '💨'],
   ['ch7_6', '54·炽焰祭坛', '🕯️'],
   ['ch7_7', '55·地核通道', '💥'],
   ['ch7_8', '56·炎魔古皇', '👹'],
-  ['ch8_1', '57·镜像走廊', '🪞'],
+  ['ch8_1', '57·镜像走廊', '🔮'],
   ['ch8_2', '58·量子海潮', '🌊'],
   ['ch8_3', '59·因果断层', '⚡'],
   ['ch8_4', '60·熵寂废土', '🌑'],
@@ -435,11 +435,11 @@ EXTRA_STAGE_SPECS.forEach(([id, name, icon], i) => {
 
 export const BOSS_ROSTER_16 = [
   { name: '🔥 暴君尸王 · 火抗35%', trait: 'fire_res', shield: 0.15, orbs: 2, spd: 195 },
-  { name: '🩸 狂暴屠夫 · 弱雷电', trait: 'elec_weak', shield: 0.1, orbs: 2, spd: 200 },
+  { name: '💢 狂暴屠夫 · 弱雷电', trait: 'elec_weak', shield: 0.1, orbs: 2, spd: 200 },
   { name: '⚡ 雷霆机甲尸王 · 高能护盾', trait: 'shield', shield: 0.35, orbs: 3, spd: 245 },
   { name: '👑 终焉尸王 · 全能统领', trait: 'none', shield: 0.25, orbs: 3, spd: 220 },
   { name: '❄️ 极地霜龙 · 冰抗35%', trait: 'ice_res', shield: 0.25, orbs: 3, spd: 215 },
-  { name: '🧊 冰甲巨像 · 极厚护盾', trait: 'shield', shield: 0.45, orbs: 2, spd: 190 },
+  { name: '❄️ 冰甲巨像 · 极厚护盾', trait: 'shield', shield: 0.45, orbs: 2, spd: 190 },
   { name: '🔥 霜火魔导 · 双元素弹幕', trait: 'fire_res', shield: 0.2, orbs: 3, spd: 230 },
   { name: '👑 零度领主 · 极寒霸主', trait: 'ice_res', shield: 0.3, orbs: 3, spd: 225 },
   { name: '☣️ 剧毒母皇 · 酸液狂潮', trait: 'none', shield: 0.2, orbs: 3, spd: 210 },
@@ -453,7 +453,7 @@ export const BOSS_ROSTER_16 = [
   { name: '⚙️ 炼狱锻造者 · 火抗35%', trait: 'fire_res', shield: 0.42, orbs: 3, spd: 235 },
   { name: '🌩️ 磁暴巨神 · 高能护盾', trait: 'shield', shield: 0.55, orbs: 4, spd: 250 },
   { name: '🖥️ 天网核心 · 弱雷电', trait: 'elec_weak', shield: 0.45, orbs: 4, spd: 265 },
-  { name: '🦾 机械霸主 · 装甲狂潮', trait: 'shield', shield: 0.52, orbs: 4, spd: 245 },
+  { name: '🤖 机械霸主 · 装甲狂潮', trait: 'shield', shield: 0.52, orbs: 4, spd: 245 },
   { name: '🌠 碎星魔龙 · 冰抗35%', trait: 'ice_res', shield: 0.48, orbs: 4, spd: 255 },
   { name: '🕳️ 奇点吞噬者 · 虚空弹幕', trait: 'none', shield: 0.55, orbs: 5, spd: 265 },
   { name: '☀️ 烈阳裁决者 · 火抗35%', trait: 'fire_res', shield: 0.58, orbs: 5, spd: 260 },
@@ -462,7 +462,7 @@ export const BOSS_ROSTER_16 = [
   { name: '⚒️ 地核铁匠 · 高能护盾', trait: 'shield', shield: 0.6, orbs: 4, spd: 245 },
   { name: '🔥 炼狱炎龙 · 双倍弹幕', trait: 'fire_res', shield: 0.52, orbs: 5, spd: 260 },
   { name: '👹 炎魔古皇 · 终极焚灭', trait: 'fire_res', shield: 0.62, orbs: 5, spd: 265 },
-  { name: '🪞 镜像幻影 · 弱雷电', trait: 'elec_weak', shield: 0.58, orbs: 5, spd: 275 },
+  { name: '🔮 镜像幻影 · 弱雷电', trait: 'elec_weak', shield: 0.58, orbs: 5, spd: 275 },
   { name: '🗿 方尖碑守卫 · 绝对护盾', trait: 'shield', shield: 0.7, orbs: 5, spd: 250 },
   { name: '💫 永恒星皇 · 冰抗35%', trait: 'ice_res', shield: 0.65, orbs: 5, spd: 275 },
   { name: '👑 多元吞噬者 · 维度霸主', trait: 'shield', shield: 0.72, orbs: 6, spd: 285 }
@@ -471,9 +471,9 @@ export const BOSS_ROSTER_16 = [
 export const GEAR_SLOTS: GearDef[] = [
   { id: 'weapon', name: '脉冲步枪', icon: '🔫', statLabel: (lv) => `全伤 +${lv * 6}%` },
   { id: 'helmet', name: '战术头盔', icon: '⛑️', statLabel: (lv) => `暴伤 +${lv * 10}%` },
-  { id: 'armor', name: '外骨骼甲', icon: '🦺', statLabel: (lv) => `防线 +${lv * 90}` },
+  { id: 'armor', name: '外骨骼甲', icon: '🛡️', statLabel: (lv) => `防线 +${lv * 90}` },
   { id: 'gloves', name: '瞄准护臂', icon: '🧤', statLabel: (lv) => `暴击 +${lv * 2}%` },
-  { id: 'boots', name: '推进战靴', icon: '🥾', statLabel: (lv) => `冷却 -${Math.min(25, lv * 0.5).toFixed(1)}%` },
+  { id: 'boots', name: '推进战靴', icon: '⚡', statLabel: (lv) => `冷却 -${Math.min(25, lv * 0.5).toFixed(1)}%` },
   { id: 'core', name: '聚变核心', icon: '⚛️', statLabel: (lv) => `首领伤 +${lv * 8}%` }
 ];
 
@@ -634,7 +634,7 @@ export function rollGearEnchant(): GearEnchant {
     { kind: 'fire', icon: '🔥', name: '炽焰', base: 10, fmt: (v) => `全伤 +${v}%` },
     { kind: 'frost', icon: '❄️', name: '寒霜', base: 12, fmt: (v) => `控场/冰伤 +${v}%` },
     { kind: 'thunder', icon: '⚡', name: '雷霆', base: 4, fmt: (v) => `冷却 -${v}%` },
-    { kind: 'vamp', icon: '🩸', name: '嗜血', base: 1, fmt: (v) => `击杀回血 +${v}` },
+    { kind: 'vamp', icon: '❤️', name: '嗜血', base: 1, fmt: (v) => `击杀回血 +${v}` },
     { kind: 'execute', icon: '👑', name: '处决', base: 12, fmt: (v) => `首领伤 +${v}%` },
     { kind: 'crit', icon: '🎯', name: '致命', base: 4, fmt: (v) => `暴击 +${v}%` }
   ];
@@ -805,7 +805,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     id: 'crimson_reaper',
     heroId: 'pyro',
     name: '猩红死神',
-    icon: '🩸',
+    icon: '❤️',
     tier: 'epic',
     unlockCmdLv: 6,
     sprite: 'assets/skin_reaper.webp',
@@ -2718,7 +2718,7 @@ export function getPetUpgradeCost(lv: number): number {
 export const PET_GEAR_SLOTS: PetGearDef[] = [
   { id: 'collar', name: '星灵项圈', icon: '📿', statLabel: (lv) => `宠物技伤 +${lv * 14}%` },
   { id: 'core', name: '聚能灵核', icon: '🔮', statLabel: (lv) => `宠攻速 +${lv * 3}% · 主暴伤 +${lv * 6}%` },
-  { id: 'wing', name: '苍穹羽翼', icon: '🪽', statLabel: (lv) => `主全伤 +${lv * 5}% · 防线 +${lv * 50}` }
+  { id: 'wing', name: '苍穹羽翼', icon: '✨', statLabel: (lv) => `主全伤 +${lv * 5}% · 防线 +${lv * 50}` }
 ];
 
 export const PET_GEAR_MAX_LEVEL = 30;
@@ -3222,7 +3222,7 @@ export const UPGRADE_POOL: UpgradeDef[] = [
     name: '防线加固修复',
     category: 'wall',
     rarity: 'common',
-    icon: '🧱',
+    icon: '🛡️',
     maxLevel: 5,
     desc: (lv) => `防线最大血量 +150 并立即修复 35% 血量（Lv.${lv}）`
   },
@@ -3250,7 +3250,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
   {
     id: 'wallHp',
     name: '钢筋混凝土城墙',
-    icon: '🧱',
+    icon: '🛡️',
     desc: '每级永久增加 +120 防线最大血量',
     maxLevel: 25,
     baseCost: 70,
@@ -3389,7 +3389,7 @@ export const RELICS: RelicDef[] = [
   {
     id: 'blood_emblem',
     name: '嗜血徽章',
-    icon: '🩸',
+    icon: '❤️',
     clue: '累计击杀 500 只僵尸解锁',
     effectDesc: '每达成 25 连杀，自动回复 3% 防线血量',
     isUnlocked: (s) => s.totalKills >= 500
