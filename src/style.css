@@ -3377,17 +3377,13 @@ body {
   animation: haloSpin 18s linear infinite;
 }
 
-#view-hero .stage-arena.has-right-rail .stage-halo-ring {
-  left: calc(50% - 19px);
-}
-
 #view-hero .stage-arena {
   min-height: 176px;
   overflow: visible;
 }
 
 #view-hero .stage-arena.has-right-rail {
-  padding-right: 38px;
+  padding-right: 0;
 }
 
 /* Option A: AAA Floating Vertical Right-Side Skin Orb Rail (Zero bottom clutter!) */
