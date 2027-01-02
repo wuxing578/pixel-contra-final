@@ -304,6 +304,8 @@ type AssetKey =
   | 'skin_stella_mythic_red_back'
   | 'skin_feitian_mythic_red_back'
   | 'skin_change_mythic_red_back'
+  | 'skin_swordlord_mythic_red_back'
+  | 'skin_wukong_mythic_red_back'
   | 'drone_pulse'
   | 'drone_missile'
   | 'drone_frost'
@@ -334,6 +336,14 @@ type AssetKey =
   | 'pet_skin_starfox'
   | 'pet_skin_qinglong'
   | 'pet_skin_xuanwu'
+  | 'pet_mythic_spark'
+  | 'pet_mythic_phoenix'
+  | 'pet_mythic_frostowl'
+  | 'pet_mythic_titanbot'
+  | 'pet_mythic_mechadragon'
+  | 'pet_mythic_celestial'
+  | 'pet_mythic_qinglong'
+  | 'pet_mythic_xuanwu'
   | 'walker'
   | 'bucket'
   | 'boomer'
@@ -682,6 +692,8 @@ export class CanvasEngine {
       skin_stella_mythic_red_back: './assets/skin_stella_mythic_red_back.png',
       skin_feitian_mythic_red_back: './assets/skin_feitian_mythic_red_back.png',
       skin_change_mythic_red_back: './assets/skin_change_mythic_red_back.png',
+      skin_swordlord_mythic_red_back: './assets/skin_swordlord_mythic_red_back.png',
+      skin_wukong_mythic_red_back: './assets/skin_wukong_mythic_red_back.png',
       drone_pulse: './assets/drone_pulse.png',
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
@@ -712,6 +724,14 @@ export class CanvasEngine {
       pet_skin_starfox: './assets/pet_skin_starfox.png',
       pet_skin_qinglong: './assets/pet_skin_qinglong.png',
       pet_skin_xuanwu: './assets/pet_skin_xuanwu.png',
+      pet_mythic_spark: './assets/pet_mythic_spark.png',
+      pet_mythic_phoenix: './assets/pet_mythic_phoenix.png',
+      pet_mythic_frostowl: './assets/pet_mythic_frostowl.png',
+      pet_mythic_titanbot: './assets/pet_mythic_titanbot.png',
+      pet_mythic_mechadragon: './assets/pet_mythic_mechadragon.png',
+      pet_mythic_celestial: './assets/pet_mythic_celestial.png',
+      pet_mythic_qinglong: './assets/pet_mythic_qinglong.png',
+      pet_mythic_xuanwu: './assets/pet_mythic_xuanwu.png',
       walker: './assets/zombie_walker.png',
       bucket: './assets/zombie_bucket.png',
       boomer: './assets/zombie_boomer.png',
@@ -4788,7 +4808,9 @@ export class CanvasEngine {
       sakura_mythic_red: 'skin_sakura_mythic_red_back',
       stella_mythic_red: 'skin_stella_mythic_red_back',
       feitian_mythic_red: 'skin_feitian_mythic_red_back',
-      change_mythic_red: 'skin_change_mythic_red_back'
+      change_mythic_red: 'skin_change_mythic_red_back',
+      swordlord_mythic_red: 'skin_swordlord_mythic_red_back',
+      wukong_mythic_red: 'skin_wukong_mythic_red_back'
     };
     const backKeyMap: Record<string, AssetKey> = {
       vanguard: 'hero_vanguard_back',
@@ -4923,8 +4945,13 @@ export class CanvasEngine {
     if ((this.save.commanderLevel || 1) >= 5) {
       const petBob = Math.cos(this.elapsed * 4.8) * 6;
       const activePetSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
-      const petKey: AssetKey = activePetSkin
-        ? (activePetSkin.id as AssetKey)
+      const mappedPetSkinKey = activePetSkin
+        ? activePetSkin.id.startsWith('pet_collector_')
+          ? (`pet_mythic_${activePetSkin.id.replace('pet_collector_', '')}` as AssetKey)
+          : (activePetSkin.id as AssetKey)
+        : null;
+      const petKey: AssetKey = mappedPetSkinKey
+        ? mappedPetSkinKey
         : pet.id === 'pet_phoenix'
           ? 'pet_phoenix'
           : pet.id === 'pet_frostowl'
