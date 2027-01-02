@@ -1,0 +1,11 @@
+{
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true
+  },
+  "appid": "YOUR_DOUYIN_APPID_HERE",
+  "projectname": "silverwing-frontline-douyin",
+  "condition": {}
+}

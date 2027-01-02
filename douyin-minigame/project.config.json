@@ -1,0 +1,10 @@
+{
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "minified": true
+  },
+  "appid": "YOUR_DOUYIN_MINIGAME_APPID",
+  "projectname": "silverwing-frontline-minigame",
+  "condition": {}
+}

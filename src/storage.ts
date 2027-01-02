@@ -1,3 +1,4 @@
+import { platformStorageGet, platformStorageSet } from './platform';
 import type {
   DailyQuestState,
   DifficultyId,
@@ -502,7 +503,7 @@ export function sanitizeSave(parsed: Partial<SaveData>): SaveData {
 
 export function loadSave(): SaveData {
   try {
-    const raw = localStorage.getItem(getSaveStorageKey());
+    const raw = platformStorageGet(getSaveStorageKey());
     if (!raw) return createDefaultSave();
     return sanitizeSave(JSON.parse(raw) as Partial<SaveData>);
   } catch {
@@ -514,7 +515,7 @@ export function persistSave(data: SaveData): void {
   try {
     data.schemaVersion = 3;
     data.updatedAt = Date.now();
-    localStorage.setItem(getSaveStorageKey(), JSON.stringify(data));
+    platformStorageSet(getSaveStorageKey(), JSON.stringify(data));
   } catch {
     // ignore
   }

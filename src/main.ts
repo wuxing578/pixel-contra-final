@@ -53,6 +53,11 @@ import {
 import { SoundEngine } from './audio/SoundEngine';
 import { CanvasEngine } from './game/CanvasEngine';
 import {
+  onPlatformLifecycle,
+  showRewardedVideoAd,
+  stopDouyinBattleRecord
+} from './platform';
+import {
   addCommanderXp,
   COMMANDER_MAX_LEVEL,
   getActiveAccount,
@@ -275,6 +280,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
     reviveModal.classList.remove('hidden');
   },
   onGameOver: (summary) => {
+    stopDouyinBattleRecord();
     reviveModal.classList.add('hidden');
     save.onboardingDone = true;
     const stage = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
@@ -1093,7 +1099,7 @@ function renderGear(): void {
     <div class="stage-arena" style="min-height:156px;">
       <div class="stage-halo-ring" style="width:154px;height:154px;border-color:${eq ? 'rgba(255,212,59,0.45)' : 'rgba(56,189,248,0.42)'};"></div>
       <button id="btn-wep-prev" class="stage-arrow-btn left" title="${prevW.name}">◀</button>
-      <img src="./assets/wep_${w.id}.png" alt="${w.name}" class="wardrobe-stage-img" style="width:196px;height:156px;z-index:2;" />
+      <img src="./assets/wep_${w.id}.webp" alt="${w.name}" class="wardrobe-stage-img" style="width:196px;height:156px;z-index:2;" />
       <button id="btn-wep-next" class="stage-arrow-btn right" title="${nextW.name}">▶</button>
     </div>
     ${statPills}
@@ -2132,15 +2138,15 @@ function renderGuide(): void {
     { icon: '🚛💣', name: '爆破战车', req: '装甲车碾压 + 集束地雷阵', fx: '重装战车碾压伤害 +30% 并沿途触发烈焰连环爆破' }
   ];
   const zombies = [
-    { img: './assets/enemy_runner.png', name: '普通行尸 / 疾跑丧尸 🏃', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
-    { img: './assets/enemy_shieldbearer.png', name: '铁桶重甲尸 / 防爆盾尸 🛡️', tip: '正面减免 45% 主枪普攻，用爆炸、雷电、破甲宝石或轨道穿甲狙克制' },
-    { img: './assets/enemy_frostling.png', name: '极寒冰尸 ❄️ / 自爆毒胖 🔥', tip: '冰尸冰冻免疫且弱火(+35%)；胖尸灼烧免疫且贴近自爆，需优先集火' },
-    { img: './assets/enemy_healer.png', name: '瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满周期群体回血，死灵持续召唤疾跑尸，务必优先点杀！' },
-    { img: './assets/enemy_assassin.png', name: '幽影刺客 ⚡ / 疾风潜行者 👻', tip: '自带 25% 普攻闪避并侧向闪现突进，镶嵌「真视星瞳晶」可彻底破闪避' },
-    { img: './assets/enemy_juggernaut.png', name: '重装泰坦 🦾 / 酸液自爆虫 ☣️', tip: '重装泰坦免击退免眩晕且自带护盾；酸液虫毒免且死后留下腐蚀毒池' },
-    { img: './assets/enemy_splitter.png', name: '分裂体 🧬 / 酸液喷射尸 🧪', tip: '分裂体死亡一分为二；喷射尸中远程发射酸液弹，需及时清剿' },
-    { img: './assets/enemy_bannerman.png', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手群体加速；护盾卫周期55%减伤；干扰体免眩晕且降22%射速，优先集火！' },
-    { img: './assets/zombie_boss.png', name: '32 位章节尸王 Boss 👑（含 4 大主动技）', tip: '掌握红线激光扫射、半血狂暴冲锋、虚空传送门召唤、毒霜污染领域！首杀永久激活全伤 +2% 与防线 +40！' }
+    { img: './assets/enemy_runner.webp', name: '普通行尸 / 疾跑丧尸 🏃', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
+    { img: './assets/enemy_shieldbearer.webp', name: '铁桶重甲尸 / 防爆盾尸 🛡️', tip: '正面减免 45% 主枪普攻，用爆炸、雷电、破甲宝石或轨道穿甲狙克制' },
+    { img: './assets/enemy_frostling.webp', name: '极寒冰尸 ❄️ / 自爆毒胖 🔥', tip: '冰尸冰冻免疫且弱火(+35%)；胖尸灼烧免疫且贴近自爆，需优先集火' },
+    { img: './assets/enemy_healer.webp', name: '瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满周期群体回血，死灵持续召唤疾跑尸，务必优先点杀！' },
+    { img: './assets/enemy_assassin.webp', name: '幽影刺客 ⚡ / 疾风潜行者 👻', tip: '自带 25% 普攻闪避并侧向闪现突进，镶嵌「真视星瞳晶」可彻底破闪避' },
+    { img: './assets/enemy_juggernaut.webp', name: '重装泰坦 🦾 / 酸液自爆虫 ☣️', tip: '重装泰坦免击退免眩晕且自带护盾；酸液虫毒免且死后留下腐蚀毒池' },
+    { img: './assets/enemy_splitter.webp', name: '分裂体 🧬 / 酸液喷射尸 🧪', tip: '分裂体死亡一分为二；喷射尸中远程发射酸液弹，需及时清剿' },
+    { img: './assets/enemy_bannerman.webp', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手群体加速；护盾卫周期55%减伤；干扰体免眩晕且降22%射速，优先集火！' },
+    { img: './assets/zombie_boss.webp', name: '32 位章节尸王 Boss 👑（含 4 大主动技）', tip: '掌握红线激光扫射、半血狂暴冲锋、虚空传送门召唤、毒霜污染领域！首杀永久激活全伤 +2% 与防线 +40！' }
   ];
 
   const bossCount = save.defeatedBosses?.length || 0;
@@ -2868,7 +2874,7 @@ function renderWardrobe(): void {
       <div class="stage-arena" style="min-height:270px;">
         <div class="stage-halo-ring" style="width:224px;height:224px;border-color:${d.color}55;box-shadow:0 0 32px ${d.color}33;"></div>
         <button id="btn-dr-prev" class="stage-arrow-btn left" title="${prevD.name}">◀</button>
-        <img src="./assets/${d.id}.png" alt="${d.name}" class="wardrobe-stage-img" style="width:268px;height:268px;z-index:2;" />
+        <img src="./assets/${d.id}.webp" alt="${d.name}" class="wardrobe-stage-img" style="width:268px;height:268px;z-index:2;" />
         <button id="btn-dr-next" class="stage-arrow-btn right" title="${nextD.name}">▶</button>
       </div>
       <div class="stage-orb-bar" id="drone-chip-rail"></div>
@@ -2975,7 +2981,7 @@ function renderWardrobe(): void {
     const nextHero = HEROES[(curIdx + 1) % HEROES.length];
     const prevSk = getEquippedSkinForHero(prevHero.id, save.equippedSkinsByHero);
     const nextSk = getEquippedSkinForHero(nextHero.id, save.equippedSkinsByHero);
-    const backSpritePath = curSk.battleBackSprite || `assets/hero_${h.id}_back.png`;
+    const backSpritePath = curSk.battleBackSprite || `assets/hero_${h.id}_back.webp`;
     const isMythicPoster = Boolean(curSk.fullPoster && !previewBackView);
     const stageImgSrc = previewBackView ? backSpritePath : (curSk.sprite || h.sprite);
     const stagePoster = curSk.fullPoster || HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;
@@ -3001,14 +3007,14 @@ function renderWardrobe(): void {
       : `radial-gradient(circle at 50% 38%, ${curSk.haloColor}44 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     const tierBgPath =
       curSk.cost === 0
-        ? './assets/bg_tier_default.jpg'
+        ? './assets/bg_tier_default.webp'
         : curSk.tier === 'mythic'
-          ? './assets/bg_tier_mythic.jpg'
+          ? './assets/bg_tier_mythic.webp'
           : curSk.tier === 'legendary'
-            ? './assets/bg_tier_leg.jpg'
+            ? './assets/bg_tier_leg.webp'
             : curSk.tier === 'epic'
-              ? './assets/bg_tier_epic.jpg'
-              : './assets/bg_tier_classic.jpg';
+              ? './assets/bg_tier_epic.webp'
+              : './assets/bg_tier_classic.webp';
     stage.innerHTML = `
       ${
         isMythicPoster
@@ -3185,14 +3191,14 @@ function renderWardrobe(): void {
       : `radial-gradient(circle at 50% 38%, ${pStageColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     pStage.style.borderColor = pStageColor;
     const pTierBgPath = !pSkinPreview
-      ? './assets/bg_tier_default.jpg'
+      ? './assets/bg_tier_default.webp'
       : pSkinPreview.tier === 'mythic'
-        ? './assets/bg_tier_mythic.jpg'
+        ? './assets/bg_tier_mythic.webp'
         : pSkinPreview.tier === 'epic'
-          ? './assets/bg_tier_epic.jpg'
+          ? './assets/bg_tier_epic.webp'
           : pSkinPreview.tier === 'classic'
-            ? './assets/bg_tier_classic.jpg'
-            : './assets/bg_tier_leg.jpg';
+            ? './assets/bg_tier_classic.webp'
+            : './assets/bg_tier_leg.webp';
     pStage.innerHTML = `
       ${
         isPetCollectorPoster
@@ -3899,7 +3905,12 @@ $('btn-airstrike').addEventListener('click', (e) => {
 });
 $('btn-reroll').addEventListener('click', () => engine.rerollLevelUp());
 
-$('btn-accept-revive').addEventListener('click', () => {
+$('btn-accept-revive').addEventListener('click', async () => {
+  const res = await showRewardedVideoAd('revive');
+  if (!res.ok) {
+    showToast(res.reason || '未完成广告观看', true);
+    return;
+  }
   reviveModal.classList.add('hidden');
   engine.acceptRevive();
 });
@@ -3919,8 +3930,13 @@ $('btn-quit').addEventListener('click', () => {
   engine.returnToMenu();
   refreshAllLobbyViews();
 });
-$('btn-double-loot').addEventListener('click', () => {
+$('btn-double-loot').addEventListener('click', async () => {
   if (lastRunReward.doubled || save.doubleClaimLeft <= 0) return;
+  const adRes = await showRewardedVideoAd('double_loot');
+  if (!adRes.ok) {
+    showToast(adRes.reason || '未完成广告观看', true);
+    return;
+  }
   lastRunReward.doubled = true;
   save.doubleClaimLeft--;
   save.gold += lastRunReward.gold;
@@ -4116,11 +4132,14 @@ if (splashCover) {
   }
 }
 
-// Auto-pause battle when player switches apps / minimizes tab (mobile & Mini-Program UX guard)
+// Auto-pause battle when player switches apps / minimizes tab (mobile & Douyin/WeChat Mini-Program UX guard)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && engine.state === 'playing') {
     engine.togglePause();
   }
+});
+onPlatformLifecycle(() => {
+  if (engine.state === 'playing') engine.togglePause();
 });
 
 // Periodic patrol clock refresh while in Lobby
