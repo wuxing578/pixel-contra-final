@@ -2854,7 +2854,7 @@ export function getPetUpgradeCost(lv: number): number {
 }
 
 export const PET_GEAR_SLOTS: PetGearDef[] = [
-  { id: 'collar', name: '星灵项圈', icon: '📿', statLabel: (lv) => `宠物技伤 +${lv * 14}%` },
+  { id: 'collar', name: '星灵项圈', icon: '📿', statLabel: (lv) => `宠物技伤 +${lv * 5}%` },
   { id: 'core', name: '聚能灵核', icon: '🔮', statLabel: (lv) => `宠攻速 +${lv * 3}% · 主暴伤 +${lv * 3}%` },
   { id: 'wing', name: '苍穹羽翼', icon: '✨', statLabel: (lv) => `主全伤 +${lv * 5}% · 防线 +${lv * 50}` }
 ];
@@ -2901,7 +2901,7 @@ export const PET_TALENTS: PetTalentDef[] = [
     maxLevel: 10,
     baseCost: 350,
     costStep: 300,
-    desc: (lv) => `宠物技能基础伤害 +${lv * 16}%，攻速 +${(lv * 2.5).toFixed(1)}%`
+    desc: (lv) => `宠物技能基础伤害 +${lv * 6}%，攻速 +${(lv * 2.5).toFixed(1)}%`
   }
 ];
 
@@ -3365,7 +3365,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'crit',
     name: '弱点瞄准',
     icon: '🎯',
-    desc: '每级永久 +2% 暴击与 +10% 暴伤',
+    desc: '每级永久 +2% 暴击与 +6% 暴伤',
     maxLevel: 25,
     baseCost: 100,
     costStep: 85

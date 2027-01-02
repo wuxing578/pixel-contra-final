@@ -3883,7 +3883,7 @@ function renderWardrobe(): void {
             ? './assets/bg_tier_classic.webp'
             : './assets/bg_tier_leg.webp';
     const showPetSkinCta = Boolean(!pSysLocked && pSkinPreview && !pSkinEq);
-    const petBaseDmg = 42 + pLv * 20;
+    const petBaseDmg = 26 + pLv * 8;
     const petLine1Html = pSkinPreview
       ? formatStatTokensHtml(`皮肤加成：${formatCompactSkinBonus(pSkinPreview.bonusDesc)}`)
       : formatCompactLine(`技能【${pPet.skillName}】：${pPet.skillDesc}`);
@@ -3919,7 +3919,7 @@ function renderWardrobe(): void {
                 ${!pOwned ? '🔒 先领养战宠' : pSkinLvLocked ? `🔒 皮肤Lv.${pSkinReqLv}` : pSkinOwned ? '🎭 穿戴该皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
               </button>`
             : !pSysLocked && pOwned && pLv < PET_MAX_LEVEL
-              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:5px 6px;font-size:11.5px;" title="升级战宠主动技能：每级基础宠技伤 +20，战力 +60（上限Lv.20）" ${save.gold < pUpCost ? 'disabled' : ''}>升技+20伤 💰${pUpCost.toLocaleString()}</button>`
+              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:5px 6px;font-size:11.5px;" title="升级战宠主动技能：每级基础宠技伤 +8，战力 +60（上限Lv.20）" ${save.gold < pUpCost ? 'disabled' : ''}>升技+8伤 💰${pUpCost.toLocaleString()}</button>`
               : ''
         }
       </div>
@@ -4089,7 +4089,7 @@ function renderWardrobe(): void {
         sound.playLevelUp();
         renderWardrobe();
         updateTopBarAndDots();
-        showToast(`🐾 ${pPet.name} 升技至 Lv.${pLv + 1}！宠技基伤 ${petBaseDmg} → ${petBaseDmg + 20} (+20) · 战力 +60`);
+        showToast(`🐾 ${pPet.name} 升技至 Lv.${pLv + 1}！宠技基伤 ${petBaseDmg} → ${petBaseDmg + 8} (+8) · 战力 +60`);
       });
     }
     list.appendChild(pStage);

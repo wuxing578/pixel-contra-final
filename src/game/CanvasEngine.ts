@@ -1110,7 +1110,7 @@ export class CanvasEngine {
 
     this.aimAngle = -Math.PI / 2;
     this.xp = 0;
-    this.xpToNext = 240;
+    this.xpToNext = 135;
     this.level = 1;
     this.wave = 1;
     this.waveTimer = 19;
@@ -1450,7 +1450,7 @@ export class CanvasEngine {
         enchantBonus +
         codexBonus +
         wardrobeBonus) *
-      (this.hasRelic('void_singularity_core') ? 1.25 : 1);
+      (this.hasRelic('void_singularity_core') ? 1.3 : 1);
 
     // Bucket 3: Core Gems + Gear Set Resonance
     const setTier = getGearSetTier(this.save.gear);
@@ -2972,7 +2972,8 @@ export class CanvasEngine {
   }
 
   private spawnWorldTitan(): void {
-    const titanHp = 99999999;
+    // 10B HP World Titan ensures even Lv.50 endgame whales compete for the full 60s DPS contest!
+    const titanHp = 9_999_999_999;
     this.zombies.push({
       id: this.nextId++,
       kind: 'boss_tyrant',
@@ -3004,6 +3005,7 @@ export class CanvasEngine {
   }
 
   private triggerBossRushFinish(): void {
+    if (this.state === 'gameover') return;
     this.state = 'gameover';
     this.sound.setIntensity(0);
     this.sound.playOverdrive();
@@ -3011,6 +3013,7 @@ export class CanvasEngine {
     const stars = dmg >= 400000 ? 3 : dmg >= 150000 ? 2 : 1;
     const rewardDia = Math.min(60, 15 + Math.round(dmg / 12000));
     this.creditsEarned = Math.min(60, this.creditsEarned + rewardDia);
+    const bossRushBonusGold = Math.min(18000, Math.round(1200 + Math.sqrt(Math.max(0, dmg)) * 6.5));
     const isNewBest = dmg > (this.save.bestBossDamage || 0);
     this.emitHud();
     this.callbacks.onGameOver({
@@ -3018,7 +3021,7 @@ export class CanvasEngine {
       wave: this.wave,
       kills: this.kills,
       level: this.level,
-      goldEarned: this.goldEarned + Math.round(dmg * 0.008),
+      goldEarned: this.goldEarned + bossRushBonusGold,
       creditsEarned: this.creditsEarned,
       isNewBest,
       victory: true,
@@ -4366,6 +4369,7 @@ export class CanvasEngine {
   }
 
   private triggerCampaignVictory(): void {
+    if (this.state === 'gameover') return;
     this.state = 'gameover';
     this.sound.playOverdrive();
     const hpRatio = this.wallHp / this.wallMaxHp;
@@ -4463,10 +4467,12 @@ export class CanvasEngine {
   }
 
   public declineRevive(): void {
+    if (this.state !== 'paused') return;
     this.triggerDefeatGameOver();
   }
 
   private triggerDefeatGameOver(): void {
+    if (this.state === 'gameover') return;
     this.state = 'gameover';
     this.sound.setIntensity(0);
     this.sound.playExplosion(true);
@@ -4595,6 +4601,9 @@ export class CanvasEngine {
   }
 
   private updateVfx(dt: number): void {
+    if (this.particles.length > 260) {
+      this.particles.splice(0, this.particles.length - 260);
+    }
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
@@ -5979,8 +5988,9 @@ export class CanvasEngine {
     const petY = HERO_Y - 12;
     const petSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
     const petSkinSkillBonus = petSkin?.petDmgBonus || 0;
-    const petDmgMult = (1 + collarLv * 0.14 + petSkinSkillBonus) * (1 + tOver * 0.16);
-    const dmg = (42 + petLv * 20) * petDmgMult * this.getDamageMultiplier();
+    // Calibrated additive Pet scaling (~25%-38% co-star DPS share so Hero & Skills stay the star of battle!)
+    const petDmgMult = 1 + collarLv * 0.05 + petSkinSkillBonus + tOver * 0.06;
+    const dmg = (26 + petLv * 8) * petDmgMult * this.getDamageMultiplier();
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     const target = sorted[0];
     if (!target) return;

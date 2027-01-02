@@ -53,11 +53,11 @@ const GEM_STAT_META: Record<GemStatType, { short: string; fmt: (v: number) => st
   critRate: { short: '暴击', fmt: (v) => `+${v}%` },
   cooldown: { short: '冷却', fmt: (v) => `-${v}%` },
   bossDmg: { short: '首领', fmt: (v) => `+${v}%` },
-  wallKillHeal: { short: '回血', fmt: (v) => `+${v}` },
-  wallArmor: { short: '减伤', fmt: (v) => `-${v}%` },
+  wallKillHeal: { short: '生机', fmt: (v) => `+${v}` },
+  wallArmor: { short: '减伤', fmt: (v) => `+${v}%` },
   startPierce: { short: '穿透', fmt: (v) => `+${v}` },
   armorBreak: { short: '破甲', fmt: (v) => `+${v}%` },
-  trueSight: { short: '真视', fmt: (v) => `+${v}%` }
+  trueSight: { short: '弱点', fmt: (v) => `+${v}%` }
 };
 
 // ===== 1. CDN 静态资源域名配置（正式提审前替换为你的已备案国内 HTTPS CDN 域名！）=====
@@ -267,7 +267,9 @@ function fuseGems3To1(): void {
   };
   let fused = 0;
   for (const r of ['common', 'rare', 'epic', 'legendary'] as UpgradeRarity[]) {
-    const pool = save.gems.filter((g) => g.rarity === r && !save.equippedGemIds.includes(g.uid));
+    const pool = save.gems.filter(
+      (g) => g.rarity === r && !save.equippedGemIds.includes(g.uid) && !(save.lockedGemIds || []).includes(g.uid)
+    );
     while (pool.length >= 3) {
       const batch = pool.splice(0, 3);
       for (const rem of batch) {
@@ -972,6 +974,7 @@ function renderLobbyGemsTab(ctx: CanvasRenderingContext2D): void {
       drawBtn(ctx, gx, 128, 75, 104, m.fmt(g.value), '#172554', RARITY_COL[g.rarity], '#fff', 15, () => {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== g.uid);
         persistSave(save);
+        engine.updateSaveRef(save);
         showMiniToast(`已卸下 ${g.name}`);
       }, m.short);
     } else {
