@@ -4687,6 +4687,25 @@ export class CanvasEngine {
           this.spawnLightningBolt(petX, petY, t.x, t.y, '#fb7185');
           this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🐾 ${pet.name}`);
         }
+      } else if (pet.id === 'pet_qinglong') {
+        const targets = sorted.slice(0, 3);
+        for (const t of targets) {
+          this.spawnLightningBolt(petX, petY, t.x, t.y, '#22d3ee');
+          this.spawnRing(t.x, t.y, '#fde047', 42, 0.25);
+          this.damageZombie(t, dmg * 1.48, true, '#67e8f9', `🐉 ${pet.name}·龙息`);
+        }
+      } else if (pet.id === 'pet_xuanwu') {
+        this.spawnExplosionVfx(target.x, target.y, 102, '#a855f7');
+        this.spawnRing(target.x, target.y, '#38bdf8', 96, 0.35);
+        for (let i = this.zombies.length - 1; i >= 0; i--) {
+          const z = this.zombies[i];
+          if (Math.hypot(z.x - target.x, z.y - target.y) <= 102 + z.radius) {
+            z.stunTimer = Math.max(z.stunTimer, z.isBoss ? 0.3 : 0.75);
+            this.damageZombie(z, dmg * 1.42, forcePetCrit, '#c084fc', `🛡️ ${pet.name}·镇岳`);
+          }
+        }
+        const xwHeal = Math.max(10, Math.round(this.wallMaxHp * 0.012));
+        this.wallHp = Math.min(this.wallMaxHp, this.wallHp + xwHeal);
       } else {
         const targets = sorted.slice(0, 2);
         for (const t of targets) {

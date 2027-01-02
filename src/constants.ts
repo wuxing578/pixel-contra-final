@@ -2329,7 +2329,7 @@ export const PETS: PetDef[] = [
     icon: '🐶',
     sprite: 'assets/pet_spark.png',
     cost: 0,
-    unlockCmdLv: 1,
+    unlockCmdLv: 5,
     color: '#38bdf8',
     skillName: '高压电弧',
     skillDesc: '每 2.4 秒发射高压电弧攻击最近僵尸',
@@ -2343,7 +2343,7 @@ export const PETS: PetDef[] = [
     icon: '🐦‍🔥',
     sprite: 'assets/pet_phoenix.png',
     cost: 980,
-    unlockCmdLv: 5,
+    unlockCmdLv: 7,
     color: '#ff7b00',
     skillName: '炽炎爆裂球',
     skillDesc: '每 2.6 秒发射爆裂火球灼烧成群尸潮',
@@ -2571,7 +2571,7 @@ export const TALENTS: TalentDef[] = [
     name: '战利掠夺',
     icon: '💰',
     maxLevel: 25,
-    desc: (lv) => `战斗结算金币与钻石额外 +${lv * 5}%`
+    desc: (lv) => `战斗结算金币额外 +${lv * 5}%`
   }
 ];
 
@@ -2626,23 +2626,23 @@ export const BATTLE_PASS_TIERS: BattlePassTier[] = [
   { tier: 1, xpRequired: 200, label: '💰 800 金币', gold: 800 },
   { tier: 2, xpRequired: 500, label: '💎 30 钻石', diamonds: 30 },
   { tier: 3, xpRequired: 900, label: '💰 1,200 金币', gold: 1200 },
-  { tier: 4, xpRequired: 1400, label: '💜 随机史诗宝石', gemRarity: 'epic' },
+  { tier: 4, xpRequired: 1400, label: '🧡 随机传说宝石', gemRarity: 'epic' },
   { tier: 5, xpRequired: 2000, label: '💎 40 钻石', diamonds: 40 },
   { tier: 6, xpRequired: 2700, label: '💰 1,600 金币', gold: 1600 },
   { tier: 7, xpRequired: 3500, label: '💎 50 钻石', diamonds: 50 },
   { tier: 8, xpRequired: 4400, label: '💰 2,000 金币', gold: 2000 },
   { tier: 9, xpRequired: 5400, label: '💎 60 钻石', diamonds: 60 },
-  { tier: 10, xpRequired: 6500, label: '💜 随机史诗宝石', gemRarity: 'epic' },
+  { tier: 10, xpRequired: 6500, label: '🧡 随机传说宝石', gemRarity: 'epic' },
   { tier: 11, xpRequired: 7600, label: '💰 2,400 金币', gold: 2400 },
   { tier: 12, xpRequired: 8800, label: '💎 60 钻石', diamonds: 60 },
   { tier: 13, xpRequired: 10000, label: '💰 2,800 金币', gold: 2800 },
   { tier: 14, xpRequired: 11200, label: '💎 70 钻石', diamonds: 70 },
-  { tier: 15, xpRequired: 12400, label: '🧡 随机传说宝石', gemRarity: 'legendary' },
+  { tier: 15, xpRequired: 12400, label: '❤️ 随机神话宝石', gemRarity: 'legendary' },
   { tier: 16, xpRequired: 13600, label: '💰 3,200 金币', gold: 3200 },
   { tier: 17, xpRequired: 14800, label: '💎 80 钻石', diamonds: 80 },
   { tier: 18, xpRequired: 16000, label: '💰 4,000 金币', gold: 4000 },
   { tier: 19, xpRequired: 17000, label: '💎 90 钻石', diamonds: 90 },
-  { tier: 20, xpRequired: 18000, label: '❤️ 赛季终极神话红宝', gemRarity: 'mythic' }
+  { tier: 20, xpRequired: 18000, label: '👑 赛季终极典藏星核', gemRarity: 'mythic' }
 ];
 
 export function createGemByRarity(rarity: UpgradeRarity): GemItem {
@@ -3106,8 +3106,8 @@ export const BOUNTIES: BountyDef[] = [
   },
   {
     id: 'gem_mythic',
-    title: '神话降临',
-    desc: '合成或抽中 1 颗神话红宝石',
+    title: '典藏降临',
+    desc: '合成或抽中 1 颗典藏星核',
     reward: 200,
     check: (s) => ({ cur: s.gems.filter((g) => g.rarity === 'mythic').length, target: 1 })
   }
@@ -3174,7 +3174,7 @@ export const RELICS: RelicDef[] = [
     id: 'golden_compass',
     name: '黄金补给罗盘',
     icon: '🧭',
-    clue: '拥有 1 颗神话红宝石解锁',
+    clue: '拥有 1 颗典藏星核解锁',
     effectDesc: '战中空投补给箱掉落频率提升 +35%',
     isUnlocked: (s) => s.gems.some((g) => g.rarity === 'mythic')
   },
