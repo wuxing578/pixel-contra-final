@@ -4742,7 +4742,7 @@ export class CanvasEngine {
       const rad = fz.radius * pulse;
       ctx.save();
       ctx.translate(fz.x, fz.y);
-      ctx.globalAlpha = fade;
+      ctx.globalAlpha = fade * 0.84;
       if (craterImg && craterImg.complete && craterImg.naturalWidth > 0) {
         if (fz.craterColor === '#a855f7') ctx.filter = 'hue-rotate(245deg) saturate(1.4)';
         const w = rad * 2.3;
@@ -4815,6 +4815,31 @@ export class CanvasEngine {
       ctx.restore();
     }
 
+    // 3b. Ground-Layer Black Holes (Drawn UNDERNEATH zombies & Boss so enemies sucked in stay 100% clearly visible!)
+    const bhImg = this.images.vfx_blackhole;
+    for (const bh of this.blackholes) {
+      const fade = Math.min(1, bh.life / 0.6);
+      const pulse = 1 + Math.sin(this.elapsed * 8 + bh.x) * 0.05;
+      const sz = bh.radius * 2.25 * pulse;
+      ctx.save();
+      ctx.translate(bh.x, bh.y);
+      ctx.globalAlpha = fade * 0.86;
+      if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
+        ctx.rotate(this.elapsed * 2.4);
+        ctx.drawImage(bhImg, -sz / 2, -sz / 2, sz, sz);
+      } else {
+        const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.radius);
+        grad.addColorStop(0, 'rgba(10, 4, 24, 0.88)');
+        grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.58)');
+        grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // 4. Zombies (Y-sorted so closer zombies overlap farther zombies cleanly!)
     const sortedZombies = [...this.zombies].sort((a, b) => a.y - b.y);
     for (const z of sortedZombies) {
@@ -4847,38 +4872,20 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // 6. Hand-Painted Dynamic Black Holes (Dual Counter-Rotating Cosmic Singularity!)
-    const bhImg = this.images.vfx_blackhole;
+    // 6. Over-Enemy Translucent Black Hole Gravity Shimmer (Subtle additive rim only — never hides zombies!)
     for (const bh of this.blackholes) {
       const fade = Math.min(1, bh.life / 0.6);
       const pulse = 1 + Math.sin(this.elapsed * 8 + bh.x) * 0.05;
-      const sz = bh.radius * 2.35 * pulse;
-      ctx.save();
-      ctx.translate(bh.x, bh.y);
-      ctx.globalAlpha = fade;
+      const innerSz = bh.radius * 1.65 * pulse;
       if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
         ctx.save();
-        ctx.rotate(this.elapsed * 2.4);
-        ctx.drawImage(bhImg, -sz / 2, -sz / 2, sz, sz);
-        ctx.restore();
-        ctx.save();
+        ctx.translate(bh.x, bh.y);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = fade * 0.42;
+        ctx.globalAlpha = fade * 0.24;
         ctx.rotate(-this.elapsed * 4.2);
-        const innerSz = sz * 0.72;
         ctx.drawImage(bhImg, -innerSz / 2, -innerSz / 2, innerSz, innerSz);
         ctx.restore();
-      } else {
-        const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.radius);
-        grad.addColorStop(0, 'rgba(10, 4, 24, 0.96)');
-        grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.65)');
-        grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
-        ctx.fill();
       }
-      ctx.restore();
     }
 
     const sawImg = this.images.sawblade;
@@ -4913,9 +4920,11 @@ export class CanvasEngine {
         const sz = Math.max(115, tor.radius * 2.5);
         ctx.rotate(sway);
         ctx.scale(sx, sy);
+        // Translucent volumetric funnel so zombies swirling inside stay clearly visible!
+        ctx.globalAlpha = 0.54;
         ctx.drawImage(torImg, -sz / 2, -sz * 0.56, sz, sz);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = 0.24;
         ctx.scale(-0.92, 0.96);
         ctx.drawImage(torImg, -sz / 2, -sz * 0.56, sz, sz);
       } else {
@@ -5019,7 +5028,7 @@ export class CanvasEngine {
       const ctrlY = my + dx * 0.22;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * 0.82;
       ctx.strokeStyle = bs.color;
       ctx.lineWidth = 5 * a + 1.5;
       ctx.lineCap = 'round';
@@ -5709,7 +5718,9 @@ export class CanvasEngine {
 
     const petX = HERO_X + 96;
     const petY = HERO_Y - 12;
-    const petDmgMult = (1 + collarLv * 0.14) * (1 + tOver * 0.16);
+    const petSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
+    const petSkinSkillBonus = petSkin?.petDmgBonus || 0;
+    const petDmgMult = (1 + collarLv * 0.14 + petSkinSkillBonus) * (1 + tOver * 0.16);
     const dmg = (42 + petLv * 20) * petDmgMult * this.getDamageMultiplier();
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     const target = sorted[0];
@@ -6184,7 +6195,8 @@ export class CanvasEngine {
         const cryoImg = this.images.vfx_cryo_burst;
         const rad = b.radius * (0.48 + (1 - a) * 0.68);
         ctx.translate(b.x1, b.y1);
-        ctx.globalAlpha = a;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.72;
         if (b.kind === 'frost_star' && cryoImg && cryoImg.complete && cryoImg.naturalWidth > 0) {
           ctx.rotate((1 - a) * 1.4);
           ctx.drawImage(cryoImg, -rad, -rad, rad * 2, rad * 2);
@@ -6909,7 +6921,8 @@ export class CanvasEngine {
         const rSz = 62 + (1 - a) * 28;
         ctx.save();
         ctx.translate(tip.x2, tip.y2);
-        ctx.globalAlpha = a * 0.9;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.72;
         ctx.rotate((1 - a) * 1.6);
         ctx.drawImage(lRing, -rSz / 2, -rSz / 2, rSz, rSz);
         ctx.restore();

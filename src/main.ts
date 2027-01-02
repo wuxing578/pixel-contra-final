@@ -265,6 +265,42 @@ function closeInputModal(): void {
   inputModalCallback = null;
 }
 
+let confirmModalCallback: (() => void) | null = null;
+function openConfirmModal(opts: {
+  tag?: string;
+  title: string;
+  desc: string;
+  confirmText?: string;
+  cancelText?: string;
+  danger?: boolean;
+  onConfirm: () => void;
+}): void {
+  const modal = $('confirm-modal');
+  const tagEl = $('confirm-modal-tag');
+  tagEl.textContent = opts.tag || (opts.danger ? '高危操作确认' : '消费确认');
+  tagEl.classList.toggle('danger', !!opts.danger);
+  $('confirm-modal-title').textContent = opts.title;
+  $('confirm-modal-desc').textContent = opts.desc;
+  $('btn-confirm-cancel').textContent = opts.cancelText || '取消';
+  const okBtn = $('btn-confirm-ok');
+  okBtn.textContent = opts.confirmText || '确认';
+  okBtn.className = opts.danger ? 'btn-primary crimson-btn' : 'btn-primary';
+  confirmModalCallback = opts.onConfirm;
+  modal.classList.remove('hidden');
+}
+
+function closeConfirmModal(): void {
+  $('confirm-modal').classList.add('hidden');
+  confirmModalCallback = null;
+}
+
+$('btn-confirm-cancel').addEventListener('click', () => closeConfirmModal());
+$('btn-confirm-ok').addEventListener('click', () => {
+  const cb = confirmModalCallback;
+  closeConfirmModal();
+  if (cb) cb();
+});
+
 const GEM_STAT_META: Record<GemStatType, { icon: string; short: string; fmt: (v: number) => string }> = {
   gunDmg: { icon: '🔥', short: '全伤', fmt: (v) => `+${v}%` },
   critRate: { icon: '🎯', short: '暴击', fmt: (v) => `+${v}%` },
@@ -862,7 +898,7 @@ function renderMainQuestBar(): void {
   const prog = active.check();
   const ready = prog.cur >= prog.target;
   $('mq-title').textContent = `主线 ${active.step}/${MAIN_QUESTS.length} · ${active.title}`;
-  $('mq-sub').textContent = `${active.desc} (${Math.min(prog.cur, prog.target)}/${prog.target}) · 💎${active.dia} 💰${active.gold}`;
+  $('mq-sub').textContent = `${active.desc}(${Math.min(prog.cur, prog.target)}/${prog.target}) · 💎${active.dia} 💰${active.gold}`;
   const cta = $('mq-cta');
   cta.textContent = ready ? '🎁 领取' : active.goTab ? '前往' : '去战斗';
   btn.style.borderColor = ready ? '#ffd43b' : 'rgba(56,189,248,0.5)';
@@ -997,7 +1033,7 @@ function renderBattleView(): void {
   const totalStars = getTotalStars();
   const chObj = CHAPTERS[activeChapter - 1] || CHAPTERS[0];
   $('chapter-title').textContent = chObj.name;
-  $('stage-unlock-hint').textContent = `★${totalStars}/${STAGES.length * 9} · ${DIFFICULTIES[diff].name}`;
+  $('stage-unlock-hint').textContent = `★${totalStars} · ${DIFFICULTIES[diff].name}`;
 
   // 3-Star Stage Quick Sweep button
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -1011,7 +1047,7 @@ function renderBattleView(): void {
   if (save.selectedMode === 'campaign' && curStageStars >= 3) {
     sweepBtn.classList.remove('hidden');
     sweepBtn.disabled = save.sweepLeft <= 0;
-    sweepBtn.textContent = save.sweepLeft > 0 ? `⚡扫荡(${save.sweepLeft}/${sweepCap})` : '今日已扫完';
+    sweepBtn.textContent = save.sweepLeft > 0 ? `⚡扫荡(${save.sweepLeft})` : '已扫完';
   } else {
     sweepBtn.classList.add('hidden');
   }
@@ -1135,10 +1171,10 @@ function renderGear(): void {
         : w.id === 'sniper'
           ? '📏 全屏超远'
           : '📏 中远均衡';
-  const statPills = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0;">
-    <span style="padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;">${rangeBadge}</span>
-    <span style="padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(251,146,60,0.16);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;">⚡ ${w.fireRateMult.toFixed(2)}x</span>
-    <span style="padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(192,132,252,0.16);border:1px solid rgba(192,132,252,0.45);color:#e9d5ff;">💥 ${w.pellets}发·穿+${w.pierceBonus}</span>
+  const statPills = `<div style="display:flex;gap:3px;flex-wrap:nowrap;margin:2px 0;overflow:hidden;">
+    <span style="padding:1px 5px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;">${rangeBadge}</span>
+    <span style="padding:1px 5px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;background:rgba(251,146,60,0.16);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;">⚡${w.fireRateMult.toFixed(2)}x</span>
+    <span style="padding:1px 5px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap;background:rgba(192,132,252,0.16);border:1px solid rgba(192,132,252,0.45);color:#e9d5ff;">💥${w.pellets}发·穿+${w.pierceBonus}</span>
   </div>`;
 
   const prevW = WEAPONS[(wIdx - 1 + WEAPONS.length) % WEAPONS.length];
@@ -1150,9 +1186,9 @@ function renderGear(): void {
   wStage.style.background = `radial-gradient(circle at 26% 54%, ${eq ? 'rgba(255,212,59,0.26)' : 'rgba(56,189,248,0.28)'} 0%, rgba(15,23,48,0.9) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
   wStage.style.borderColor = eq ? '#ffd43b' : '#38bdf8';
   wStage.innerHTML = `
-    <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-      <span style="font-size:13px;font-weight:900;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length} · 无损继承)</span></span>
-      <span class="gold" style="font-size:10.5px;font-weight:900;">${w.tag}</span>
+    <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;">
+      <span style="font-size:13px;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length} · 无损继承)</span></span>
+      <span class="gold" style="font-size:10.5px;font-weight:900;flex-shrink:0;">${w.tag}</span>
     </div>
     <div style="width:100%;display:flex;align-items:center;gap:8px;">
       <div style="position:relative;width:138px;height:90px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
@@ -1176,31 +1212,45 @@ function renderGear(): void {
   attachStageSwipe(wStage, goPrevW, goNextW);
   wStage.querySelector('#btn-stage-wep-eq')!.addEventListener('click', () => {
     if (eq || lvLocked) return;
-    if (!owned) {
+    const applyEquip = () => {
+      if (!owned) {
+        if (!canBuy) return;
+        if (w.costDiamonds > 0) save.credits -= w.costDiamonds;
+        else save.gold -= w.costGold;
+        save.unlockedWeapons.push(w.id);
+        showToast(`🔫 解锁并装备新主武器：${w.name}（永久全伤 +4%）`);
+      }
+      save.equippedWeapon = w.id;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      renderShop();
+      refreshAllLobbyViews();
+    };
+    if (!owned && w.costDiamonds >= 500) {
       if (!canBuy) return;
-      if (w.costDiamonds > 0) save.credits -= w.costDiamonds;
-      else save.gold -= w.costGold;
-      save.unlockedWeapons.push(w.id);
-      showToast(`🔫 解锁并装备新主武器：${w.name}（永久全伤 +4%）`);
+      openConfirmModal({
+        tag: '军械库解锁',
+        title: `🔫 确认解锁【${w.name}】？`,
+        desc: `将消耗 💎${w.costDiamonds.toLocaleString()} 解锁主武器并立即装备（全武器无损继承锻造等级，图鉴永久全伤 +4%）。`,
+        confirmText: `确认解锁 💎${w.costDiamonds}`,
+        onConfirm: applyEquip
+      });
+      return;
     }
-    save.equippedWeapon = w.id;
-    persistSave(save);
-    engine.updateSaveRef(save);
-    sound.unlock();
-    sound.playOverdrive();
-    renderShop();
-    refreshAllLobbyViews();
+    applyEquip();
   });
   armory.appendChild(wStage);
 
   const tier = getGearSetTier(save.gear);
   const banner = $('gear-set-banner');
-  if (tier === 5) banner.textContent = '👑 创世终极共鸣 (Lv.50)：全伤 +130% · 暴击 +30% · 防线 +1500';
-  else if (tier === 4) banner.textContent = '👑 典藏共鸣 (Lv.40+)：全伤 +90% · 暴击 +22% · 防线 +1000';
-  else if (tier === 3) banner.textContent = '❤️ 神话共鸣 (Lv.30+)：全伤 +60% · 暴击 +15% · 防线 +650';
-  else if (tier === 2) banner.textContent = '🧡 传说共鸣 (Lv.20+)：全伤 +35% · 暴击 +8% · 防线 +350';
-  else if (tier === 1) banner.textContent = '💜 史诗共鸣 (Lv.10+)：全伤 +15% · 防线 +150（全Lv.20升传说）';
-  else banner.textContent = '全 6 部位达 Lv.10 激活史诗共鸣（全伤+15%）';
+  if (tier === 5) banner.textContent = '👑创世共鸣:全伤+130%·暴+30%·墙+1500';
+  else if (tier === 4) banner.textContent = '👑典藏共鸣:全伤+90%·暴+22%·墙+1000';
+  else if (tier === 3) banner.textContent = '❤️神话共鸣:全伤+60%·暴+15%·墙+650';
+  else if (tier === 2) banner.textContent = '🧡传说共鸣:全伤+35%·暴+8%·墙+350';
+  else if (tier === 1) banner.textContent = '💜史诗共鸣:全伤+15%·墙+150';
+  else banner.textContent = '全6部位Lv.10激活史诗共鸣(+15%伤)';
 
   const activeWep = WEAPONS.find((w) => w.id === save.equippedWeapon) || WEAPONS[0];
   const cmdCap = Math.min(GEAR_MAX_LEVEL, save.commanderLevel || 1);
@@ -1217,8 +1267,8 @@ function renderGear(): void {
     const baseName = g.id === 'weapon' ? activeWep.name : g.name;
     const slotName = baseName;
     const enchBadge = ench
-      ? `<div class="muted-xs" style="color:${ench.rarity === 'legendary' ? '#ffd43b' : ench.rarity === 'epic' ? '#e879f9' : '#7dd3fc'};font-weight:900;">✨${ench.icon}${ench.name} ${ench.desc}</div>`
-      : `<div class="muted-xs" style="opacity:0.6;">未附魔</div>`;
+      ? `<div class="muted-xs" style="color:${ench.rarity === 'legendary' ? '#ffd43b' : ench.rarity === 'epic' ? '#e879f9' : '#7dd3fc'};font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">✨${ench.icon}${ench.name} ${ench.desc}</div>`
+      : `<div class="muted-xs" style="opacity:0.6;white-space:nowrap;">未附魔</div>`;
     const card = document.createElement('div');
     card.className = `tech-card ${tierMeta.rarityClass}`;
     card.innerHTML = `
@@ -1228,15 +1278,15 @@ function renderGear(): void {
           <span class="gold" style="font-size:10px;flex-shrink:0;">${tierMeta.tierLabel} Lv.${lv}/${cmdCap}</span>
         </div>
         <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
-        <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
+        <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${g.statLabel(lv)}</div>
         ${enchBadge}
       </div>
-      <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:4px;">
-        <button class="shop-buy-btn btn-forge-one" style="padding:5px 4px;font-size:10px;margin:0;" ${maxed || cappedByCmd || save.gold < cost ? 'disabled' : ''}>
-          ${maxed ? 'MAX' : cappedByCmd ? `需指挥官Lv.${lv + 1}` : `锻造💰${cost.toLocaleString()}`}
+      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:4px;">
+        <button class="shop-buy-btn btn-forge-one" style="padding:5px 2px;font-size:9.5px;margin:0;white-space:nowrap;" ${maxed || cappedByCmd || save.gold < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAX' : cappedByCmd ? `需Lv.${lv + 1}` : `锻💰${cost.toLocaleString()}`}
         </button>
-        <button class="btn-mini sky-tool btn-ench-one" style="padding:5px 4px;font-size:10px;" ${save.gold < GEAR_ENCHANT_COST ? 'disabled' : ''}>
-          ✨附魔💰${GEAR_ENCHANT_COST}
+        <button class="btn-mini sky-tool btn-ench-one" style="padding:5px 2px;font-size:9.5px;white-space:nowrap;" ${save.gold < GEAR_ENCHANT_COST ? 'disabled' : ''}>
+          附魔💰${GEAR_ENCHANT_COST}
         </button>
       </div>
     `;
@@ -1500,8 +1550,8 @@ function renderMarket(): void {
     card.innerHTML = `
       <span class="sale-badge">${item.badge}</span>
       <div>
-        <div class="tech-head"><span>${item.icon} ${item.name}</span></div>
-        <div class="tech-desc" style="min-height:22px;color:#e2e8f0;margin-top:3px;">${item.desc}</div>
+        <div class="tech-head" style="padding-right:28px;"><span>${item.icon} ${item.name}</span></div>
+        <div class="tech-desc" style="min-height:20px;color:#e2e8f0;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.desc}</div>
       </div>
       <button class="shop-buy-btn" style="padding:6px 8px;font-size:11px;" ${sold || !canAfford ? 'disabled' : ''}>
         ${sold ? '✅ 已售罄' : `购买 · ${item.currency === 'dia' ? '💎' : '💰'}${item.cost.toLocaleString()}`}
@@ -1509,17 +1559,30 @@ function renderMarket(): void {
     `;
     card.querySelector('button')!.addEventListener('click', () => {
       if (sold || !canAfford) return;
-      if (item.currency === 'dia') save.credits -= item.cost;
-      else save.gold -= item.cost;
-      save.marketBought.push(item.id);
-      item.grant();
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderMarket();
-      updateTopBarAndDots();
-      showToast(`🛒 购买成功：${item.name}！`);
+      const doBuy = () => {
+        if (item.currency === 'dia') save.credits -= item.cost;
+        else save.gold -= item.cost;
+        save.marketBought.push(item.id);
+        item.grant();
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderMarket();
+        updateTopBarAndDots();
+        showToast(`🛒 购买成功：${item.name}！`);
+      };
+      if (item.currency === 'dia' && item.cost >= 500) {
+        openConfirmModal({
+          tag: '每日黑市确认',
+          title: `🛒 确认购买【${item.name}】？`,
+          desc: `将消耗 💎${item.cost.toLocaleString()} 购买：${item.desc}。`,
+          confirmText: `确认购买 💎${item.cost}`,
+          onConfirm: doBuy
+        });
+        return;
+      }
+      doBuy();
     });
     grid.appendChild(card);
   }
@@ -1530,8 +1593,8 @@ const COMMANDER_PACKS = [
     id: 'pk_starter_free',
     icon: '🎁',
     name: '指挥官启航免费礼',
-    desc: '免费领取：💰 2,000 金币 + 💎 100 钻石 + 🧡 传说宝石×1',
-    badge: '免费限1次',
+    desc: '💰2,000 + 💎100 + 🧡传说宝石×1',
+    badge: '免费1次',
     costDia: 0,
     grant: () => {
       save.gold += 2000;
@@ -1545,7 +1608,7 @@ const COMMANDER_PACKS = [
     id: 'pk_gold_surge',
     icon: '💰',
     name: '战备金币暴击箱',
-    desc: '💰 15,000 金币 + 🔥 60 熔炼炉火（速升锻造）',
+    desc: '💰15,000 + 🔥60炉火（速升锻造）',
     badge: '超值特惠',
     costDia: 480,
     grant: () => {
@@ -1557,7 +1620,7 @@ const COMMANDER_PACKS = [
     id: 'pk_mythic_vip',
     icon: '👑',
     name: '典藏星核尊享礼盒',
-    desc: '必得 👑 典藏星核×2 + 💰 10,000 金币 + 🎖️ 1,000 战令XP',
+    desc: '👑典藏×2 + 💰10,000 + 🎖️1000XP',
     badge: '限购1次',
     costDia: 2680,
     grant: () => {
@@ -1573,7 +1636,7 @@ const COMMANDER_PACKS = [
     id: 'pk_growth_fund',
     icon: '🌟',
     name: '防线星级成长基金',
-    desc: '总星 ≥ 15★ 领 💎 680 钻 + 💰 10,000 金',
+    desc: '总星≥15★ 领💎680 + 💰10,000',
     badge: '成长返利',
     costDia: 0,
     reqStars: 15,
@@ -1623,16 +1686,16 @@ function renderPacks(): void {
     'border-color:#ffd43b;background:linear-gradient(180deg,#2a2146,#181933);display:flex;flex-direction:column;gap:8px;';
   card.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <div>
-        <div style="font-size:14px;font-weight:900;color:#fef08a;">👑 指挥官至尊月卡 <span style="font-size:10px;background:#f59e0b;color:#141824;padding:1px 6px;border-radius:999px;margin-left:4px;">${active ? `生效中 · 剩${daysLeft}天` : '尊享特权'}</span></div>
-        <div class="muted-xs" style="color:#fde68a;margin-top:2px;">指挥官专属尊享特权 · 每日领钻极速推图</div>
+      <div style="min-width:0;">
+        <div style="font-size:14px;font-weight:900;color:#fef08a;white-space:nowrap;">👑 指挥官至尊月卡 <span style="font-size:10px;background:#f59e0b;color:#141824;padding:1px 6px;border-radius:999px;margin-left:4px;">${active ? `生效中·剩${daysLeft}天` : '尊享特权'}</span></div>
+        <div class="muted-xs" style="color:#fde68a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">指挥官专属尊享特权 · 每日领钻极速推图</div>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:11px;color:#e2e8f0;">
-      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">⚡ <strong>2x 极速战斗</strong>（立解锁）</div>
-      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">🤖 <strong>AI 自动选卡</strong>（挂机推图）</div>
-      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">💎 <strong>每日 100钻 + 2000金</strong></div>
-      <div style="background:rgba(15,23,46,0.65);padding:5px 7px;border-radius:8px;">⚡ <strong>扫荡10次 · 双倍5次</strong></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:10.5px;color:#e2e8f0;">
+      <div style="background:rgba(15,23,46,0.65);padding:5px 6px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚡ <strong>2x极速战斗</strong>·立解锁</div>
+      <div style="background:rgba(15,23,46,0.65);padding:5px 6px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🤖 <strong>AI自动选卡</strong>·挂机推</div>
+      <div style="background:rgba(15,23,46,0.65);padding:5px 6px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">💎 <strong>每日100钻+2000金</strong></div>
+      <div style="background:rgba(15,23,46,0.65);padding:5px 6px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">⚡ <strong>扫荡10次·双倍5次</strong></div>
     </div>
     <div style="display:flex;gap:6px;">
       ${
@@ -1653,16 +1716,25 @@ function renderPacks(): void {
         showToast(`💎 钻石不足（需 ${costDia.toLocaleString()} 钻，也可先点击右侧免费体验 24h）`, true);
         return;
       }
-      save.credits -= costDia;
-      save.monthlyCardExpiry = Date.now() + 30 * 86400000;
-      save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
-      save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      refreshAllLobbyViews();
-      showToast('👑 指挥官至尊月卡（30天）已激活！2x加速、自动选卡、扫荡翻倍全部解锁！');
+      openConfirmModal({
+        tag: '尊享月卡确认',
+        title: '👑 确认兑换指挥官至尊月卡？',
+        desc: `将消耗 💎${costDia.toLocaleString()} 开通 30 天特权：立享 2x 极速战斗、AI 自动选卡、扫荡 10 次、双倍 5 次及每日领取 💎100 + 💰2,000。`,
+        confirmText: `确认兑换 💎${costDia}`,
+        onConfirm: () => {
+          if (save.credits < costDia) return;
+          save.credits -= costDia;
+          save.monthlyCardExpiry = Date.now() + 30 * 86400000;
+          save.sweepLeft = Math.min(10, (save.sweepLeft || 0) + 5);
+          save.doubleClaimLeft = Math.min(5, (save.doubleClaimLeft || 0) + 2);
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.unlock();
+          sound.playOverdrive();
+          refreshAllLobbyViews();
+          showToast('👑 指挥官至尊月卡（30天）已激活！2x加速、自动选卡、扫荡翻倍全部解锁！');
+        }
+      });
     });
   }
   const trialBtn = card.querySelector('#btn-mc-trial');
@@ -1718,25 +1790,38 @@ function renderPacks(): void {
     row.innerHTML = `
       <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
         <div class="pass-tier-badge" style="border-color:#ffd43b;font-size:20px;flex-shrink:0;">${pk.icon}</div>
-        <div style="min-width:0;">
-          <div style="font-size:12px;font-weight:900;">${pk.name} <span class="gold" style="font-size:10px;">[${pk.badge}]</span></div>
-          <div class="muted-xs">${pk.desc}</div>
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pk.name} <span class="gold" style="font-size:10px;">[${pk.badge}]</span></div>
+          <div class="muted-xs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pk.desc}</div>
         </div>
       </div>
-      <button class="btn-mini ${!disabled ? 'gold-btn' : 'ghost-tool'}" ${disabled ? 'disabled' : ''}>${btnText}</button>
+      <button class="btn-mini ${!disabled ? 'gold-btn' : 'ghost-tool'}" style="flex-shrink:0;" ${disabled ? 'disabled' : ''}>${btnText}</button>
     `;
     row.querySelector('button')!.addEventListener('click', () => {
       if (disabled) return;
-      if (pk.costDia > 0) save.credits -= pk.costDia;
-      save.claimedPacks.push(pk.id);
-      pk.grant();
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderPacks();
-      updateTopBarAndDots();
-      showToast(`🎁 成功领取【${pk.name}】！`);
+      const doClaimPack = () => {
+        if (pk.costDia > 0) save.credits -= pk.costDia;
+        save.claimedPacks.push(pk.id);
+        pk.grant();
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderPacks();
+        updateTopBarAndDots();
+        showToast(`🎁 成功领取【${pk.name}】！`);
+      };
+      if (pk.costDia >= 500) {
+        openConfirmModal({
+          tag: '军备礼包确认',
+          title: `👑 确认兑换【${pk.name}】？`,
+          desc: `将消耗 💎${pk.costDia.toLocaleString()} 兑换：${pk.desc}。`,
+          confirmText: `确认兑换 💎${pk.costDia}`,
+          onConfirm: doClaimPack
+        });
+        return;
+      }
+      doClaimPack();
     });
     list.appendChild(row);
   }
@@ -1766,7 +1851,7 @@ function renderGems(): void {
 
   $<HTMLButtonElement>('btn-draw-gem').disabled = save.credits < GEM_DRAW_COST;
   $<HTMLButtonElement>('btn-draw10-gem').disabled = save.credits < GEM_DRAW10_COST;
-  $('gacha-pity-text').textContent = `保底 👑典藏：${save.gachaPity} / ${GACHA_PITY_MAX}`;
+  $('gacha-pity-text').textContent = `保底 👑典藏 ${save.gachaPity}/${GACHA_PITY_MAX}`;
   $('gacha-pity-fill').style.width = `${Math.min(100, (save.gachaPity / GACHA_PITY_MAX) * 100)}%`;
 
   // Live merge & smelt status on tool buttons
@@ -1858,15 +1943,33 @@ function renderGems(): void {
           )
         : [];
     const canStarUp = selGem.rarity === 'mythic' && curStars < 5 && spareMythics.length >= 2;
+    const compactGemDesc = (selGem.desc || '')
+      .replace(/每击杀僵尸回复防线血量/g, '击杀僵尸回防线血量')
+      .replace(/无视敌人闪避/g, '无视闪避')
+      .replace(/（克制刺客）/g, '（克刺客）')
+      .replace(/所有大招冷却缩短/g, '全大招冷却缩短')
+      .replace(/防线受到的僵尸伤害/g, '防线受击伤害减免')
+      .replace(/无视敌人护甲与抗性/g, '无视护甲与元素抗性')
+      .replace(/对尸王 BOSS 伤害/g, '对尸王BOSS伤害');
+    const tagsHtml = [
+      eq ? '<span class="gem-inspector-tag eq">已镶嵌</span>' : '',
+      locked ? '<span class="gem-inspector-tag lock">🔒已锁</span>' : '',
+      selGem.rarity === 'mythic' && curStars < 5
+        ? `<span class="gem-inspector-tag">余典藏 ${spareMythics.length}/2</span>`
+        : ''
+    ]
+      .filter(Boolean)
+      .join('');
     inspector.classList.remove('hidden');
     inspector.innerHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:900;">💎 ${selGem.name}${curStars > 0 ? ` <span class="gold">${'★'.repeat(curStars)}</span>` : ''}</div>
-        <div class="muted-xs">${selGem.desc}</div>
+      <div class="gem-inspector-head">
+        <div class="gem-inspector-title">💎 ${selGem.name}${curStars > 0 ? ` <span class="gold">${'★'.repeat(curStars)}</span>` : ''}</div>
+        ${tagsHtml ? `<div class="gem-inspector-tags">${tagsHtml}</div>` : ''}
       </div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+      <div class="gem-inspector-desc">${compactGemDesc}</div>
+      <div class="gem-inspector-actions">
         <button id="insp-equip" class="btn-mini gold-btn">${eq ? '卸下' : '镶嵌'}</button>
-        ${selGem.rarity === 'mythic' && curStars < 5 ? `<button id="insp-starup" class="btn-mini crimson-btn" ${canStarUp ? '' : 'disabled'}>🌟升星(耗2典藏)</button>` : ''}
+        ${selGem.rarity === 'mythic' && curStars < 5 ? `<button id="insp-starup" class="btn-mini crimson-btn" title="消耗2颗多余典藏星核升星" ${canStarUp ? '' : 'disabled'}>🌟升星</button>` : ''}
         <button id="insp-lock" class="btn-mini ghost-tool">${locked ? '🔓解锁' : '🔒锁定'}</button>
         <button id="insp-reforge" class="btn-mini sky-tool" ${!canAffordReforge ? 'disabled' : ''}>${reforgeLabel}</button>
         ${!eq && !locked ? `<button id="insp-salvage" class="btn-mini ghost-tool">分解</button>` : ''}
@@ -1876,25 +1979,34 @@ function renderGems(): void {
     if (starBtn) {
       starBtn.addEventListener('click', () => {
         if (!canStarUp) return;
-        const eatIds = new Set(spareMythics.slice(0, 2).map((x) => x.uid));
-        save.gems = save.gems.filter((x) => !eatIds.has(x.uid));
-        selGem.stars = curStars + 1;
-        const nextVal = Math.max(selGem.value + 1, Math.round(selGem.value * 1.18));
-        selGem.value =
-          selGem.stat === 'cooldown'
-            ? Math.min(35, nextVal)
-            : selGem.stat === 'wallArmor'
-              ? Math.min(45, nextVal)
-              : nextVal;
         const m = GEM_STAT_META[selGem.stat];
-        selGem.desc = `${m.short} ${m.fmt(selGem.value)}（★${selGem.stars}突破）`;
-        persistSave(save);
-        engine.updateSaveRef(save);
-        sound.unlock();
-        sound.playOverdrive();
-        renderGems();
-        updateTopBarAndDots();
-        showToast(`🌟 典藏星核突破至 ★${selGem.stars}！属性暴涨至 ${m.fmt(selGem.value)}！`);
+        const previewVal = Math.max(selGem.value + 1, Math.round(selGem.value * 1.18));
+        const clampedNext =
+          selGem.stat === 'cooldown'
+            ? Math.min(35, previewVal)
+            : selGem.stat === 'wallArmor'
+              ? Math.min(45, previewVal)
+              : previewVal;
+        openConfirmModal({
+          tag: '典藏升星确认',
+          title: `🌟 确认突破至 ★${curStars + 1}？`,
+          desc: `将永久消耗 2 颗多余未锁定的典藏星核，使【${selGem.name}】属性提升：${m.fmt(selGem.value)} → ${m.fmt(clampedNext)}。`,
+          confirmText: '确认升星',
+          onConfirm: () => {
+            const eatIds = new Set(spareMythics.slice(0, 2).map((x) => x.uid));
+            save.gems = save.gems.filter((x) => !eatIds.has(x.uid));
+            selGem.stars = curStars + 1;
+            selGem.value = clampedNext;
+            selGem.desc = `${m.short} ${m.fmt(selGem.value)}（★${selGem.stars}突破）`;
+            persistSave(save);
+            engine.updateSaveRef(save);
+            sound.unlock();
+            sound.playOverdrive();
+            renderGems();
+            updateTopBarAndDots();
+            showToast(`🌟 典藏星核突破至 ★${selGem.stars}！属性暴涨至 ${m.fmt(selGem.value)}！`);
+          }
+        });
       });
     }
     $('insp-equip').addEventListener('click', () => {
@@ -1959,18 +2071,32 @@ function renderGems(): void {
     if (salvBtn) {
       salvBtn.addEventListener('click', () => {
         const rate = GEM_SMELT_RATES[selGem.rarity];
-        save.gems = save.gems.filter((x) => x.uid !== selGem.uid);
-        save.credits += rate.dia;
-        save.gold += rate.gold;
-        save.smeltCharge = (save.smeltCharge || 0) + rate.fire;
-        selectedGemUid = null;
-        persistSave(save);
-        engine.updateSaveRef(save);
-        sound.unlock();
-        sound.playPickup(1.3);
-        renderGems();
-        updateTopBarAndDots();
-        showToast(`🔥 已分解宝石：返还 💎+${rate.dia} · 💰+${rate.gold.toLocaleString()} · 🔥炉火+${rate.fire}`);
+        const doSalvage = () => {
+          save.gems = save.gems.filter((x) => x.uid !== selGem.uid);
+          save.credits += rate.dia;
+          save.gold += rate.gold;
+          save.smeltCharge = (save.smeltCharge || 0) + rate.fire;
+          selectedGemUid = null;
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.unlock();
+          sound.playPickup(1.3);
+          renderGems();
+          updateTopBarAndDots();
+          showToast(`🔥 已分解宝石：返还 💎+${rate.dia} · 💰+${rate.gold.toLocaleString()} · 🔥炉火+${rate.fire}`);
+        };
+        if (selGem.rarity === 'epic' || selGem.rarity === 'legendary' || selGem.rarity === 'mythic') {
+          openConfirmModal({
+            tag: '高阶宝石分解确认',
+            title: `⚠️ 确认分解【${selGem.name}】？`,
+            desc: `高阶宝石分解后无法找回！预计返还 💎+${rate.dia} · 💰+${rate.gold.toLocaleString()} · 🔥炉火+${rate.fire}。`,
+            confirmText: '确认分解',
+            danger: true,
+            onConfirm: doSalvage
+          });
+          return;
+        }
+        doSalvage();
       });
     }
   } else {
@@ -2033,7 +2159,7 @@ function renderRewards(): void {
 
   const loginGrid = $('login-7d-grid');
   if (!all7Done) {
-    $('login-cal-title').innerHTML = `📅 新手七日豪礼 (<span id="login-7d-prog">${save.loginDaysClaimed}</span>/7)`;
+    $('login-cal-title').innerHTML = `📅 七日豪礼 (<span id="login-7d-prog">${save.loginDaysClaimed}</span>/7)`;
     dailyBtn.textContent = claimedToday ? '✅ 今日已签' : `🎁 领第${save.loginDaysClaimed + 1}天`;
     loginGrid.innerHTML = LOGIN_REWARDS_7D.map((r) => {
       const done = r.day <= save.loginDaysClaimed;
@@ -2050,7 +2176,7 @@ function renderRewards(): void {
     const mDay = save.monthlyLoginDay || 0;
     const weekIdx = Math.min(3, Math.floor(mDay / 7));
     const weekSlice = LOGIN_REWARDS_28D.slice(weekIdx * 7, weekIdx * 7 + 7);
-    $('login-cal-title').innerHTML = `📅 28天月度循环签到 (<span id="login-7d-prog">${mDay}</span>/28)`;
+    $('login-cal-title').innerHTML = `📅 月度循环签到 (<span id="login-7d-prog">${mDay}</span>/28)`;
     dailyBtn.textContent = claimedToday ? '✅ 今日已签' : `🎁 签第${(mDay % 28) + 1}天`;
     loginGrid.innerHTML = weekSlice
       .map((r) => {
@@ -2109,11 +2235,11 @@ function renderDailyQuests(): void {
     row.className = `pass-row ${ready ? 'ready' : ''}`;
     row.innerHTML = `
       <div style="flex:1;min-width:0;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;">
-          <span>📆 ${q.title}</span>
-          <span class="gold">+💎${q.diamonds} 💰${q.gold}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:900;white-space:nowrap;">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">📆 ${q.title}</span>
+          <span class="gold" style="flex-shrink:0;">+💎${q.diamonds} 💰${q.gold}</span>
         </div>
-        <div class="muted-xs">${q.desc}（${Math.min(cur, q.target)}/${q.target}）· 战令+${q.passXp}XP</div>
+        <div class="muted-xs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${q.desc}(${Math.min(cur, q.target)}/${q.target}) · 战令+${q.passXp}XP</div>
         <div class="dps-track" style="margin-top:4px;"><div class="dps-fill" style="width:${pct.toFixed(0)}%"></div></div>
       </div>
       <button class="btn-mini ${ready ? 'gold-btn' : 'ghost-tool'}" ${ready ? '' : 'disabled'}>
@@ -2154,11 +2280,11 @@ function renderBattlePass(): void {
     const row = document.createElement('div');
     row.className = `pass-row ${ready ? 'ready' : ''}`;
     row.innerHTML = `
-      <div style="display:flex;align-items:center;gap:8px;">
+      <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
         <div class="pass-tier-badge">T${t.tier}</div>
-        <div>
-          <div style="font-size:12px;font-weight:900;">${t.label}</div>
-          <div class="muted-xs">需 ${t.xpRequired.toLocaleString()} 战令 XP</div>
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.label}</div>
+          <div class="muted-xs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">需 ${t.xpRequired.toLocaleString()} 战令 XP</div>
         </div>
       </div>
       <button class="btn-mini ${ready ? 'gold-btn' : 'ghost-tool'}" ${ready ? '' : 'disabled'}>
@@ -2200,11 +2326,11 @@ function renderBounties(): void {
     item.className = `pass-row ${ready ? 'ready' : ''}`;
     item.innerHTML = `
       <div style="flex:1;min-width:0;">
-        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;">
-          <span>🏆 ${b.title}</span>
-          <span class="gold">+💎 ${b.reward}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:900;white-space:nowrap;">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">🏆 ${b.title}</span>
+          <span class="gold" style="flex-shrink:0;">+💎 ${b.reward}</span>
         </div>
-        <div class="muted-xs">${b.desc}（${Math.min(prog.cur, prog.target)} / ${prog.target}）</div>
+        <div class="muted-xs" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.desc} (${Math.min(prog.cur, prog.target)}/${prog.target})</div>
         <div class="dps-track" style="margin-top:4px;"><div class="dps-fill" style="width:${pct.toFixed(0)}%"></div></div>
       </div>
       <button class="btn-mini ${ready ? 'gold-btn' : 'ghost-tool'}" ${ready ? '' : 'disabled'}>
@@ -2912,8 +3038,8 @@ function renderSmeltModal(): void {
   mythicBtn.disabled = charge < 100;
   mythicBtn.textContent =
     charge >= 100
-      ? `👑 消耗 100 炉火锻造【典藏·${GEM_STAT_META[selectedSmeltStat].short}】`
-      : `👑 炉火需满 100 可定向锻造 (${charge}/100)`;
+      ? `👑 100炉火锻造【典藏·${GEM_STAT_META[selectedSmeltStat].short}】`
+      : `👑 炉火满100定向锻造 (${charge}/100)`;
 
   (['common', 'rare', 'epic', 'legendary', 'mythic'] as const).forEach((r) => {
     $(`sm-${r}`).classList.toggle('active', smeltSelection[r]);
@@ -3039,14 +3165,18 @@ function renderWardrobe(): void {
     const prevD = DRONES[(dIdx - 1 + DRONES.length) % DRONES.length];
     const nextD = DRONES[(dIdx + 1) % DRONES.length];
     const dSysLocked = curCmdLv < 8;
+    const droneBaseDmg = 24 + lv * 12;
     const dStage = document.createElement('div');
     dStage.className = 'wardrobe-stage hero-full-stage';
     dStage.style.background = `radial-gradient(circle at 50% 38%, ${d.color}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     dStage.style.borderColor = d.color;
     dStage.innerHTML = `
-      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:15px;font-weight:900;">${d.icon} ${d.name} <span class="muted-xs">(${dIdx + 1}/${DRONES.length})</span></span>
-        <span class="gold" style="font-size:11px;font-weight:900;">${owned ? `Lv.${lv}/${DRONE_MAX_LEVEL}` : '未解锁'}</span>
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;">
+        <span style="font-size:15px;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;">${d.icon} ${d.name} <span class="muted-xs">(${dIdx + 1}/${DRONES.length})</span></span>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <span class="gold" style="font-size:11px;font-weight:900;">${owned ? `Lv.${lv}/${DRONE_MAX_LEVEL}` : '未解锁'}</span>
+          <button id="btn-drone-pure-preview" type="button" class="pure-preview-btn" title="全屏无遮挡纯净鉴赏" aria-label="全屏无遮挡纯净鉴赏">⛶</button>
+        </div>
       </div>
       <div class="stage-arena">
         <div class="stage-halo-ring" style="width:154px;height:154px;border-color:${d.color}55;box-shadow:0 0 28px ${d.color}33;"></div>
@@ -3058,13 +3188,13 @@ function renderWardrobe(): void {
       <div class="wardrobe-stat-box floating-minimal">
         <div class="wardrobe-stat-line gold-accent">武器【${d.skillName}】：${formatCompactLine(d.skillDesc)}</div>
         <div class="wardrobe-stat-line sky-accent">${formatStatTokensHtml(`芯片【${activeChipDef.icon}${activeChipDef.name}】· ${activeChipDef.desc}`)}</div>
-        <div class="wardrobe-stat-line muted-accent">${formatStatTokensHtml(`光环：${formatCompactLine(d.bonusDesc)}`)}</div>
+        <div class="wardrobe-stat-line muted-accent">${formatStatTokensHtml(`光环：${formatCompactLine(d.bonusDesc)} · 火力基伤${droneBaseDmg}`)}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;">
         <button id="btn-stage-dr-eq" class="btn-mini ${dSysLocked ? 'ghost-tool' : eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:5px 8px;font-size:11.5px;" ${dSysLocked || (!owned && !canBuy) ? 'disabled' : ''}>
           ${dSysLocked ? '🔒 指挥官 Lv.8 开启无人机系统' : eq ? '⏸ 取消参战' : owned ? '🛸 部署出战' : priceLabel}
         </button>
-        ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:5px 8px;font-size:11.5px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
+        ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:5px 8px;font-size:11.5px;" title="升级无人机武器火力：每级基础火力伤 +12，战力 +55" ${save.gold < upCost ? 'disabled' : ''}>升级+12伤 💰${upCost.toLocaleString()}</button>` : ''}
       </div>
     `;
     const goPrevD = () => {
@@ -3077,6 +3207,10 @@ function renderWardrobe(): void {
       droneCodexPage = Math.floor(((dIdx + 1) % DRONES.length) / 4);
       renderWardrobe();
     };
+    dStage.querySelector('#btn-drone-pure-preview')!.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPurePreview('drones');
+    });
     dStage.querySelector('#btn-dr-prev')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.05); goPrevD(); });
     dStage.querySelector('#btn-dr-next')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.15); goNextD(); });
     attachStageSwipe(dStage, goPrevD, goNextD);
@@ -3112,21 +3246,35 @@ function renderWardrobe(): void {
         refreshAllLobbyViews();
         return;
       }
-      if (!owned) {
+      const applyDrone = () => {
+        if (!owned) {
+          if (!canBuy) return;
+          if (d.costDiamonds > 0) save.credits -= d.costDiamonds;
+          else save.gold -= d.costGold;
+          save.unlockedDrones.push(d.id);
+          save.droneLevels[d.id] = 1;
+          showToast(`🛸 解锁并部署战术无人机：${d.name}！`);
+        }
+        save.equippedDrone = d.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      };
+      if (!owned && d.costDiamonds >= 500) {
         if (!canBuy) return;
-        if (d.costDiamonds > 0) save.credits -= d.costDiamonds;
-        else save.gold -= d.costGold;
-        save.unlockedDrones.push(d.id);
-        save.droneLevels[d.id] = 1;
-        showToast(`🛸 解锁并部署战术无人机：${d.name}！`);
+        openConfirmModal({
+          tag: '无人机解锁确认',
+          title: `🛸 确认解锁【${d.name}】？`,
+          desc: `将消耗 💎${d.costDiamonds.toLocaleString()} 解锁并部署该无人机（图鉴永久全伤 +0.6%）。`,
+          confirmText: `确认解锁 💎${d.costDiamonds}`,
+          onConfirm: applyDrone
+        });
+        return;
       }
-      save.equippedDrone = d.id;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderWardrobe();
-      refreshAllLobbyViews();
+      applyDrone();
     });
     const dUpBtn = dStage.querySelector('#btn-stage-dr-up');
     if (dUpBtn) {
@@ -3140,6 +3288,7 @@ function renderWardrobe(): void {
         sound.playLevelUp();
         renderWardrobe();
         updateTopBarAndDots();
+        showToast(`🛸 ${d.name} 升至 Lv.${lv + 1}！火力基伤 ${droneBaseDmg} → ${droneBaseDmg + 12} (+12) · 战力 +55`);
       });
     }
     list.appendChild(dStage);
@@ -3153,7 +3302,7 @@ function renderWardrobe(): void {
     droneCodex.innerHTML = `
       <div class="wd-codex-head">
         <span style="color:#fef08a;">🛸 无人机 ${save.unlockedDrones.length}/${DRONES.length} <span style="opacity:0.75;font-weight:700;">(${droneCodexPage + 1}/${dPageCount}页)</span></span>
-        <span style="color:#38bdf8;">总图鉴全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
+        <span style="color:#38bdf8;" title="全图鉴收集上限 +36%">图鉴全伤 +${wdBonusPct.toFixed(1)}%</span>
       </div>
       <div class="wd-codex-bar"><div class="wd-codex-bar-fill" style="width:${dPct.toFixed(1)}%;"></div></div>
       <div class="wd-codex-pager">
@@ -3281,14 +3430,17 @@ function renderWardrobe(): void {
     stage.innerHTML = `
       ${posterLayersHtml}
       <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-        <div>
-          <div style="font-size:15.5px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:10.5px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
-          <div style="font-size:10.5px;color:#fef08a;font-weight:800;margin-top:2px;">${curSk.icon} ${curSk.name}${tierBadgeHtml}</div>
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:15.5px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${h.icon} ${h.name} <span style="font-size:10.5px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
+          <div style="font-size:10.5px;color:#fef08a;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${curSk.icon} ${curSk.name}${tierBadgeHtml}</div>
         </div>
-        <button id="btn-toggle-view-angle" class="view-angle-seg" title="切换正面立绘与战斗背身">
-          <span class="${!previewBackView ? 'on' : ''}">正面</span>
-          <span class="${previewBackView ? 'on' : ''}">背身</span>
-        </button>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button id="btn-hero-pure-preview" type="button" class="pure-preview-btn" title="全屏无遮挡纯净鉴赏" aria-label="全屏无遮挡纯净鉴赏">⛶</button>
+          <button id="btn-toggle-view-angle" class="view-angle-seg" style="flex-shrink:0;" title="切换正面立绘与战斗背身">
+            <span class="${!previewBackView ? 'on' : ''}">正面</span>
+            <span class="${previewBackView ? 'on' : ''}">背身</span>
+          </button>
+        </div>
       </div>
       <div class="stage-arena has-right-rail">
         ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
@@ -3338,6 +3490,10 @@ function renderWardrobe(): void {
       });
       hSkinRail.appendChild(orb);
     }
+    stage.querySelector('#btn-hero-pure-preview')!.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPurePreview('heroes');
+    });
     stage.querySelector('#btn-toggle-view-angle')!.addEventListener('click', () => {
       previewBackView = !previewBackView;
       sound.unlock();
@@ -3358,59 +3514,93 @@ function renderWardrobe(): void {
     const heroEqBtn = stage.querySelector('#btn-stage-hero-eq');
     if (heroEqBtn) heroEqBtn.addEventListener('click', () => {
       if (eqHero || lvLocked) return;
-      if (!ownedHero) {
+      const applyHero = () => {
+        if (!ownedHero) {
+          if (save.credits < h.unlockCost) {
+            showToast(`需通关第 ${h.unlockStageIndex} 关或消耗 💎${h.unlockCost} 解锁【${h.name}】`, true);
+            return;
+          }
+          save.credits -= h.unlockCost;
+          save.unlockedHeroes.push(h.id);
+          showToast(`🦸 解锁并出战新英雄：${h.name}！`);
+        }
+        save.selectedHero = h.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      };
+      if (!ownedHero && h.unlockCost >= 500) {
         if (save.credits < h.unlockCost) {
           showToast(`需通关第 ${h.unlockStageIndex} 关或消耗 💎${h.unlockCost} 解锁【${h.name}】`, true);
           return;
         }
-        save.credits -= h.unlockCost;
-        save.unlockedHeroes.push(h.id);
-        showToast(`🦸 解锁并出战新英雄：${h.name}！`);
+        openConfirmModal({
+          tag: '英雄招募确认',
+          title: `🦸 确认解锁【${h.name}】？`,
+          desc: `将消耗 💎${h.unlockCost.toLocaleString()} 解锁并立即出战该英雄。`,
+          confirmText: `确认解锁 💎${h.unlockCost}`,
+          onConfirm: applyHero
+        });
+        return;
       }
-      save.selectedHero = h.id;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderWardrobe();
-      refreshAllLobbyViews();
+      applyHero();
     });
     const skinEqBtn = stage.querySelector('#btn-stage-skin-eq');
     if (skinEqBtn) skinEqBtn.addEventListener('click', () => {
       if (skEq) return;
-      if (!skOwned) {
+      const applyHeroSkin = () => {
+        if (!skOwned) {
+          if (save.credits < curSk.cost) {
+            showToast(`需要 💎${curSk.cost} 解锁【${h.name}】专属皮肤【${curSk.name}】`, true);
+            return;
+          }
+          save.credits -= curSk.cost;
+          save.unlockedSkins.push(curSk.id);
+          showToast(`🎭 解锁【${h.name}】专属皮肤：${curSk.name}！`);
+        }
+        if (!save.equippedSkinsByHero) {
+          save.equippedSkinsByHero = {
+            vanguard: 'vanguard_default',
+            pyro: 'pyro_default',
+            frost: 'frost_default',
+            void: 'void_default',
+            valkyrie: 'valkyrie_default',
+            alchemist: 'alchemist_default',
+            sakura: 'sakura_default',
+            stella: 'stella_default',
+            swordlord: 'swordlord_default',
+            feitian: 'feitian_default',
+            wukong: 'wukong_default',
+            change: 'change_default'
+          };
+        }
+        save.equippedSkinsByHero[h.id] = curSk.id;
+        if (save.selectedHero === h.id) save.equippedSkin = curSk.id;
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playOverdrive();
+        renderWardrobe();
+        refreshAllLobbyViews();
+      };
+      if (!skOwned && curSk.cost >= 500) {
         if (save.credits < curSk.cost) {
           showToast(`需要 💎${curSk.cost} 解锁【${h.name}】专属皮肤【${curSk.name}】`, true);
           return;
         }
-        save.credits -= curSk.cost;
-        save.unlockedSkins.push(curSk.id);
-        showToast(`🎭 解锁【${h.name}】专属皮肤：${curSk.name}！`);
+        openConfirmModal({
+          tag: '皮肤解锁确认',
+          title: `🎭 确认解锁【${curSk.name}】？`,
+          desc: `将消耗 💎${curSk.cost.toLocaleString()} 解锁【${h.name}】专属皮肤并立即穿戴（${formatCompactSkinBonus(curSk.bonusDesc)}）。`,
+          confirmText: `确认解锁 💎${curSk.cost}`,
+          onConfirm: applyHeroSkin
+        });
+        return;
       }
-      if (!save.equippedSkinsByHero) {
-        save.equippedSkinsByHero = {
-          vanguard: 'vanguard_default',
-          pyro: 'pyro_default',
-          frost: 'frost_default',
-          void: 'void_default',
-          valkyrie: 'valkyrie_default',
-          alchemist: 'alchemist_default',
-          sakura: 'sakura_default',
-          stella: 'stella_default',
-          swordlord: 'swordlord_default',
-          feitian: 'feitian_default',
-          wukong: 'wukong_default',
-          change: 'change_default'
-        };
-      }
-      save.equippedSkinsByHero[h.id] = curSk.id;
-      if (save.selectedHero === h.id) save.equippedSkin = curSk.id;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderWardrobe();
-      refreshAllLobbyViews();
+      applyHeroSkin();
     });
     list.appendChild(stage);
 
@@ -3423,7 +3613,7 @@ function renderWardrobe(): void {
     heroCodex.innerHTML = `
       <div class="wd-codex-head">
         <span style="color:#fef08a;">🦸 英雄 ${save.unlockedHeroes.length}/${HEROES.length} · 皮肤 ${ownedHeroSkins}/${totalHeroSkins} <span style="opacity:0.75;font-weight:700;">(${heroCodexPage + 1}/${hPageCount}页)</span></span>
-        <span style="color:#38bdf8;">总图鉴全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
+        <span style="color:#38bdf8;" title="全图鉴收集上限 +36%">图鉴全伤 +${wdBonusPct.toFixed(1)}%</span>
       </div>
       <div class="wd-codex-bar"><div class="wd-codex-bar-fill" style="width:${hSkinPct.toFixed(1)}%;"></div></div>
       <div class="wd-codex-pager">
@@ -3476,9 +3666,12 @@ function renderWardrobe(): void {
     const pEq = save.equippedPet === pPet.id;
     const pLv = save.petLevels[pPet.id] || 1;
     const pUpCost = getPetUpgradeCost(pLv);
-    const pSkinPreview = previewPetSkinId
-      ? PET_SKINS.find((s) => s.id === previewPetSkinId) || null
-      : getEquippedPetSkin(pPet.id, save.equippedPetSkins);
+    const pSkinPreview =
+      previewPetSkinId === '__default__'
+        ? null
+        : previewPetSkinId
+          ? PET_SKINS.find((s) => s.id === previewPetSkinId) || null
+          : getEquippedPetSkin(pPet.id, save.equippedPetSkins);
     const pStageImg = pSkinPreview?.sprite || pPet.sprite || '';
     const pStageName = pSkinPreview ? `${pSkinPreview.icon} ${pSkinPreview.name}` : `${pPet.icon} ${pPet.name}`;
     const pStageColor = pSkinPreview?.ringColor || pPet.color;
@@ -3518,6 +3711,7 @@ function renderWardrobe(): void {
             ? './assets/bg_tier_classic.webp'
             : './assets/bg_tier_leg.webp';
     const showPetSkinCta = Boolean(!pSysLocked && pSkinPreview && !pSkinEq);
+    const petBaseDmg = 42 + pLv * 20;
     const petLine1Html = pSkinPreview
       ? formatStatTokensHtml(`皮肤加成：${formatCompactSkinBonus(pSkinPreview.bonusDesc)}`)
       : formatCompactLine(`技能【${pPet.skillName}】：${pPet.skillDesc}`);
@@ -3527,9 +3721,12 @@ function renderWardrobe(): void {
           ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>`
           : `<img src="${pTierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
       }
-      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
-        <span style="font-size:15px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${pStageName}${pTierBadge} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
-        <span class="gold" style="font-size:11px;font-weight:900;flex-shrink:0;">${pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap;">
+        <span style="font-size:15px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);min-width:0;overflow:hidden;text-overflow:ellipsis;">${pStageName}${pTierBadge} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <span class="gold" style="font-size:11px;font-weight:900;">${pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
+          <button id="btn-pet-pure-preview" type="button" class="pure-preview-btn" title="全屏无遮挡纯净鉴赏" aria-label="全屏无遮挡纯净鉴赏">⛶</button>
+        </div>
       </div>
       <div class="stage-arena ${petSkinsForPet.length > 0 ? 'has-right-rail' : ''}">
         ${isPetCollectorPoster ? '' : `<div class="stage-halo-ring" style="border-color:${pStageColor}55;box-shadow:0 0 28px ${pStageColor}33;"></div>`}
@@ -3538,7 +3735,7 @@ function renderWardrobe(): void {
       </div>
       <div class="wardrobe-stat-box floating-minimal">
         <div class="wardrobe-stat-line ${pSkinPreview ? 'gold-accent' : 'primary'}">${petLine1Html}</div>
-        <div class="wardrobe-stat-line sky-accent">${formatStatTokensHtml(`光环：${formatCompactLine(pPet.bonusDesc)}`)}</div>
+        <div class="wardrobe-stat-line sky-accent">${formatStatTokensHtml(`光环：${formatCompactLine(pPet.bonusDesc)} · 宠技基伤${petBaseDmg}`)}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${showPetSkinCta || (!pSysLocked && pOwned && pLv < PET_MAX_LEVEL) ? '1fr 1fr' : '1fr'};gap:6px;">
         <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:5px 6px;font-size:11.5px;" ${pSysLocked || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
@@ -3550,11 +3747,15 @@ function renderWardrobe(): void {
                 ${!pOwned ? '🔒 先领养战宠' : pSkinLvLocked ? `🔒 皮肤Lv.${pSkinReqLv}` : pSkinOwned ? '🎭 穿戴该皮肤' : `💎${pSkinPreview.cost} 解锁皮肤`}
               </button>`
             : !pSysLocked && pOwned && pLv < PET_MAX_LEVEL
-              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:5px 6px;font-size:11.5px;" ${save.gold < pUpCost ? 'disabled' : ''}>升技 💰${pUpCost.toLocaleString()}</button>`
+              ? `<button id="btn-stage-pet-up" class="btn-mini gold-btn" style="padding:5px 6px;font-size:11.5px;" title="升级战宠主动技能：每级基础宠技伤 +20，战力 +60（上限Lv.20）" ${save.gold < pUpCost ? 'disabled' : ''}>升技+20伤 💰${pUpCost.toLocaleString()}</button>`
               : ''
         }
       </div>
     `;
+    pStage.querySelector('#btn-pet-pure-preview')!.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPurePreview('pets');
+    });
     const goPrevP = () => {
       previewPetId = prevP.id;
       previewPetSkinId = null;
@@ -3628,46 +3829,80 @@ function renderWardrobe(): void {
         refreshAllLobbyViews();
         return;
       }
-      if (!pOwned) {
-        if (save.credits < pPet.cost) {
-          showToast(`需要 💎${pPet.cost} 领养宠物【${pPet.name}】`, true);
-          return;
-        }
-        save.credits -= pPet.cost;
-        save.unlockedPets.push(pPet.id);
-        save.petLevels[pPet.id] = 1;
-        showToast(`🐾 成功领养战斗宠物：${pPet.name}！`);
-      }
-      save.equippedPet = pPet.id;
-      persistSave(save);
-      engine.updateSaveRef(save);
-      sound.unlock();
-      sound.playOverdrive();
-      renderWardrobe();
-      refreshAllLobbyViews();
-    });
-    const pSkinBtn = pStage.querySelector('#btn-stage-petskin-eq');
-    if (pSkinBtn && pSkinPreview) {
-      pSkinBtn.addEventListener('click', () => {
-        if (pSkinEq || pSkinLvLocked) return;
-        if (!save.unlockedPetSkins) save.unlockedPetSkins = [];
-        if (!save.equippedPetSkins) save.equippedPetSkins = {};
-        if (!pSkinOwned) {
-          if (save.credits < pSkinPreview.cost) {
-            showToast(`需要 💎${pSkinPreview.cost} 解锁战宠皮肤【${pSkinPreview.name}】`, true);
+      const applyPet = () => {
+        if (!pOwned) {
+          if (save.credits < pPet.cost) {
+            showToast(`需要 💎${pPet.cost} 领养宠物【${pPet.name}】`, true);
             return;
           }
-          save.credits -= pSkinPreview.cost;
-          save.unlockedPetSkins.push(pSkinPreview.id);
-          showToast(`✨ 解锁战宠皮肤：${pSkinPreview.name}！`);
+          save.credits -= pPet.cost;
+          save.unlockedPets.push(pPet.id);
+          save.petLevels[pPet.id] = 1;
+          showToast(`🐾 成功领养战斗宠物：${pPet.name}！`);
         }
-        save.equippedPetSkins[pPet.id] = pSkinPreview.id;
+        save.equippedPet = pPet.id;
         persistSave(save);
         engine.updateSaveRef(save);
         sound.unlock();
         sound.playOverdrive();
         renderWardrobe();
         refreshAllLobbyViews();
+      };
+      if (!pOwned && pPet.cost >= 500) {
+        if (save.credits < pPet.cost) {
+          showToast(`需要 💎${pPet.cost} 领养宠物【${pPet.name}】`, true);
+          return;
+        }
+        openConfirmModal({
+          tag: '战宠领养确认',
+          title: `🐾 确认领养【${pPet.name}】？`,
+          desc: `将消耗 💎${pPet.cost.toLocaleString()} 领养并立即出战该战宠（${formatCompactLine(pPet.bonusDesc)}）。`,
+          confirmText: `确认领养 💎${pPet.cost}`,
+          onConfirm: applyPet
+        });
+        return;
+      }
+      applyPet();
+    });
+    const pSkinBtn = pStage.querySelector('#btn-stage-petskin-eq');
+    if (pSkinBtn && pSkinPreview) {
+      pSkinBtn.addEventListener('click', () => {
+        if (pSkinEq || pSkinLvLocked) return;
+        const applyPetSkin = () => {
+          if (!save.unlockedPetSkins) save.unlockedPetSkins = [];
+          if (!save.equippedPetSkins) save.equippedPetSkins = {};
+          if (!pSkinOwned) {
+            if (save.credits < pSkinPreview.cost) {
+              showToast(`需要 💎${pSkinPreview.cost} 解锁战宠皮肤【${pSkinPreview.name}】`, true);
+              return;
+            }
+            save.credits -= pSkinPreview.cost;
+            save.unlockedPetSkins.push(pSkinPreview.id);
+            showToast(`✨ 解锁战宠皮肤：${pSkinPreview.name}！`);
+          }
+          save.equippedPetSkins[pPet.id] = pSkinPreview.id;
+          persistSave(save);
+          engine.updateSaveRef(save);
+          sound.unlock();
+          sound.playOverdrive();
+          renderWardrobe();
+          refreshAllLobbyViews();
+        };
+        if (!pSkinOwned && pSkinPreview.cost >= 500) {
+          if (save.credits < pSkinPreview.cost) {
+            showToast(`需要 💎${pSkinPreview.cost} 解锁战宠皮肤【${pSkinPreview.name}】`, true);
+            return;
+          }
+          openConfirmModal({
+            tag: '战宠皮肤确认',
+            title: `✨ 确认解锁【${pSkinPreview.name}】？`,
+            desc: `将消耗 💎${pSkinPreview.cost.toLocaleString()} 解锁并穿戴该战宠皮肤（${formatCompactSkinBonus(pSkinPreview.bonusDesc)}）。`,
+            confirmText: `确认解锁 💎${pSkinPreview.cost}`,
+            onConfirm: applyPetSkin
+          });
+          return;
+        }
+        applyPetSkin();
       });
     }
     const pUpBtn = pStage.querySelector('#btn-stage-pet-up');
@@ -3682,6 +3917,7 @@ function renderWardrobe(): void {
         sound.playLevelUp();
         renderWardrobe();
         updateTopBarAndDots();
+        showToast(`🐾 ${pPet.name} 升技至 Lv.${pLv + 1}！宠技基伤 ${petBaseDmg} → ${petBaseDmg + 20} (+20) · 战力 +60`);
       });
     }
     list.appendChild(pStage);
@@ -3739,7 +3975,7 @@ function renderWardrobe(): void {
       subBody.innerHTML = `
         <div class="wd-codex-head">
           <span style="color:#fef08a;">🐾 战宠 ${save.unlockedPets.length}/${PETS.length} · 宠皮 ${ownedPetSkins}/${PET_SKINS.length} <span style="opacity:0.75;font-weight:700;">(${petCodexPage + 1}/${pPageCount}页)</span></span>
-          <span style="color:#38bdf8;">总图鉴全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
+          <span style="color:#38bdf8;" title="全图鉴收集上限 +36%">图鉴全伤 +${wdBonusPct.toFixed(1)}%</span>
         </div>
         <div class="wd-codex-bar"><div class="wd-codex-bar-fill" style="width:${pPct.toFixed(1)}%;"></div></div>
         <div class="wd-codex-pager">
@@ -3927,6 +4163,187 @@ function renderWardrobe(): void {
   }
 }
 
+// Fullscreen Pure Unobstructed Art Showcase (0 UI / 0 Watermark)
+let purePreviewKind: 'heroes' | 'pets' | 'drones' | null = null;
+let purePreviewHintTimer: number | null = null;
+
+function renderPurePreview(): void {
+  if (!purePreviewKind) return;
+  const stageEl = $('pure-preview-stage');
+  if (purePreviewKind === 'heroes') {
+    const h = HEROES.find((x) => x.id === previewHeroId) || HEROES[0];
+    const heroSkins = HERO_SKINS.filter((s) => s.heroId === h.id);
+    const equippedSkin = getEquippedSkinForHero(h.id, save.equippedSkinsByHero);
+    const curSk = heroSkins.find((s) => s.id === previewSkinId) || equippedSkin;
+    const isPoster = Boolean(curSk.fullPoster && !previewBackView);
+    if (isPoster) {
+      stageEl.style.background = `radial-gradient(ellipse at 50% 48%, ${curSk.haloColor}38 0%, #070d1f 64%, #030610 100%)`;
+      stageEl.innerHTML = `<img src="./${curSk.fullPoster}" alt="" class="pure-preview-poster" />`;
+    } else {
+      const tierBg =
+        curSk.cost === 0
+          ? './assets/bg_tier_default.webp'
+          : curSk.tier === 'mythic'
+            ? './assets/bg_tier_mythic.webp'
+            : curSk.tier === 'legendary'
+              ? './assets/bg_tier_leg.webp'
+              : curSk.tier === 'epic'
+                ? './assets/bg_tier_epic.webp'
+                : './assets/bg_tier_classic.webp';
+      const backPath = curSk.battleBackSprite || `assets/hero_${h.id}_back.webp`;
+      const imgSrc = previewBackView ? backPath : curSk.sprite || h.sprite;
+      stageEl.style.background = '#040712';
+      stageEl.innerHTML = `
+        <img src="${tierBg}" alt="" class="pure-preview-tier-bg" onerror="this.style.display='none'" />
+        <div class="pure-preview-vignette"></div>
+        <div class="pure-preview-halo" style="border-color:${curSk.haloColor}66;box-shadow:0 0 38px ${curSk.haloColor}38;"></div>
+        <img src="./${imgSrc}" alt="" class="pure-preview-sprite" />
+      `;
+    }
+  } else if (purePreviewKind === 'pets') {
+    const pPet = PETS.find((x) => x.id === previewPetId) || PETS[0];
+    const pSkin =
+      previewPetSkinId === '__default__'
+        ? null
+        : previewPetSkinId
+          ? PET_SKINS.find((s) => s.id === previewPetSkinId) || null
+          : getEquippedPetSkin(pPet.id, save.equippedPetSkins);
+    const color = pSkin?.ringColor || pPet.color;
+    if (pSkin?.fullPoster) {
+      stageEl.style.background = `radial-gradient(ellipse at 50% 48%, ${color}38 0%, #070d1f 64%, #030610 100%)`;
+      stageEl.innerHTML = `<img src="./${pSkin.fullPoster}" alt="" class="pure-preview-poster" />`;
+    } else {
+      const tierBg = !pSkin
+        ? './assets/bg_tier_default.webp'
+        : pSkin.tier === 'mythic'
+          ? './assets/bg_tier_mythic.webp'
+          : pSkin.tier === 'epic'
+            ? './assets/bg_tier_epic.webp'
+            : pSkin.tier === 'classic'
+              ? './assets/bg_tier_classic.webp'
+              : './assets/bg_tier_leg.webp';
+      const imgSrc = pSkin?.sprite || pPet.sprite || '';
+      stageEl.style.background = '#040712';
+      stageEl.innerHTML = `
+        <img src="${tierBg}" alt="" class="pure-preview-tier-bg" onerror="this.style.display='none'" />
+        <div class="pure-preview-vignette"></div>
+        <div class="pure-preview-halo" style="border-color:${color}66;box-shadow:0 0 38px ${color}38;"></div>
+        ${imgSrc ? `<img src="./${imgSrc}" alt="" class="pure-preview-sprite" />` : ''}
+      `;
+    }
+  } else {
+    const d = DRONES.find((x) => x.id === previewDroneId) || DRONES[0];
+    stageEl.style.background = `radial-gradient(circle at 50% 48%, ${d.color}42 0%, #0b142d 56%, #040712 100%)`;
+    stageEl.innerHTML = `
+      <div class="pure-preview-vignette"></div>
+      <div class="pure-preview-halo" style="border-color:${d.color}66;box-shadow:0 0 38px ${d.color}38;"></div>
+      <img src="./assets/${d.id}.webp" alt="" class="pure-preview-sprite" />
+    `;
+  }
+}
+
+function stepPurePreview(dir: number): void {
+  if (!purePreviewKind) return;
+  if (purePreviewKind === 'heroes') {
+    const h = HEROES.find((x) => x.id === previewHeroId) || HEROES[0];
+    const skins = HERO_SKINS.filter((s) => s.heroId === h.id);
+    if (skins.length <= 1) return;
+    const eqSk = getEquippedSkinForHero(h.id, save.equippedSkinsByHero);
+    const curId = previewSkinId && skins.some((s) => s.id === previewSkinId) ? previewSkinId : eqSk.id;
+    const idx = Math.max(0, skins.findIndex((s) => s.id === curId));
+    previewSkinId = skins[(idx + dir + skins.length) % skins.length].id;
+  } else if (purePreviewKind === 'pets') {
+    const pPet = PETS.find((x) => x.id === previewPetId) || PETS[0];
+    const skins = PET_SKINS.filter((s) => s.petId === pPet.id);
+    const forms: string[] = ['__default__', ...skins.map((s) => s.id)];
+    const curSkin =
+      previewPetSkinId === '__default__'
+        ? null
+        : previewPetSkinId
+          ? skins.find((s) => s.id === previewPetSkinId) || null
+          : getEquippedPetSkin(pPet.id, save.equippedPetSkins);
+    const curForm = curSkin ? curSkin.id : '__default__';
+    const idx = Math.max(0, forms.indexOf(curForm));
+    previewPetSkinId = forms[(idx + dir + forms.length) % forms.length];
+  } else {
+    const idx = Math.max(0, DRONES.findIndex((x) => x.id === previewDroneId));
+    const nextIdx = (idx + dir + DRONES.length) % DRONES.length;
+    previewDroneId = DRONES[nextIdx].id;
+    droneCodexPage = Math.floor(nextIdx / 4);
+  }
+  sound.unlock();
+  sound.playPickup(dir > 0 ? 1.15 : 1.05);
+  renderPurePreview();
+  renderWardrobe();
+}
+
+function openPurePreview(kind: 'heroes' | 'pets' | 'drones'): void {
+  purePreviewKind = kind;
+  sound.unlock();
+  sound.playPickup(1.2);
+  renderPurePreview();
+  const overlay = $('pure-preview-overlay');
+  const hint = $('pure-preview-hint');
+  hint.textContent = kind === 'drones' ? '轻触屏幕退出 · 左右滑动切无人机' : '轻触屏幕退出 · 左右滑动切皮肤';
+  hint.classList.remove('faded');
+  overlay.classList.remove('hidden');
+  if (purePreviewHintTimer !== null) window.clearTimeout(purePreviewHintTimer);
+  purePreviewHintTimer = window.setTimeout(() => {
+    hint.classList.add('faded');
+  }, 1600);
+}
+
+function closePurePreview(): void {
+  if (!purePreviewKind) return;
+  purePreviewKind = null;
+  if (purePreviewHintTimer !== null) {
+    window.clearTimeout(purePreviewHintTimer);
+    purePreviewHintTimer = null;
+  }
+  $('pure-preview-overlay').classList.add('hidden');
+  sound.unlock();
+  sound.playPickup(0.92);
+}
+
+{
+  const pureOverlay = $('pure-preview-overlay');
+  let pStartX = 0;
+  let pStartY = 0;
+  let pActive = false;
+  pureOverlay.addEventListener('pointerdown', (e) => {
+    pActive = true;
+    pStartX = e.clientX;
+    pStartY = e.clientY;
+  });
+  pureOverlay.addEventListener('pointerup', (e) => {
+    if (!pActive) return;
+    pActive = false;
+    const dx = e.clientX - pStartX;
+    const dy = e.clientY - pStartY;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) {
+      stepPurePreview(dx < 0 ? 1 : -1);
+    } else if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+      closePurePreview();
+    }
+  });
+  pureOverlay.addEventListener('pointercancel', () => {
+    pActive = false;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!purePreviewKind) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePurePreview();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepPurePreview(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepPurePreview(1);
+    }
+  });
+}
+
 $('btn-open-wardrobe').addEventListener('click', () => switchTab('hero'));
 $('wd-tab-heroes').addEventListener('click', () => {
   activeWardrobeTab = 'heroes';
@@ -3948,25 +4365,41 @@ $('btn-do-smelt').addEventListener('click', () => {
   let sumDia = 0;
   let sumGold = 0;
   let sumFire = 0;
+  let highCount = 0;
   for (const g of cands) {
     const rate = GEM_SMELT_RATES[g.rarity];
     sumDia += rate.dia;
     sumGold += rate.gold;
     sumFire += rate.fire;
+    if (g.rarity === 'epic' || g.rarity === 'legendary' || g.rarity === 'mythic') highCount++;
   }
-  save.gems = save.gems.filter((g) => !ids.has(g.uid));
-  save.credits += sumDia;
-  save.gold += sumGold;
-  save.smeltCharge = (save.smeltCharge || 0) + sumFire;
-  selectedGemUid = null;
-  persistSave(save);
-  engine.updateSaveRef(save);
-  sound.unlock();
-  sound.playOverdrive();
-  renderSmeltModal();
-  renderGems();
-  updateTopBarAndDots();
-  showToast(`🔥 熔炼 ${cands.length} 颗！获得 💎+${sumDia} 💰+${sumGold} 🔥+${sumFire}`);
+  const doSmelt = () => {
+    save.gems = save.gems.filter((g) => !ids.has(g.uid));
+    save.credits += sumDia;
+    save.gold += sumGold;
+    save.smeltCharge = (save.smeltCharge || 0) + sumFire;
+    selectedGemUid = null;
+    persistSave(save);
+    engine.updateSaveRef(save);
+    sound.unlock();
+    sound.playOverdrive();
+    renderSmeltModal();
+    renderGems();
+    updateTopBarAndDots();
+    showToast(`🔥 熔炼 ${cands.length} 颗！获得 💎+${sumDia} 💰+${sumGold} 🔥+${sumFire}`);
+  };
+  if (highCount > 0) {
+    openConfirmModal({
+      tag: '批量熔炼确认',
+      title: `⚠️ 包含 ${highCount} 颗高阶宝石！`,
+      desc: `本次将熔炼共 ${cands.length} 颗宝石（含 ${highCount} 颗传说/神话/典藏），熔炼后无法找回！预计返还 💎+${sumDia} · 💰+${sumGold.toLocaleString()} · 🔥炉火+${sumFire}。`,
+      confirmText: '确认熔炼',
+      danger: true,
+      onConfirm: doSmelt
+    });
+    return;
+  }
+  doSmelt();
 });
 
 $('btn-smelt-mythic').addEventListener('click', () => {
@@ -4123,19 +4556,28 @@ $('btn-acc-do-login').addEventListener('click', () => {
   }
 });
 $('btn-acc-logout').addEventListener('click', () => {
-  try { localStorage.removeItem('sw_auth_ack'); } catch {}
-  const sc = document.getElementById('splash-cover');
-  if (sc) {
-    sc.style.display = 'flex';
-    sc.style.opacity = '1';
-    sc.style.pointerEvents = 'auto';
-  }
-  syncSplashAccountPill();
-  activeAccTab = 'login';
-  syncAccTabs();
-  renderAccountModal();
-  accountModal.classList.remove('hidden');
-  showToast('🚪 已退出当前账号，请登录或注册新通行证');
+  openConfirmModal({
+    tag: '账号安全提示',
+    title: '🚪 确认退出当前账号？',
+    desc: '你的游戏进度已自动保存在本地，退出后将返回启动登录页。',
+    confirmText: '确认退出',
+    danger: true,
+    onConfirm: () => {
+      try { localStorage.removeItem('sw_auth_ack'); } catch {}
+      const sc = document.getElementById('splash-cover');
+      if (sc) {
+        sc.style.display = 'flex';
+        sc.style.opacity = '1';
+        sc.style.pointerEvents = 'auto';
+      }
+      syncSplashAccountPill();
+      activeAccTab = 'login';
+      syncAccTabs();
+      renderAccountModal();
+      accountModal.classList.remove('hidden');
+      showToast('🚪 已退出当前账号，请登录或注册新通行证');
+    }
+  });
 });
 document.querySelectorAll<HTMLButtonElement>('.oauth-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -4333,14 +4775,34 @@ $('btn-decline-revive').addEventListener('click', () => {
 
 $('btn-resume').addEventListener('click', () => engine.togglePause());
 $('btn-restart').addEventListener('click', () => {
-  pauseModal.classList.add('hidden');
-  engine.startNewRun();
+  openConfirmModal({
+    tag: '战斗重新挑战',
+    title: '🔄 确认重新开始本关？',
+    desc: '当前波次进度与已选战中技能将被清空，从第 1 波重新挑战防线。',
+    confirmText: '确认重开',
+    cancelText: '继续战斗',
+    danger: true,
+    onConfirm: () => {
+      pauseModal.classList.add('hidden');
+      engine.startNewRun();
+    }
+  });
 });
 $('btn-quit').addEventListener('click', () => {
-  pauseModal.classList.add('hidden');
-  levelupModal.classList.add('hidden');
-  engine.returnToMenu();
-  refreshAllLobbyViews();
+  openConfirmModal({
+    tag: '提前撤离确认',
+    title: '🏠 确认返回大厅？',
+    desc: '当前战斗波次进度、已选战中技能与战前芯片增益将直接放弃，确定要撤离防线吗？',
+    confirmText: '确认返回',
+    cancelText: '继续守卫',
+    danger: true,
+    onConfirm: () => {
+      pauseModal.classList.add('hidden');
+      levelupModal.classList.add('hidden');
+      engine.returnToMenu();
+      refreshAllLobbyViews();
+    }
+  });
 });
 $('btn-double-loot').addEventListener('click', async () => {
   if (lastRunReward.doubled || save.doubleClaimLeft <= 0) return;
@@ -4385,7 +4847,8 @@ $('btn-go-menu').addEventListener('click', () => {
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (!$('input-modal').classList.contains('hidden')) closeInputModal();
+    if (!$('confirm-modal').classList.contains('hidden')) closeConfirmModal();
+    else if (!$('input-modal').classList.contains('hidden')) closeInputModal();
     else if (!smeltModal.classList.contains('hidden')) smeltModal.classList.add('hidden');
     else if (!accountModal.classList.contains('hidden')) accountModal.classList.add('hidden');
     else if (!gachaModal.classList.contains('hidden')) gachaModal.classList.add('hidden');

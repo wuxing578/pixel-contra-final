@@ -276,6 +276,7 @@ export interface PetSkinDef {
   cost: number;
   unlockCmdLv?: number;
   bonusDesc: string;
+  petDmgBonus?: number;
   dmgBonus: number;
   critBonus: number;
   ringColor: string;

@@ -663,13 +663,13 @@ export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarit
   const templates: { stat: GemStatType; name: string; base: number; fmt: (v: number) => string }[] = [
     { stat: 'gunDmg', name: '狂怒红宝石', base: 10, fmt: (v) => `全武器与技能伤害 +${v}%` },
     { stat: 'critRate', name: '鹰眼黄宝石', base: 5, fmt: (v) => `暴击率 +${v}%` },
-    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `所有大招冷却缩短 -${v}%` },
-    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王 BOSS 伤害 +${v}%` },
-    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `每击杀僵尸回复防线血量 +${v}` },
-    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受到的僵尸伤害 -${v}%` },
+    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `全大招冷却缩短 -${v}%` },
+    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王BOSS伤害 +${v}%` },
+    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `击杀僵尸回防线血量 +${v}` },
+    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受击伤害减免 -${v}%` },
     { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` },
-    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视敌人护甲与抗性 +${v}%` },
-    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视敌人闪避 +${v}%（克制刺客）` }
+    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视护甲与元素抗性 +${v}%` },
+    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视闪避 +${v}%（克刺客）` }
   ];
   const tpl = templates.find((t) => t.stat === stat) || templates[0];
   const val =
@@ -2111,6 +2111,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 1680,
     unlockCmdLv: 14,
     bonusDesc: '宠技伤 +25% · 主暴击 +4% · 银白雷电白虎形态',
+    petDmgBonus: 0.25,
     dmgBonus: 0.12,
     critBonus: 0.04,
     ringColor: '#38bdf8'
@@ -2124,6 +2125,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 2280,
     unlockCmdLv: 18,
     bonusDesc: '宠技伤 +30% · 全伤 +14% · 炽金神凰觉醒形态',
+    petDmgBonus: 0.3,
     dmgBonus: 0.14,
     critBonus: 0.04,
     ringColor: '#facc15'
@@ -2137,6 +2139,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 1980,
     unlockCmdLv: 22,
     bonusDesc: '宠技伤 +30% · 主暴击 +6% · 极光冰凰觉醒形态',
+    petDmgBonus: 0.3,
     dmgBonus: 0.13,
     critBonus: 0.06,
     ringColor: '#7dd3fc'
@@ -2150,6 +2153,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 2580,
     unlockCmdLv: 26,
     bonusDesc: '宠技伤 +35% · 全伤 +15% · 黑金圣光重装炮台形态',
+    petDmgBonus: 0.35,
     dmgBonus: 0.15,
     critBonus: 0.04,
     ringColor: '#f59e0b'
@@ -2163,6 +2167,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 2880,
     unlockCmdLv: 32,
     bonusDesc: '宠技伤 +35% · 全伤 +16% · 黑金猩红魔龙形态',
+    petDmgBonus: 0.35,
     dmgBonus: 0.16,
     critBonus: 0.05,
     ringColor: '#fb7185'
@@ -2176,6 +2181,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 3680,
     unlockCmdLv: 38,
     bonusDesc: '宠技伤 +40% · 全伤 +20% · 暴击 +6% · 银河九尾神兽',
+    petDmgBonus: 0.4,
     dmgBonus: 0.2,
     critBonus: 0.06,
     ringColor: '#e879f9'
@@ -2189,6 +2195,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 4280,
     unlockCmdLv: 42,
     bonusDesc: '宠技伤 +45% · 全伤 +22% · 暴击 +7% · 五爪苍青鎏金仙龙',
+    petDmgBonus: 0.45,
     dmgBonus: 0.22,
     critBonus: 0.07,
     ringColor: '#22d3ee'
@@ -2203,6 +2210,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 4680,
     unlockCmdLv: 45,
     bonusDesc: '宠技伤 +45% · 全伤 +24% · 暴击 +7% · 紫金星穹圣兽玄武',
+    petDmgBonus: 0.45,
     dmgBonus: 0.24,
     critBonus: 0.07,
     ringColor: '#a855f7'
@@ -2218,6 +2226,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 3280,
     unlockCmdLv: 22,
     bonusDesc: '【赤金神话】宠技伤 +45% · 全伤 +18% · 暴击 +6%',
+    petDmgBonus: 0.45,
     dmgBonus: 0.18,
     critBonus: 0.06,
     ringColor: '#f43f5e'
@@ -2233,6 +2242,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 5280,
     unlockCmdLv: 30,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +65% · 全伤 +24% · 暴击 +8%',
+    petDmgBonus: 0.65,
     dmgBonus: 0.24,
     critBonus: 0.08,
     ringColor: '#ffd43b'
@@ -2247,6 +2257,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 3680,
     unlockCmdLv: 26,
     bonusDesc: '【赤金神话】宠技伤 +48% · 全伤 +20% · 暴击 +6%',
+    petDmgBonus: 0.48,
     dmgBonus: 0.2,
     critBonus: 0.06,
     ringColor: '#f43f5e'
@@ -2262,6 +2273,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 5680,
     unlockCmdLv: 34,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +68% · 全伤 +26% · 暴击 +8%',
+    petDmgBonus: 0.68,
     dmgBonus: 0.26,
     critBonus: 0.08,
     ringColor: '#ffd43b'
@@ -2276,6 +2288,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 3880,
     unlockCmdLv: 30,
     bonusDesc: '【赤金神话】宠技伤 +48% · 全伤 +20% · 暴击 +8%',
+    petDmgBonus: 0.48,
     dmgBonus: 0.2,
     critBonus: 0.08,
     ringColor: '#f43f5e'
@@ -2291,6 +2304,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 5880,
     unlockCmdLv: 36,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +68% · 全伤 +26% · 暴击 +10%',
+    petDmgBonus: 0.68,
     dmgBonus: 0.26,
     critBonus: 0.1,
     ringColor: '#ffd43b'
@@ -2305,6 +2319,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 4280,
     unlockCmdLv: 34,
     bonusDesc: '【赤金神话】宠技伤 +52% · 全伤 +22% · 暴击 +7%',
+    petDmgBonus: 0.52,
     dmgBonus: 0.22,
     critBonus: 0.07,
     ringColor: '#f43f5e'
@@ -2320,6 +2335,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 6280,
     unlockCmdLv: 40,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +72% · 全伤 +28% · 暴击 +9%',
+    petDmgBonus: 0.72,
     dmgBonus: 0.28,
     critBonus: 0.09,
     ringColor: '#ffd43b'
@@ -2334,6 +2350,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 4680,
     unlockCmdLv: 38,
     bonusDesc: '【赤金神话】宠技伤 +55% · 全伤 +24% · 暴击 +8%',
+    petDmgBonus: 0.55,
     dmgBonus: 0.24,
     critBonus: 0.08,
     ringColor: '#f43f5e'
@@ -2349,6 +2366,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 6680,
     unlockCmdLv: 44,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +75% · 全伤 +30% · 暴击 +10%',
+    petDmgBonus: 0.75,
     dmgBonus: 0.3,
     critBonus: 0.1,
     ringColor: '#ffd43b'
@@ -2363,6 +2381,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 5280,
     unlockCmdLv: 42,
     bonusDesc: '【赤金神话】宠技伤 +58% · 全伤 +26% · 暴击 +9%',
+    petDmgBonus: 0.58,
     dmgBonus: 0.26,
     critBonus: 0.09,
     ringColor: '#f43f5e'
@@ -2378,6 +2397,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 7280,
     unlockCmdLv: 46,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +78% · 全伤 +32% · 暴击 +11%',
+    petDmgBonus: 0.78,
     dmgBonus: 0.32,
     critBonus: 0.11,
     ringColor: '#ffd43b'
@@ -2392,6 +2412,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 5880,
     unlockCmdLv: 46,
     bonusDesc: '【赤金神话】宠技伤 +62% · 全伤 +28% · 暴击 +10%',
+    petDmgBonus: 0.62,
     dmgBonus: 0.28,
     critBonus: 0.1,
     ringColor: '#f43f5e'
@@ -2407,6 +2428,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 7880,
     unlockCmdLv: 49,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +82% · 全伤 +34% · 暴击 +12%',
+    petDmgBonus: 0.82,
     dmgBonus: 0.34,
     critBonus: 0.12,
     ringColor: '#ffd43b'
@@ -2421,6 +2443,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 6280,
     unlockCmdLv: 48,
     bonusDesc: '【赤金神话】宠技伤 +65% · 全伤 +30% · 暴击 +10%',
+    petDmgBonus: 0.65,
     dmgBonus: 0.3,
     critBonus: 0.1,
     ringColor: '#f43f5e'
@@ -2436,6 +2459,7 @@ export const PET_SKINS: PetSkinDef[] = [
     cost: 8480,
     unlockCmdLv: 50,
     bonusDesc: '【2.5D至臻典藏】宠技伤 +85% · 全伤 +36% · 暴击 +12%',
+    petDmgBonus: 0.85,
     dmgBonus: 0.36,
     critBonus: 0.12,
     ringColor: '#ffd43b'
@@ -2860,7 +2884,7 @@ export const TALENTS: TalentDef[] = [
     name: '致命斩杀',
     icon: '💀',
     maxLevel: 25,
-    desc: (lv) => `普通怪血量低于 ${Math.min(20, Math.round(4 + lv * 0.65))}% 直接斩杀（精英减半）`
+    desc: (lv) => `普通怪<${Math.min(20, Math.round(4 + lv * 0.65))}%血斩杀（精英减半）`
   },
   {
     id: 't_overkill',
@@ -2868,7 +2892,7 @@ export const TALENTS: TalentDef[] = [
     name: '毁灭增幅',
     icon: '⚔️',
     maxLevel: 25,
-    desc: (lv) => `全武器与技能基础伤害永久 +${lv * 4}%`
+    desc: (lv) => `全武器与技能伤害永久 +${lv * 4}%`
   },
   {
     id: 't_shatter',
@@ -2876,7 +2900,7 @@ export const TALENTS: TalentDef[] = [
     name: '碎冰裂解',
     icon: '❄️',
     maxLevel: 25,
-    desc: (lv) => `对被冰冻僵尸造成的伤害额外 +${lv * 5}%`
+    desc: (lv) => `对冰冻僵尸伤害额外 +${lv * 5}%`
   },
   {
     id: 't_overload',
@@ -2884,7 +2908,7 @@ export const TALENTS: TalentDef[] = [
     name: '元素超载',
     icon: '⚡',
     maxLevel: 25,
-    desc: (lv) => `全技能冷却时间额外缩短 -${(lv * 1.0).toFixed(1)}%`
+    desc: (lv) => `全技能冷却额外缩短 -${(lv * 1.0).toFixed(1)}%`
   },
   {
     id: 't_regen',
@@ -2892,7 +2916,7 @@ export const TALENTS: TalentDef[] = [
     name: '纳米自愈',
     icon: '💚',
     maxLevel: 25,
-    desc: (lv) => `防线每秒自动回复 +${lv * 4} 点血量`
+    desc: (lv) => `防线每秒自动回血 +${lv * 4}`
   },
   {
     id: 't_emp_fast',
@@ -2900,7 +2924,7 @@ export const TALENTS: TalentDef[] = [
     name: '护盾超频',
     icon: '🛡️',
     maxLevel: 25,
-    desc: (lv) => `EMP 城墙护盾冷却缩短 -${(lv * 0.4).toFixed(1)} 秒，无敌延长 +${(lv * 0.1).toFixed(1)} 秒`
+    desc: (lv) => `护盾冷却 -${(lv * 0.4).toFixed(1)}秒 · 无敌 +${(lv * 0.1).toFixed(1)}秒`
   },
   {
     id: 't_pyro_lord',
@@ -2908,7 +2932,7 @@ export const TALENTS: TalentDef[] = [
     name: '烈焰主宰',
     icon: '🔥',
     maxLevel: 25,
-    desc: (lv) => `所有灼烧与爆炸伤害永久 +${lv * 6}%`
+    desc: (lv) => `灼烧与爆炸伤害永久 +${lv * 6}%`
   },
   {
     id: 't_plunder',
@@ -2924,7 +2948,7 @@ export const DAILY_QUEST_DEFS = [
   {
     id: 'dq_kills',
     title: '每日清剿',
-    desc: '今日累计击杀 300 只僵尸',
+    desc: '累计击杀 300 只僵尸',
     target: 300,
     field: 'kills' as const,
     diamonds: 15,
@@ -2944,7 +2968,7 @@ export const DAILY_QUEST_DEFS = [
   {
     id: 'dq_upgrades',
     title: '军备强化',
-    desc: '今日锻造 / 附魔 / 升级 2 次',
+    desc: '锻造/附魔/升级 2 次',
     target: 2,
     field: 'upgrades' as const,
     diamonds: 15,
@@ -2954,7 +2978,7 @@ export const DAILY_QUEST_DEFS = [
   {
     id: 'dq_draws',
     title: '补给探索',
-    desc: '今日抽宝石或熔炼 1 次',
+    desc: '抽宝石或熔炼 1 次',
     target: 1,
     field: 'draws' as const,
     diamonds: 15,
@@ -3003,13 +3027,13 @@ export function createGemByRarity(rarity: UpgradeRarity): GemItem {
   const templates: { stat: GemStatType; name: string; base: number; fmt: (v: number) => string }[] = [
     { stat: 'gunDmg', name: '狂怒红宝石', base: 10, fmt: (v) => `全武器与技能伤害 +${v}%` },
     { stat: 'critRate', name: '鹰眼黄宝石', base: 5, fmt: (v) => `暴击率 +${v}%` },
-    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `所有大招冷却缩短 -${v}%` },
-    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王 BOSS 伤害 +${v}%` },
-    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `每击杀僵尸回复防线血量 +${v}` },
-    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受到的僵尸伤害 -${v}%` },
+    { stat: 'cooldown', name: '时空蓝宝石', base: 6, fmt: (v) => `全大招冷却缩短 -${v}%` },
+    { stat: 'bossDmg', name: '弑君紫宝石', base: 18, fmt: (v) => `对尸王BOSS伤害 +${v}%` },
+    { stat: 'wallKillHeal', name: '生命绿宝石', base: 2, fmt: (v) => `击杀僵尸回防线血量 +${v}` },
+    { stat: 'wallArmor', name: '泰坦青宝石', base: 7, fmt: (v) => `防线受击伤害减免 -${v}%` },
     { stat: 'startPierce', name: '破甲棱晶', base: 1, fmt: (v) => `主枪初始穿透 +${v}` },
-    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视敌人护甲与抗性 +${v}%` },
-    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视敌人闪避 +${v}%（克制刺客）` }
+    { stat: 'armorBreak', name: '裂盾琥珀晶', base: 12, fmt: (v) => `无视护甲与元素抗性 +${v}%` },
+    { stat: 'trueSight', name: '真视星瞳晶', base: 15, fmt: (v) => `无视闪避 +${v}%（克刺客）` }
   ];
 
   const tpl = templates[Math.floor(Math.random() * templates.length)];
@@ -3313,54 +3337,54 @@ export const UPGRADE_POOL: UpgradeDef[] = [
 export const META_UPGRADES: MetaUpgradeDef[] = [
   {
     id: 'gunDmg',
-    name: '重型枪管强化',
+    name: '重型枪管',
     icon: '🔫',
-    desc: '每级永久增加 +12% 全武器与技能伤害',
+    desc: '每级永久 +12% 武器与技能伤害',
     maxLevel: 25,
     baseCost: 80,
     costStep: 75
   },
   {
     id: 'wallHp',
-    name: '钢筋混凝土城墙',
+    name: '合金城墙',
     icon: '🛡️',
-    desc: '每级永久增加 +120 防线最大血量',
+    desc: '每级永久 +120 防线最大血量',
     maxLevel: 25,
     baseCost: 70,
     costStep: 65
   },
   {
     id: 'crit',
-    name: '爆头弱点瞄准镜',
+    name: '弱点瞄准',
     icon: '🎯',
-    desc: '每级永久 +2% 暴击率与 +10% 暴伤',
+    desc: '每级永久 +2% 暴击与 +10% 暴伤',
     maxLevel: 25,
     baseCost: 100,
     costStep: 85
   },
   {
     id: 'cooldown',
-    name: '战术技能充能',
+    name: '技能充能',
     icon: '⏱️',
-    desc: '每级永久缩短 -1.5% 所有大招冷却时间',
+    desc: '每级永久 -1.5% 全大招冷却',
     maxLevel: 25,
     baseCost: 110,
     costStep: 95
   },
   {
     id: 'wallArmor',
-    name: '防线减伤装甲',
+    name: '减伤装甲',
     icon: '🛡️',
-    desc: '每级永久减少僵尸对防线造成的 2% 伤害',
+    desc: '每级永久 -2% 防线受击伤害',
     maxLevel: 25,
     baseCost: 90,
     costStep: 80
   },
   {
     id: 'greed',
-    name: '战利品回收无人机',
+    name: '回收机甲',
     icon: '💎',
-    desc: '每级永久增加 +8% 战斗金币获取',
+    desc: '每级永久 +8% 战斗金币收益',
     maxLevel: 25,
     baseCost: 100,
     costStep: 90

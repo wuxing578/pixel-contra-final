@@ -194,9 +194,9 @@
             <button id="btn-main-quest" type="button" class="patrol-bar" style="border-color:rgba(56,189,248,0.52);background:linear-gradient(90deg,rgba(15,27,58,0.92),rgba(24,38,76,0.92));padding:6px 10px;">
               <div class="patrol-left" style="gap:7px;min-width:0;">
                 <span class="patrol-icon" style="font-size:17px;">📜</span>
-                <div style="min-width:0;text-align:left;">
-                  <div id="mq-title" class="patrol-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">主线任务 1/12 · 首战守卫</div>
-                  <div id="mq-sub" class="patrol-loot" style="font-size:10px;color:#bae6fd;">通关第 1 关 (0/1) · 奖励 💎40 💰800</div>
+                <div style="min-width:0;text-align:left;flex:1;">
+                  <div id="mq-title" class="patrol-title" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">主线 1/16 · 首战守卫</div>
+                  <div id="mq-sub" class="patrol-loot" style="font-size:10px;color:#bae6fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">通关第 1 关 (0/1) · 💎40 💰800</div>
                 </div>
               </div>
               <span id="mq-cta" class="patrol-cta" style="font-size:10.5px;padding:4px 9px;flex-shrink:0;">前往</span>
@@ -522,10 +522,10 @@
           <div class="modal-tag">系统设置</div>
           <h2 class="modal-title">指挥官设置</h2>
           <div class="menu-toggles pause-toggles-4" style="margin:0 0 12px;">
-            <button id="toggle-bgm" class="chip-btn active">🎵 背景音乐: 开</button>
-            <button id="toggle-sfx" class="chip-btn active">🔊 战斗音效: 开</button>
-            <button id="toggle-autoair" class="chip-btn">✈️ 自动轰炸: 关</button>
-            <button id="toggle-autopick" class="chip-btn">🤖 自动选卡: 关</button>
+            <button id="toggle-bgm" class="chip-btn active">🎵音乐开</button>
+            <button id="toggle-sfx" class="chip-btn active">🔊音效开</button>
+            <button id="toggle-autoair" class="chip-btn">✈️轰炸关</button>
+            <button id="toggle-autopick" class="chip-btn">🤖选卡关</button>
           </div>
           <div class="stack-btns" style="margin-top:0;gap:8px;">
             <button id="btn-open-account" class="btn-ghost" style="padding:11px;border-color:rgba(56,189,248,0.45);color:#e0f2fe;">👤 指挥官账号与通行证</button>
@@ -670,6 +670,25 @@
               <button id="btn-go-shop" class="btn-secondary" style="padding:7px 6px;font-size:11.5px;">🛠️ 去基地强化</button>
               <button id="btn-go-menu" class="btn-ghost" style="padding:7px 6px;font-size:11.5px;">🏠 返回大厅</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FULLSCREEN PURE UNOBSTRUCTED SHOWCASE OVERLAY (0 UI / 0 Watermark Art Preview) -->
+      <div id="pure-preview-overlay" class="pure-preview-overlay hidden" aria-label="全屏纯净鉴赏">
+        <div id="pure-preview-stage" class="pure-preview-stage"></div>
+        <div id="pure-preview-hint" class="pure-preview-hint">轻触任意处退出 · 左右滑动切换</div>
+      </div>
+
+      <!-- COMMERCIAL IN-APP CONFIRM MODAL (Guards battle abort, high-tier salvage/smelt, star-up, logout & >=500 diamond purchases) -->
+      <div id="confirm-modal" class="overlay stage-overlay hidden" style="z-index:130;">
+        <div class="modal-card compact" style="text-align:left;padding:16px 14px;">
+          <div id="confirm-modal-tag" class="modal-tag">操作确认</div>
+          <h2 id="confirm-modal-title" class="modal-title" style="font-size:17px;margin-bottom:6px;">确认执行操作？</h2>
+          <div id="confirm-modal-desc" class="muted-xs" style="margin-bottom:13px;line-height:1.5;color:#cbd5e1;"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="btn-confirm-cancel" class="btn-ghost" style="padding:9px;font-size:13px;">取消</button>
+            <button id="btn-confirm-ok" class="btn-primary" style="padding:9px;font-size:13px;">确认</button>
           </div>
         </div>
       </div>
