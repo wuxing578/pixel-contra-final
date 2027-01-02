@@ -3762,8 +3762,8 @@ $('btn-redeem-code').addEventListener('click', () => {
         showToast('该兑换码已领取过啦！', true);
         return;
       }
-      if (!save.redeemedCodes.includes(code)) save.redeemedCodes.push(code);
       def.apply();
+      if (!save.redeemedCodes.includes(code)) save.redeemedCodes.push(code);
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
