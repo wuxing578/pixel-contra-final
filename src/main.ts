@@ -2157,7 +2157,7 @@ function renderGuide(): void {
     }).join('') +
     `<div class="modal-tag" style="margin-top:6px;">🔫 四大主武器射程与专属特效</div>` +
     `<div class="section-card" style="border-color:rgba(56,189,248,0.45);display:flex;flex-direction:column;gap:4px;">
-      <div class="muted-xs" style="color:#bae6fd;">• <strong>🔫 脉冲步枪（中远距）</strong>：20% 触发脉冲连击 +45% 伤害，击杀轰炸充能 +20%</div>
+      <div class="muted-xs" style="color:#bae6fd;">• <strong>🔫 脉冲步枪（中远距）</strong>：28% 触发脉冲连击 +55% 伤害，击杀轰炸充能 +20%</div>
       <div class="muted-xs" style="color:#fed7aa;">• <strong>💥 爆裂霰弹炮（短距爆发）</strong>：5连散弹强力击退，贴近防线 +25% 伤害并附加灼烧</div>
       <div class="muted-xs" style="color:#67e8f9;">• <strong>⚙️ 电磁加特林（中距压制）</strong>：极速弹幕 +1 穿透，破盾 +35% 并附加电磁减速</div>
       <div class="muted-xs" style="color:#e9d5ff;">• <strong>🎯 轨道穿甲狙（全屏超远）</strong>：+4 穿透 +18% 暴击无视重甲，对精英/尸王 +25% 伤害</div>

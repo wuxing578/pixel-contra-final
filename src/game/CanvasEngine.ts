@@ -2393,8 +2393,8 @@ export class CanvasEngine {
       else if (this.wave >= 4 && r > 0.996) kind = 'juggernaut';
     }
 
-    // Hardcore exponential scaling so players cannot breeze through 20 waves without real builds!
-    const expScale = this.wave > 10 ? Math.pow(1.22, this.wave - 10) : 1;
+    // Calibrated 20-wave scaling: tough & tense W1-W20 without impossible brick walls!
+    const expScale = this.wave > 10 ? Math.pow(1.11, this.wave - 10) : 1;
     const dailyHp = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieHpMult : 1;
     const diffHp =
       this.save.selectedMode === 'campaign'
@@ -2402,13 +2402,13 @@ export class CanvasEngine {
         : 1;
     const dailySpd = this.save.selectedMode === 'daily' ? getTodayDailyModifier().zombieSpdMult : 1;
     const scale =
-      1.75 *
-      (1 + (this.wave - 1) * 0.46) *
+      1.65 *
+      (1 + (this.wave - 1) * 0.42) *
       expScale *
       this.getCurrentStage().hpMult *
       diffHp *
       dailyHp *
-      (isElite ? 3.0 : 1);
+      (isElite ? 2.8 : 1);
     const cfg: Record<
       Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>,
       { hp: number; spd: number; rad: number; size: number; dmg: number; xp: number; score: number; cred: number }
@@ -2542,13 +2542,13 @@ export class CanvasEngine {
     const bossDef = BOSS_ROSTER_16[bossIdx];
     const kind: ZombieKind = isFinalBoss || tier % 2 === 0 ? 'boss_butcher' : 'boss_tyrant';
     const name = isFinalBoss ? `👑 关底·${bossDef.name.replace(/^[^\s]+\s/, '')}` : bossDef.name;
-    const expScale = this.wave > 10 ? Math.pow(1.22, this.wave - 10) : 1;
+    const expScale = this.wave > 10 ? Math.pow(1.11, this.wave - 10) : 1;
     const diffHp =
       this.save.selectedMode === 'campaign'
         ? DIFFICULTIES[this.save.selectedDifficulty].hpMult
         : 1;
     const hp = Math.round(
-      3200 * Math.pow(1.85, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.65 : 1)
+      2600 * Math.pow(1.72, tier - 1) * expScale * this.getCurrentStage().hpMult * diffHp * (isFinalBoss ? 1.45 : 1)
     );
     const bossShield = Math.round(hp * bossDef.shield);
 
@@ -3347,8 +3347,8 @@ export class CanvasEngine {
     }
     // 2b) Distinct Balanced Primary Weapon Signature Perks & Hit VFX!
     if (isMainGun) {
-      if (wepId === 'rifle' && Math.random() < 0.2) {
-        bossTraitMult *= 1.45;
+      if (wepId === 'rifle' && Math.random() < 0.28) {
+        bossTraitMult *= 1.55;
         this.spawnRing(z.x, z.y, '#38bdf8', 32, 0.2);
         this.spawnSparks(z.x, z.y, '#7dd3fc', 4);
         if (Math.random() < 0.35) this.spawnDamageText(z.x, z.y - z.size * 0.48, '⚡ 脉冲连击', '#38bdf8', false);
@@ -3643,12 +3643,12 @@ export class CanvasEngine {
         this.sound.playLevelUp();
       }
 
-      const waveXpDamp = this.wave > 8 ? Math.max(0.22, 1 - (this.wave - 8) * 0.055) : 1;
+      const waveXpDamp = this.wave > 10 ? Math.max(0.45, 1 - (this.wave - 10) * 0.045) : 1;
       this.xp += z.xpValue * waveXpDamp;
       if (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
-        this.xpToNext = Math.round(180 + this.level * 165 + Math.pow(this.level, 2.05) * 38);
+        this.xpToNext = Math.round(140 + this.level * 115 + Math.pow(this.level, 1.85) * 18);
         this.triggerLevelUp();
       }
     }

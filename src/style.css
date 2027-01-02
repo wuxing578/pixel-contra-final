@@ -3184,9 +3184,12 @@ body {
   }
 }
 
-.launch-cta,
 #btn-enter-game {
   position: relative;
+  overflow: hidden;
+}
+
+.launch-cta {
   overflow: hidden;
 }
 
