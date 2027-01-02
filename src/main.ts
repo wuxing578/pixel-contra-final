@@ -104,6 +104,9 @@ let gemFilter: 'all' | 'mythic' | 'legendary' | 'epic' = 'all';
 let selectedGemUid: string | null = null;
 let activeWardrobeTab: 'heroes' | 'pets' | 'drones' = 'heroes';
 let activePetSubPanel: 'codex' | 'gear' | 'talents' = 'codex';
+let heroCodexPage = 0;
+let petCodexPage = 0;
+let droneCodexPage = 0;
 let previewHeroId: string | null = null;
 let previewSkinId: string | null = null;
 let previewBackView = false;
@@ -2945,8 +2948,16 @@ function renderWardrobe(): void {
         ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:5px 8px;font-size:11.5px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
       </div>
     `;
-    const goPrevD = () => { previewDroneId = prevD.id; renderWardrobe(); };
-    const goNextD = () => { previewDroneId = nextD.id; renderWardrobe(); };
+    const goPrevD = () => {
+      previewDroneId = prevD.id;
+      droneCodexPage = Math.floor(((dIdx - 1 + DRONES.length) % DRONES.length) / 4);
+      renderWardrobe();
+    };
+    const goNextD = () => {
+      previewDroneId = nextD.id;
+      droneCodexPage = Math.floor(((dIdx + 1) % DRONES.length) / 4);
+      renderWardrobe();
+    };
     dStage.querySelector('#btn-dr-prev')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.05); goPrevD(); });
     dStage.querySelector('#btn-dr-next')!.addEventListener('click', () => { sound.unlock(); sound.playPickup(1.15); goNextD(); });
     attachStageSwipe(dStage, goPrevD, goNextD);
@@ -3014,20 +3025,35 @@ function renderWardrobe(): void {
     }
     list.appendChild(dStage);
 
-    // Drone Dedicated Codex Progress + 4x2 Clickable Gallery Wall
+    // Drone Dedicated Codex Progress + Single-Row 4-Card Paged Strip (◀ 4 Cards ▶)
+    const dPageCount = Math.ceil(DRONES.length / 4);
+    droneCodexPage = ((droneCodexPage % dPageCount) + dPageCount) % dPageCount;
     const droneCodex = document.createElement('div');
     droneCodex.className = 'wd-codex-card';
     const dPct = Math.min(100, (save.unlockedDrones.length / DRONES.length) * 100);
     droneCodex.innerHTML = `
       <div class="wd-codex-head">
-        <span style="color:#fef08a;">🛸 无人机图鉴 ${save.unlockedDrones.length}/${DRONES.length}</span>
+        <span style="color:#fef08a;">🛸 无人机 ${save.unlockedDrones.length}/${DRONES.length} <span style="opacity:0.75;font-weight:700;">(${droneCodexPage + 1}/${dPageCount}页)</span></span>
         <span style="color:#38bdf8;">总图鉴全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
       </div>
       <div class="wd-codex-bar"><div class="wd-codex-bar-fill" style="width:${dPct.toFixed(1)}%;"></div></div>
-      <div class="wd-codex-grid cols-4" id="drone-codex-grid"></div>
+      <div class="wd-codex-pager">
+        <button id="btn-dcodex-prev" class="wd-codex-nav-btn" aria-label="上一页">◀</button>
+        <div class="wd-codex-grid cols-4" id="drone-codex-grid"></div>
+        <button id="btn-dcodex-next" class="wd-codex-nav-btn" aria-label="下一页">▶</button>
+      </div>
     `;
+    const flipDPage = (dir: number) => {
+      droneCodexPage = (droneCodexPage + dir + dPageCount) % dPageCount;
+      sound.unlock();
+      sound.playPickup(dir > 0 ? 1.12 : 1.04);
+      renderWardrobe();
+    };
+    droneCodex.querySelector('#btn-dcodex-prev')!.addEventListener('click', () => flipDPage(-1));
+    droneCodex.querySelector('#btn-dcodex-next')!.addEventListener('click', () => flipDPage(1));
+    attachStageSwipe(droneCodex, () => flipDPage(-1), () => flipDPage(1));
     const dGrid = droneCodex.querySelector('#drone-codex-grid')!;
-    for (const dr of DRONES) {
+    for (const dr of DRONES.slice(droneCodexPage * 4, droneCodexPage * 4 + 4)) {
       const isOwned = save.unlockedDrones.includes(dr.id);
       const isEq = save.equippedDrone === dr.id;
       const isSel = d.id === dr.id;
@@ -3130,18 +3156,23 @@ function renderWardrobe(): void {
             <button id="btn-stage-skin-eq" class="btn-mini ${heroSkinBtnCls}" style="padding:5px 6px;font-size:11.5px;" ${heroSkinBtnDisabled}>${heroSkinBtnLabel}</button>
           </div>`
       : `<button id="btn-stage-hero-eq" class="btn-mini ${heroEqBtnCls}" style="width:100%;padding:5px 8px;font-size:11.5px;" ${heroEqBtnDisabled}>${heroEqBtnLabel}</button>`;
+    const isTallPoster = stagePoster.includes('poster_swordlord');
+    const posterLayersHtml = isMythicPoster
+      ? isTallPoster
+        ? `<img src="./${stagePoster}" class="mythic-bg-img tall-blur" alt="" /><img src="./${stagePoster}" class="mythic-bg-img tall-contain" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
+        : `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
+      : `<img src="${tierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`;
     stage.innerHTML = `
-      ${
-        isMythicPoster
-          ? `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
-          : `<img src="${tierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
-      }
+      ${posterLayersHtml}
       <div style="width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
         <div>
           <div style="font-size:15.5px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:10.5px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
           <div style="font-size:10.5px;color:#fef08a;font-weight:800;margin-top:2px;">${curSk.icon} ${curSk.name}${tierBadgeHtml}</div>
         </div>
-        <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 9px;white-space:nowrap;flex-shrink:0;z-index:8;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
+        <button id="btn-toggle-view-angle" class="view-angle-seg" title="切换正面立绘与战斗背身">
+          <span class="${!previewBackView ? 'on' : ''}">正面</span>
+          <span class="${previewBackView ? 'on' : ''}">背身</span>
+        </button>
       </div>
       <div class="stage-arena has-right-rail">
         ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
@@ -3157,11 +3188,13 @@ function renderWardrobe(): void {
     const goPrevHero = () => {
       previewHeroId = prevHero.id;
       previewSkinId = getEquippedSkinForHero(prevHero.id, save.equippedSkinsByHero).id;
+      heroCodexPage = Math.floor(((curIdx - 1 + HEROES.length) % HEROES.length) / 4);
       renderWardrobe();
     };
     const goNextHero = () => {
       previewHeroId = nextHero.id;
       previewSkinId = getEquippedSkinForHero(nextHero.id, save.equippedSkinsByHero).id;
+      heroCodexPage = Math.floor(((curIdx + 1) % HEROES.length) / 4);
       renderWardrobe();
     };
     attachStageSwipe(stage, goPrevHero, goNextHero);
@@ -3197,8 +3230,11 @@ function renderWardrobe(): void {
       const spriteEl = stage.querySelector('#hero-stage-sprite') as HTMLImageElement | null;
       if (!curSk.fullPoster && spriteEl) {
         spriteEl.src = `./${previewBackView ? backSpritePath : (curSk.sprite || h.sprite)}`;
-        const toggleBtn = stage.querySelector('#btn-toggle-view-angle');
-        if (toggleBtn) toggleBtn.textContent = previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身';
+        const segSpans = stage.querySelectorAll('#btn-toggle-view-angle span');
+        if (segSpans.length === 2) {
+          segSpans[0].classList.toggle('on', !previewBackView);
+          segSpans[1].classList.toggle('on', previewBackView);
+        }
         return;
       }
       renderWardrobe();
@@ -3262,20 +3298,35 @@ function renderWardrobe(): void {
     });
     list.appendChild(stage);
 
-    // Hero Dedicated Codex Progress + 6x2 Clickable Gallery Wall (Instant Hero Jump!)
+    // Hero Dedicated Codex Progress + Single-Row 4-Card Paged Strip (◀ 4 Cards ▶)
+    const hPageCount = Math.ceil(HEROES.length / 4);
+    heroCodexPage = ((heroCodexPage % hPageCount) + hPageCount) % hPageCount;
     const heroCodex = document.createElement('div');
     heroCodex.className = 'wd-codex-card';
     const hSkinPct = totalHeroSkins > 0 ? Math.min(100, (ownedHeroSkins / totalHeroSkins) * 100) : 0;
     heroCodex.innerHTML = `
       <div class="wd-codex-head">
-        <span style="color:#fef08a;">🦸 英雄 ${save.unlockedHeroes.length}/${HEROES.length} · 皮肤 ${ownedHeroSkins}/${totalHeroSkins}</span>
+        <span style="color:#fef08a;">🦸 英雄 ${save.unlockedHeroes.length}/${HEROES.length} · 皮肤 ${ownedHeroSkins}/${totalHeroSkins} <span style="opacity:0.75;font-weight:700;">(${heroCodexPage + 1}/${hPageCount}页)</span></span>
         <span style="color:#38bdf8;">总图鉴全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
       </div>
       <div class="wd-codex-bar"><div class="wd-codex-bar-fill" style="width:${hSkinPct.toFixed(1)}%;"></div></div>
-      <div class="wd-codex-grid cols-6" id="hero-codex-grid"></div>
+      <div class="wd-codex-pager">
+        <button id="btn-hcodex-prev" class="wd-codex-nav-btn" aria-label="上一页">◀</button>
+        <div class="wd-codex-grid cols-4" id="hero-codex-grid"></div>
+        <button id="btn-hcodex-next" class="wd-codex-nav-btn" aria-label="下一页">▶</button>
+      </div>
     `;
+    const flipHPage = (dir: number) => {
+      heroCodexPage = (heroCodexPage + dir + hPageCount) % hPageCount;
+      sound.unlock();
+      sound.playPickup(dir > 0 ? 1.12 : 1.04);
+      renderWardrobe();
+    };
+    heroCodex.querySelector('#btn-hcodex-prev')!.addEventListener('click', () => flipHPage(-1));
+    heroCodex.querySelector('#btn-hcodex-next')!.addEventListener('click', () => flipHPage(1));
+    attachStageSwipe(heroCodex, () => flipHPage(-1), () => flipHPage(1));
     const hGrid = heroCodex.querySelector('#hero-codex-grid')!;
-    for (const hero of HEROES) {
+    for (const hero of HEROES.slice(heroCodexPage * 4, heroCodexPage * 4 + 4)) {
       const isOwned = save.unlockedHeroes.includes(hero.id);
       const isEq = save.selectedHero === hero.id;
       const isSel = h.id === hero.id;
@@ -3357,7 +3408,7 @@ function renderWardrobe(): void {
     pStage.innerHTML = `
       ${
         isPetCollectorPoster
-          ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>`
+          ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img tall-blur" alt="" /><img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img tall-contain" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>`
           : `<img src="${pTierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
       }
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -3388,8 +3439,18 @@ function renderWardrobe(): void {
         }
       </div>
     `;
-    const goPrevP = () => { previewPetId = prevP.id; previewPetSkinId = null; renderWardrobe(); };
-    const goNextP = () => { previewPetId = nextP.id; previewPetSkinId = null; renderWardrobe(); };
+    const goPrevP = () => {
+      previewPetId = prevP.id;
+      previewPetSkinId = null;
+      petCodexPage = Math.floor(((pIdx - 1 + PETS.length) % PETS.length) / 4);
+      renderWardrobe();
+    };
+    const goNextP = () => {
+      previewPetId = nextP.id;
+      previewPetSkinId = null;
+      petCodexPage = Math.floor(((pIdx + 1) % PETS.length) / 4);
+      renderWardrobe();
+    };
     attachStageSwipe(pStage, goPrevP, goNextP);
 
     if (petSkinsForPet.length > 0) {
@@ -3557,16 +3618,31 @@ function renderWardrobe(): void {
       const petTotalEntries = PETS.length + PET_SKINS.length;
       const petOwnedEntries = save.unlockedPets.length + ownedPetSkins;
       const pPct = Math.min(100, (petOwnedEntries / petTotalEntries) * 100);
+      const pPageCount = Math.ceil(PETS.length / 4);
+      petCodexPage = ((petCodexPage % pPageCount) + pPageCount) % pPageCount;
       subBody.innerHTML = `
         <div class="wd-codex-head">
-          <span style="color:#fef08a;">🐾 战宠 ${save.unlockedPets.length}/${PETS.length} · 宠皮 ${ownedPetSkins}/${PET_SKINS.length}</span>
+          <span style="color:#fef08a;">🐾 战宠 ${save.unlockedPets.length}/${PETS.length} · 宠皮 ${ownedPetSkins}/${PET_SKINS.length} <span style="opacity:0.75;font-weight:700;">(${petCodexPage + 1}/${pPageCount}页)</span></span>
           <span style="color:#38bdf8;">总图鉴全伤 +${wdBonusPct.toFixed(1)}% <span style="opacity:0.65;font-weight:700;">(上限36%)</span></span>
         </div>
         <div class="wd-codex-bar"><div class="wd-codex-bar-fill" style="width:${pPct.toFixed(1)}%;"></div></div>
-        <div class="wd-codex-grid cols-4" id="pet-codex-grid"></div>
+        <div class="wd-codex-pager">
+          <button id="btn-pcodex-prev" class="wd-codex-nav-btn" aria-label="上一页">◀</button>
+          <div class="wd-codex-grid cols-4" id="pet-codex-grid"></div>
+          <button id="btn-pcodex-next" class="wd-codex-nav-btn" aria-label="下一页">▶</button>
+        </div>
       `;
+      const flipPPage = (dir: number) => {
+        petCodexPage = (petCodexPage + dir + pPageCount) % pPageCount;
+        sound.unlock();
+        sound.playPickup(dir > 0 ? 1.12 : 1.04);
+        renderWardrobe();
+      };
+      subBody.querySelector('#btn-pcodex-prev')!.addEventListener('click', () => flipPPage(-1));
+      subBody.querySelector('#btn-pcodex-next')!.addEventListener('click', () => flipPPage(1));
+      attachStageSwipe(subBody as HTMLElement, () => flipPPage(-1), () => flipPPage(1));
       const pGrid = subBody.querySelector('#pet-codex-grid')!;
-      for (const pet of PETS) {
+      for (const pet of PETS.slice(petCodexPage * 4, petCodexPage * 4 + 4)) {
         const isOwned = save.unlockedPets.includes(pet.id);
         const isEq = save.equippedPet === pet.id;
         const isSel = pPet.id === pet.id;
