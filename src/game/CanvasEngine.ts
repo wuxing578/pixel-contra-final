@@ -474,6 +474,10 @@ type AssetKey =
   | 'vfx_energy_shield'
   | 'vfx_rocket_thermo'
   | 'vfx_ice_spear'
+  | 'vfx_xuanwu_bagua'
+  | 'vfx_fox_starburst'
+  | 'vfx_fox_orb'
+  | 'vfx_qinglong_breath'
   | 'walker'
   | 'bucket'
   | 'boomer'
@@ -952,6 +956,10 @@ export class CanvasEngine {
       vfx_energy_shield: './assets/vfx_energy_shield.webp',
       vfx_rocket_thermo: './assets/vfx_rocket_thermo.webp',
       vfx_ice_spear: './assets/vfx_ice_spear.webp',
+      vfx_xuanwu_bagua: './assets/vfx_xuanwu_bagua.webp',
+      vfx_fox_starburst: './assets/vfx_fox_starburst.webp',
+      vfx_fox_orb: './assets/vfx_fox_orb.webp',
+      vfx_qinglong_breath: './assets/vfx_qinglong_breath.webp',
       walker: './assets/zombie_walker.webp',
       bucket: './assets/zombie_bucket.webp',
       boomer: './assets/zombie_boomer.webp',
@@ -5014,6 +5022,24 @@ export class CanvasEngine {
       ctx.restore();
     }
 
+    // 3d. Xuanwu Ground Bagua Seal UNDERNEATH zombies (vivid gold-jade Taiji seal without ever covering enemies!)
+    const baguaGroundImg = this.images.vfx_xuanwu_bagua;
+    if (baguaGroundImg && baguaGroundImg.complete && baguaGroundImg.naturalWidth > 0) {
+      for (const b of this.petBeams) {
+        if (b.kind !== 'xuanwu_bagua') continue;
+        const a = Math.max(0, b.life / b.maxLife);
+        const expand = 0.56 + (1 - a) * 0.56;
+        const rad = b.radius * expand;
+        ctx.save();
+        ctx.translate(b.x2, b.y2);
+        ctx.scale(1, 0.72);
+        ctx.rotate((1 - a) * 1.15);
+        ctx.globalAlpha = Math.min(0.92, a * 1.15);
+        ctx.drawImage(baguaGroundImg, -rad, -rad, rad * 2, rad * 2);
+        ctx.restore();
+      }
+    }
+
     // 4. Zombies (Y-sorted so closer zombies overlap farther zombies cleanly!)
     const sortedZombies = [...this.zombies].sort((a, b) => a.y - b.y);
     for (const z of sortedZombies) {
@@ -6356,60 +6382,50 @@ export class CanvasEngine {
           ctx.stroke();
         }
       } else if (b.kind === 'qinglong_breath') {
-        // Majestic Sweeping Emerald-Gold Dragon Breath Cone Beam!
+        // Majestic Sweeping Emerald-Gold Dragon Breath (Hand-painted transparent WebP + fallback!)
         const ang = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
         const len = Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
+        const breathImg = this.images.vfx_qinglong_breath;
         ctx.translate(b.x1, b.y1);
         ctx.rotate(ang);
-        const grad = ctx.createLinearGradient(0, 0, len, 0);
-        grad.addColorStop(0, `rgba(253, 224, 71, ${0.95 * a})`);
-        grad.addColorStop(0.35, `rgba(16, 185, 129, ${0.88 * a})`);
-        grad.addColorStop(0.85, `rgba(34, 211, 238, ${0.75 * a})`);
-        grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(0, -6 * a);
-        ctx.lineTo(len, -b.radius * (0.65 + (1 - a) * 0.45));
-        ctx.lineTo(len, b.radius * (0.65 + (1 - a) * 0.45));
-        ctx.lineTo(0, 6 * a);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * a})`;
-        ctx.lineWidth = 4 * a;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(len, 0);
-        ctx.stroke();
+        if (breathImg && breathImg.complete && breathImg.naturalWidth > 0) {
+          const breathH = Math.max(88, b.radius * 2.75) * (0.76 + (1 - a) * 0.34);
+          ctx.globalAlpha = Math.min(1, a * 0.94);
+          ctx.drawImage(breathImg, -10, -breathH * 0.5, len + 46, breathH);
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, len, 0);
+          grad.addColorStop(0, `rgba(253, 224, 71, ${0.95 * a})`);
+          grad.addColorStop(0.35, `rgba(16, 185, 129, ${0.88 * a})`);
+          grad.addColorStop(0.85, `rgba(34, 211, 238, ${0.75 * a})`);
+          grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, -6 * a);
+          ctx.lineTo(len, -b.radius * (0.65 + (1 - a) * 0.45));
+          ctx.lineTo(len, b.radius * (0.65 + (1 - a) * 0.45));
+          ctx.lineTo(0, 6 * a);
+          ctx.closePath();
+          ctx.fill();
+        }
       } else if (b.kind === 'xuanwu_bagua') {
-        // Rotating Jade-Gold Bagua Octagon Rune Wave crushing enemy cluster!
-        const expand = 0.45 + (1 - a) * 0.65;
+        // Subtle translucent jade-gold energy rim above zombies (main ornate Bagua seal renders cleanly underneath!)
+        const baguaImg = this.images.vfx_xuanwu_bagua;
+        const expand = 0.56 + (1 - a) * 0.56;
         const rad = b.radius * expand;
         ctx.translate(b.x2, b.y2);
-        ctx.rotate((1 - a) * 1.8);
-        const g = ctx.createRadialGradient(0, 0, rad * 0.1, 0, 0, rad);
-        g.addColorStop(0, `rgba(16, 185, 129, ${0.42 * a})`);
-        g.addColorStop(0.7, `rgba(250, 204, 21, ${0.26 * a})`);
-        g.addColorStop(1, 'rgba(16, 185, 129, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(253, 224, 71, ${0.9 * a})`;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        for (let k = 0; k <= 8; k++) {
-          const ang = (k / 8) * Math.PI * 2;
-          const px = Math.cos(ang) * rad * 0.92;
-          const py = Math.sin(ang) * rad * 0.56;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+        if (baguaImg && baguaImg.complete && baguaImg.naturalWidth > 0) {
+          ctx.scale(1, 0.72);
+          ctx.rotate((1 - a) * 1.15);
+          ctx.globalAlpha = a * 0.24;
+          ctx.drawImage(baguaImg, -rad, -rad, rad * 2, rad * 2);
+        } else {
+          ctx.rotate((1 - a) * 1.8);
+          ctx.strokeStyle = `rgba(253, 224, 71, ${0.85 * a})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rad * 0.88, rad * 0.56, 0, 0, Math.PI * 2);
+          ctx.stroke();
         }
-        ctx.stroke();
-        ctx.strokeStyle = `rgba(52, 211, 153, ${0.85 * a})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rad * 0.58, rad * 0.35, 0, 0, Math.PI * 2);
-        ctx.stroke();
       } else if (b.kind === 'xuanwu_heal') {
         // Translucent Emerald Spirit Orbs gliding from Xuanwu to Fortress Wall + Wall Mend Shimmer!
         const p = 1 - a;
@@ -6457,14 +6473,21 @@ export class CanvasEngine {
         }
       } else if (b.kind === 'frost_star' || b.kind === 'fox_star') {
         const cryoImg = this.images.vfx_cryo_burst;
-        const rad = b.radius * (0.48 + (1 - a) * 0.68);
+        const foxBurstImg = this.images.vfx_fox_starburst;
+        const rad = b.radius * (0.52 + (1 - a) * 0.72);
         ctx.translate(b.x1, b.y1);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = a * 0.55;
         if (b.kind === 'frost_star' && cryoImg && cryoImg.complete && cryoImg.naturalWidth > 0) {
+          ctx.globalAlpha = a * 0.55;
           ctx.rotate((1 - a) * 1.4);
           ctx.drawImage(cryoImg, -rad, -rad, rad * 2, rad * 2);
+        } else if (b.kind === 'fox_star' && foxBurstImg && foxBurstImg.complete && foxBurstImg.naturalWidth > 0) {
+          const foxRad = rad * 1.35;
+          ctx.globalAlpha = Math.min(0.82, a * 0.9);
+          ctx.rotate((1 - a) * 1.5);
+          ctx.drawImage(foxBurstImg, -foxRad, -foxRad, foxRad * 2, foxRad * 2);
         } else {
+          ctx.globalAlpha = a * 0.55;
           const pts = b.kind === 'frost_star' ? 6 : 5;
           ctx.rotate((1 - a) * 2.4);
           ctx.strokeStyle = b.color;
@@ -6490,6 +6513,7 @@ export class CanvasEngine {
     const pMeteorImg = this.images.vfx_meteor;
     const pIceImg = this.images.vfx_ice_spear;
     const pRocketImg = this.images.vfx_rocket_thermo;
+    const pFoxOrbImg = this.images.vfx_fox_orb;
     for (const p of this.petProjectiles) {
       if (p.delay > 0) continue;
       const ang = Math.atan2(p.y - p.prevY, p.x - p.prevX);
@@ -6504,6 +6528,10 @@ export class CanvasEngine {
       } else if (p.kind === 'titan_shell' && pRocketImg && pRocketImg.complete && pRocketImg.naturalWidth > 0) {
         ctx.rotate(ang + Math.PI / 2);
         ctx.drawImage(pRocketImg, -22, -22, 44, 44);
+      } else if (pFoxOrbImg && pFoxOrbImg.complete && pFoxOrbImg.naturalWidth > 0) {
+        ctx.rotate(ang);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(pFoxOrbImg, -42, -24, 58, 48);
       } else {
         ctx.rotate(ang);
         ctx.globalCompositeOperation = 'lighter';
