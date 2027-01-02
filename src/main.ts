@@ -727,24 +727,24 @@ function updateTopBarAndDots(): void {
   // Toggles sync
   const autoAirOn = !!save.settings.autoAirstrike;
   const autoPickOn = !!save.settings.autoPick;
-  $('toggle-bgm').textContent = `🎵 BGM: ${save.settings.bgm ? '开' : '关'}`;
+  $('toggle-bgm').textContent = `🎵音乐${save.settings.bgm ? '开' : '关'}`;
   $('toggle-bgm').classList.toggle('active', save.settings.bgm);
-  $('toggle-sfx').textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
+  $('toggle-sfx').textContent = `🔊音效${save.settings.sfx ? '开' : '关'}`;
   $('toggle-sfx').classList.toggle('active', save.settings.sfx);
   const buffAirEl = document.getElementById('buff-air');
   if (buffAirEl) buffAirEl.classList.toggle('hidden', (save.commanderLevel || 1) < 5);
-  $('toggle-autoair').textContent = (save.commanderLevel || 1) < 5 ? '🔒 自动轰炸 (Lv.5)' : `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
+  $('toggle-autoair').textContent = (save.commanderLevel || 1) < 5 ? '🔒轰炸5级' : `✈️轰炸${autoAirOn ? '开' : '关'}`;
   $('toggle-autoair').classList.toggle('active', autoAirOn);
-  $('toggle-autopick').textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
+  $('toggle-autopick').textContent = `🤖选卡${autoPickOn ? '开' : '关'}`;
   $('toggle-autopick').classList.toggle('active', autoPickOn);
 
-  $('pause-toggle-autoair').textContent = (save.commanderLevel || 1) < 5 ? '🔒 自动轰炸 (Lv.5)' : `✈️ 自动轰炸: ${autoAirOn ? '开' : '关'}`;
+  $('pause-toggle-autoair').textContent = (save.commanderLevel || 1) < 5 ? '🔒轰炸5级' : `✈️轰炸${autoAirOn ? '开' : '关'}`;
   $('pause-toggle-autoair').classList.toggle('active', autoAirOn);
-  $('pause-toggle-autopick').textContent = `🤖 自动选卡: ${autoPickOn ? '开' : '关'}`;
+  $('pause-toggle-autopick').textContent = `🤖选卡${autoPickOn ? '开' : '关'}`;
   $('pause-toggle-autopick').classList.toggle('active', autoPickOn);
-  $('pause-toggle-sfx').textContent = `🔊 音效: ${save.settings.sfx ? '开' : '关'}`;
+  $('pause-toggle-sfx').textContent = `🔊音效${save.settings.sfx ? '开' : '关'}`;
   $('pause-toggle-sfx').classList.toggle('active', save.settings.sfx);
-  $('pause-toggle-bgm').textContent = `🎵 音乐: ${save.settings.bgm ? '开' : '关'}`;
+  $('pause-toggle-bgm').textContent = `🎵音乐${save.settings.bgm ? '开' : '关'}`;
   $('pause-toggle-bgm').classList.toggle('active', save.settings.bgm);
 
   // Red dots
@@ -1080,34 +1080,39 @@ function renderGear(): void {
         : w.id === 'sniper'
           ? '📏 全屏超远'
           : '📏 中远均衡';
-  const statPills = `<div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:2px 0;">
-    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;">${rangeBadge}</span>
-    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(251,146,60,0.16);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;">⚡ 射速 ${w.fireRateMult.toFixed(2)}x</span>
-    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(192,132,252,0.16);border:1px solid rgba(192,132,252,0.45);color:#e9d5ff;">💥 弹道 ${w.pellets}发 · 穿透+${w.pierceBonus}</span>
+  const statPills = `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:2px 0;">
+    <span style="padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#bae6fd;">${rangeBadge}</span>
+    <span style="padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(251,146,60,0.16);border:1px solid rgba(251,146,60,0.45);color:#fed7aa;">⚡ ${w.fireRateMult.toFixed(2)}x</span>
+    <span style="padding:1px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(192,132,252,0.16);border:1px solid rgba(192,132,252,0.45);color:#e9d5ff;">💥 ${w.pellets}发·穿+${w.pierceBonus}</span>
   </div>`;
 
   const prevW = WEAPONS[(wIdx - 1 + WEAPONS.length) % WEAPONS.length];
   const nextW = WEAPONS[(wIdx + 1) % WEAPONS.length];
   const wStage = document.createElement('div');
   wStage.className = 'wardrobe-stage';
-  wStage.style.background = `radial-gradient(circle at 50% 40%, ${eq ? 'rgba(255,212,59,0.28)' : 'rgba(56,189,248,0.32)'} 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
+  wStage.style.padding = '8px 9px';
+  wStage.style.gap = '6px';
+  wStage.style.background = `radial-gradient(circle at 26% 54%, ${eq ? 'rgba(255,212,59,0.26)' : 'rgba(56,189,248,0.28)'} 0%, rgba(15,23,48,0.9) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
   wStage.style.borderColor = eq ? '#ffd43b' : '#38bdf8';
   wStage.innerHTML = `
     <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
-      <span style="font-size:14px;font-weight:900;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length} · 强化无损继承)</span></span>
-      <span class="gold" style="font-size:11px;font-weight:900;">${w.tag}</span>
+      <span style="font-size:13px;font-weight:900;">${w.icon} ${w.name} <span class="muted-xs">(${wIdx + 1}/${WEAPONS.length} · 无损继承)</span></span>
+      <span class="gold" style="font-size:10.5px;font-weight:900;">${w.tag}</span>
     </div>
-    <div class="stage-arena" style="min-height:156px;">
-      <div class="stage-halo-ring" style="width:154px;height:154px;border-color:${eq ? 'rgba(255,212,59,0.45)' : 'rgba(56,189,248,0.42)'};"></div>
-      <button id="btn-wep-prev" class="stage-arrow-btn left" title="${prevW.name}">◀</button>
-      <img src="./assets/wep_${w.id}.webp" alt="${w.name}" class="wardrobe-stage-img" style="width:196px;height:156px;z-index:2;" />
-      <button id="btn-wep-next" class="stage-arrow-btn right" title="${nextW.name}">▶</button>
+    <div style="width:100%;display:flex;align-items:center;gap:8px;">
+      <div style="position:relative;width:138px;height:90px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+        <button id="btn-wep-prev" class="stage-arrow-btn left" style="width:24px;height:24px;font-size:11px;left:0;" title="${prevW.name}">◀</button>
+        <img src="./assets/wep_${w.id}.webp" alt="${w.name}" style="width:104px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.8));z-index:2;" />
+        <button id="btn-wep-next" class="stage-arrow-btn right" style="width:24px;height:24px;font-size:11px;right:0;" title="${nextW.name}">▶</button>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+        ${statPills}
+        <div class="muted-xs" style="color:#e2e8f0;line-height:1.32;font-size:10px;">${w.desc}</div>
+        <button id="btn-stage-wep-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:5px 6px;font-size:11px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
+          ${eq ? '✅ 当前已装备' : owned ? '🔫 切换装备该武器' : priceLabel}
+        </button>
+      </div>
     </div>
-    ${statPills}
-    <div class="muted-xs" style="color:#e2e8f0;text-align:center;line-height:1.4;">${w.desc}</div>
-    <button id="btn-stage-wep-eq" class="btn-mini ${eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="width:100%;padding:7px;font-size:12px;" ${eq || (!owned && !canBuy) ? 'disabled' : ''}>
-      ${eq ? '✅ 当前已装备' : owned ? '🔫 切换装备该武器' : priceLabel}
-    </button>
   `;
   const goPrevW = () => { previewWeaponId = prevW.id; renderGear(); };
   const goNextW = () => { previewWeaponId = nextW.id; renderGear(); };
@@ -1140,7 +1145,7 @@ function renderGear(): void {
   else if (tier === 3) banner.textContent = '❤️ 神话共鸣 (Lv.30+)：全伤 +60% · 暴击 +15% · 防线 +650';
   else if (tier === 2) banner.textContent = '🧡 传说共鸣 (Lv.20+)：全伤 +35% · 暴击 +8% · 防线 +350';
   else if (tier === 1) banner.textContent = '💜 史诗共鸣 (Lv.10+)：全伤 +15% · 防线 +150（全Lv.20升传说）';
-  else banner.textContent = '5 阶套装共鸣：6 部位全达 Lv.10 激活史诗共鸣（全伤 +15%）';
+  else banner.textContent = '全 6 部位达 Lv.10 激活史诗共鸣（全伤+15%）';
 
   const activeWep = WEAPONS.find((w) => w.id === save.equippedWeapon) || WEAPONS[0];
   const cmdCap = Math.min(GEAR_MAX_LEVEL, save.commanderLevel || 1);
@@ -1155,7 +1160,7 @@ function renderGear(): void {
     const ench = save.gearEnchants?.[g.id];
     const slotIcon = g.id === 'weapon' ? activeWep.icon : g.icon;
     const baseName = g.id === 'weapon' ? activeWep.name : g.name;
-    const slotName = `${tierMeta.prefix}·${baseName}`;
+    const slotName = baseName;
     const enchBadge = ench
       ? `<div class="muted-xs" style="color:${ench.rarity === 'legendary' ? '#ffd43b' : ench.rarity === 'epic' ? '#e879f9' : '#7dd3fc'};font-weight:900;">✨${ench.icon}${ench.name} ${ench.desc}</div>`
       : `<div class="muted-xs" style="opacity:0.6;">未附魔</div>`;
@@ -1485,7 +1490,7 @@ const COMMANDER_PACKS = [
     id: 'pk_gold_surge',
     icon: '💰',
     name: '战备金币暴击箱',
-    desc: '一次性获 💰 15,000 金币 + 🔥 60 熔炼炉火（快速锻造/专精）',
+    desc: '💰 15,000 金币 + 🔥 60 熔炼炉火（速升锻造）',
     badge: '超值特惠',
     costDia: 480,
     grant: () => {
@@ -1513,7 +1518,7 @@ const COMMANDER_PACKS = [
     id: 'pk_growth_fund',
     icon: '🌟',
     name: '防线星级成长基金',
-    desc: '累计总星 ≥ 15★ 即可领取：💎 680 钻石 + 💰 10,000 金币',
+    desc: '总星 ≥ 15★ 领 💎 680 钻 + 💰 10,000 金',
     badge: '成长返利',
     costDia: 0,
     reqStars: 15,
@@ -2151,12 +2156,15 @@ function renderGuide(): void {
     { icon: '🚛💣', name: '爆破战车', req: '装甲车碾压 + 集束地雷阵', fx: '重装战车碾压伤害 +30% 并沿途触发烈焰连环爆破' }
   ];
   const zombies = [
+    { img: './assets/enemy_bat.webp', name: '✈️ 变异酸液飞蝠 🦇（低空飞行）', tip: '高空俯冲群飞怪，无视装甲车/地雷/未融合锯刃，弱雷击、旋风、加特林、狙击与无人机(+25%)' },
+    { img: './assets/enemy_drone_enemy.webp', name: '✈️ 叛乱自爆蜂翼 💥（机械飞行）', tip: '高速飞行自爆无人机，免疫地面陷阱，撞墙造成高额爆破伤害，需对空火力优先拦截' },
+    { img: './assets/enemy_wyvern.webp', name: '✈️ 深渊双足飞龙 🐉（空中精英）', tip: '自带护盾的空中重装精英，悬停中远程齐射双发虚空毒弹，用对空克制武器速破！' },
     { img: './assets/enemy_runner.webp', name: '普通行尸 / 疾跑丧尸 🏃', tip: '成群冲锋，适合用分裂弹、霰弹炮、旋风加农和装甲车清场' },
     { img: './assets/enemy_shieldbearer.webp', name: '铁桶重甲尸 / 防爆盾尸 🛡️', tip: '正面减免 45% 主枪普攻，用爆炸、雷电、破甲宝石或轨道穿甲狙克制' },
     { img: './assets/enemy_frostling.webp', name: '极寒冰尸 ❄️ / 自爆毒胖 🔥', tip: '冰尸冰冻免疫且弱火(+35%)；胖尸灼烧免疫且贴近自爆，需优先集火' },
     { img: './assets/enemy_healer.webp', name: '瘟疫萨满 💚 / 暗影死灵 ☠️', tip: '萨满周期群体回血，死灵持续召唤疾跑尸，务必优先点杀！' },
     { img: './assets/enemy_assassin.webp', name: '幽影刺客 ⚡ / 疾风潜行者 👻', tip: '自带 25% 普攻闪避并侧向闪现突进，镶嵌「真视星瞳晶」可彻底破闪避' },
-    { img: './assets/enemy_juggernaut.webp', name: '重装泰坦 🦾 / 酸液自爆虫 ☣️', tip: '重装泰坦免击退免眩晕且自带护盾；酸液虫毒免且死后留下腐蚀毒池' },
+    { img: './assets/enemy_juggernaut.webp', name: '重装泰坦 🛡️ / 酸液自爆虫 ☣️', tip: '重装泰坦免击退免眩晕且自带护盾；酸液虫毒免且死后留下腐蚀毒池' },
     { img: './assets/enemy_splitter.webp', name: '分裂体 🧬 / 酸液喷射尸 🧪', tip: '分裂体死亡一分为二；喷射尸中远程发射酸液弹，需及时清剿' },
     { img: './assets/enemy_bannerman.webp', name: '狂暴战旗手 🚩 / 折射护盾卫 💠 / 电磁干扰体 📡', tip: '战旗手群体加速；护盾卫周期55%减伤；干扰体免眩晕且降22%射速，优先集火！' },
     { img: './assets/zombie_boss.webp', name: '32 位章节尸王 Boss 👑（含 4 大主动技）', tip: '掌握红线激光扫射、半血狂暴冲锋、虚空传送门召唤、毒霜污染领域！首杀永久激活全伤 +2% 与防线 +40！' }
@@ -2193,11 +2201,11 @@ function renderGuide(): void {
       <div class="muted-xs" style="color:#fed7aa;">• <strong>💥 爆裂霰弹炮（短距爆发）</strong>：5连散弹强力击退，贴近防线 +25% 伤害并附加灼烧</div>
       <div class="muted-xs" style="color:#67e8f9;">• <strong>⚙️ 电磁加特林（中距压制）</strong>：极速弹幕 +1 穿透，破盾 +35% 并附加电磁减速</div>
       <div class="muted-xs" style="color:#e9d5ff;">• <strong>🎯 轨道穿甲狙（全屏超远）</strong>：+4 穿透 +18% 暴击无视重甲，对精英/尸王 +25% 伤害</div>
-      <div class="muted-xs" style="color:#fde047;">• <strong>⚔️ 20波闯关节奏</strong>：第 7 / 14 / 20 波登场三阶尸王；困难/噩梦敌人具备更高攻压与控制韧性</div>
+      <div class="muted-xs" style="color:#fde047;">• <strong>⚔️ 20波闯关</strong>：7/14/20波三阶尸王；高难具更高攻压与韧性</div>
     </div>` +
     `<div class="modal-tag" style="margin-top:6px;">✈️ 陆空立体防线与对空克制</div>` +
     `<div class="section-card" style="border-color:rgba(125,211,252,0.45);display:flex;flex-direction:column;gap:4px;">
-      <div class="muted-xs" style="color:#7dd3fc;">• <strong>✈️ 飞行单位</strong>（剧毒喷吐体、霜翼寒灵、电磁干扰体、浮空死灵）：高空浮行，<strong>无视地面技能</strong>（装甲车、集束地雷、未融合回旋锯刃）</div>
+      <div class="muted-xs" style="color:#7dd3fc;">• <strong>✈️ 飞行单位</strong>（变异酸液飞蝠、叛乱自爆蜂翼、深渊双足飞龙、霜翼寒灵、电磁干扰体、浮空死灵）：高空浮行，<strong>无视地面技能</strong>（装甲车、集束地雷、未融合回旋锯刃）</div>
       <div class="muted-xs" style="color:#fef08a;">• <strong>🎯 对空克制 (+25% 伤害)</strong>：电磁雷击、旋风加农/烈焰风暴、卫星离子炮、电磁加特林、轨道穿甲狙、全部战术无人机</div>
       <div class="muted-xs" style="color:#fed7aa;">• <strong>🌀🔥 烈焰电锯</strong>：回旋锯刃融合温压燃烧弹后可升空斩击飞行怪；黑洞/龙卷风对重甲与精英有牵引抗性</div>
     </div>` +
@@ -3075,7 +3083,7 @@ function renderWardrobe(): void {
               ? '<span class="skin-tier-badge legendary">🧡 传说</span>'
               : curSk.tier === 'epic'
                 ? '<span class="skin-tier-badge epic">💜 史诗</span>'
-                : '<span class="skin-tier-badge" style="background:rgba(56,189,248,0.22);color:#7dd3fc;border:1px solid rgba(56,189,248,0.55);">🔷 经典</span>';
+                : '<span class="skin-tier-badge classic">🔷 经典</span>';
     const skReqLv = curSk.unlockCmdLv || 1;
     const skLvLocked = !skOwned && (save.commanderLevel || 1) < skReqLv;
     const stage = document.createElement('div');
@@ -3136,9 +3144,9 @@ function renderWardrobe(): void {
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 9px;white-space:nowrap;flex-shrink:0;z-index:8;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
       <div class="stage-arena">
-        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="width:160px;height:160px;border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
+        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
         <button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
-        ${isMythicPoster ? '<div style="width:178px;height:178px;pointer-events:none;"></div>' : `<img id="hero-stage-sprite" src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:178px;height:178px;z-index:2;" />`}
+        ${isMythicPoster ? '<div style="width:clamp(196px,28vh,268px);height:clamp(196px,28vh,268px);pointer-events:none;"></div>' : `<img id="hero-stage-sprite" src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="z-index:2;" />`}
         <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>
       </div>
       <div class="skin-avatar-dock" id="hero-skin-rail"></div>
@@ -3364,7 +3372,7 @@ function renderWardrobe(): void {
       <div class="stage-arena">
         ${isPetCollectorPoster ? '' : `<div class="stage-halo-ring" style="width:154px;height:154px;border-color:${pStageColor}55;box-shadow:0 0 28px ${pStageColor}33;"></div>`}
         <button id="btn-pet-prev" class="stage-arrow-btn left" title="${prevP.name}">◀</button>
-        ${isPetCollectorPoster ? '<div style="width:168px;height:168px;pointer-events:none;"></div>' : pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="z-index:2;" />` : ''}
+        ${isPetCollectorPoster ? '<div style="width:clamp(196px,28vh,268px);height:clamp(196px,28vh,268px);pointer-events:none;"></div>' : pStageImg ? `<img src="./${pStageImg}" alt="${pStageName}" class="wardrobe-stage-img" style="z-index:2;" />` : ''}
         <button id="btn-pet-next" class="stage-arrow-btn right" title="${nextP.name}">▶</button>
       </div>
       ${petSkinsForPet.length > 0 ? '<div class="skin-avatar-dock" id="pet-skin-rail"></div>' : ''}

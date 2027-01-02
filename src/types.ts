@@ -18,6 +18,9 @@ export type ZombieKind =
   | 'bannerman'
   | 'reflector'
   | 'jammer'
+  | 'bat'
+  | 'drone_enemy'
+  | 'wyvern'
   | 'boss_tyrant'
   | 'boss_butcher';
 

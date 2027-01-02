@@ -2787,7 +2787,7 @@ export const TALENTS: TalentDef[] = [
     name: '致命斩杀',
     icon: '💀',
     maxLevel: 25,
-    desc: (lv) => `普通/精英僵尸血量低于 ${(5 + lv * 1.0).toFixed(0)}% 时直接一击斩杀`
+    desc: (lv) => `普通/精英血量低于 ${(5 + lv * 1.0).toFixed(0)}% 直接斩杀`
   },
   {
     id: 't_overkill',
@@ -3260,7 +3260,7 @@ export const META_UPGRADES: MetaUpgradeDef[] = [
     id: 'crit',
     name: '爆头弱点瞄准镜',
     icon: '🎯',
-    desc: '每级永久增加 +2% 暴击率与 +10% 暴击伤害',
+    desc: '每级永久 +2% 暴击率与 +10% 暴伤',
     maxLevel: 25,
     baseCost: 100,
     costStep: 85

@@ -444,7 +444,10 @@ type AssetKey =
   | 'enemy_assassin'
   | 'enemy_juggernaut'
   | 'enemy_frostling'
-  | 'enemy_necro';
+  | 'enemy_necro'
+  | 'enemy_bat'
+  | 'enemy_drone_enemy'
+  | 'enemy_wyvern';
 
 export class CanvasEngine {
   private canvas: HTMLCanvasElement;
@@ -892,7 +895,10 @@ export class CanvasEngine {
       enemy_assassin: './assets/enemy_assassin.webp',
       enemy_juggernaut: './assets/enemy_juggernaut.webp',
       enemy_frostling: './assets/enemy_frostling.webp',
-      enemy_necro: './assets/enemy_necro.webp'
+      enemy_necro: './assets/enemy_necro.webp',
+      enemy_bat: './assets/enemy_bat.webp',
+      enemy_drone_enemy: './assets/enemy_drone_enemy.webp',
+      enemy_wyvern: './assets/enemy_wyvern.webp'
     };
     (Object.keys(manifest) as AssetKey[]).forEach((k) => {
       const img = createPlatformImage();
@@ -2625,7 +2631,8 @@ export class CanvasEngine {
           'juggernaut',
           'bannerman',
           'reflector',
-          'jammer'
+          'jammer',
+          'wyvern'
         ];
         this.spawnZombie(elitePool[Math.floor(Math.random() * elitePool.length)], true);
         this.showBanner('👑 精英突变体来袭！击杀掉落大量金币与经验！', 2.0);
@@ -2676,22 +2683,25 @@ export class CanvasEngine {
     const r = Math.random();
     let kind: ZombieKind = forced || 'walker';
     if (!forced) {
-      if (this.wave >= 2 && r > 0.38 && r <= 0.5) kind = 'runner';
-      else if (this.wave >= 2 && r > 0.5 && r <= 0.58) kind = 'bucket';
-      else if (this.wave >= 2 && r > 0.58 && r <= 0.64) kind = 'splitter';
-      else if (this.wave >= 2 && r > 0.64 && r <= 0.7) kind = 'shieldbearer';
-      else if (this.wave >= 2 && r > 0.7 && r <= 0.75) kind = 'frostling';
-      else if (this.wave >= 3 && r > 0.75 && r <= 0.8) kind = 'stalker';
-      else if (this.wave >= 3 && r > 0.8 && r <= 0.84) kind = 'acidbug';
-      else if (this.wave >= 3 && r > 0.84 && r <= 0.88) kind = 'boomer';
-      else if (this.wave >= 3 && r > 0.88 && r <= 0.91) kind = 'spitter';
-      else if (this.wave >= 3 && r > 0.91 && r <= 0.935) kind = 'healer';
-      else if (this.wave >= 4 && r > 0.935 && r <= 0.955) kind = 'assassin';
-      else if (this.wave >= 4 && r > 0.955 && r <= 0.97) kind = 'bannerman';
-      else if (this.wave >= 4 && r > 0.97 && r <= 0.982) kind = 'reflector';
-      else if (this.wave >= 4 && r > 0.982 && r <= 0.991) kind = 'jammer';
-      else if (this.wave >= 4 && r > 0.991 && r <= 0.996) kind = 'necro';
-      else if (this.wave >= 4 && r > 0.996) kind = 'juggernaut';
+      if (this.wave >= 2 && r > 0.34 && r <= 0.44) kind = 'runner';
+      else if (this.wave >= 2 && r > 0.44 && r <= 0.52) kind = 'bat';
+      else if (this.wave >= 2 && r > 0.52 && r <= 0.59) kind = 'bucket';
+      else if (this.wave >= 2 && r > 0.59 && r <= 0.65) kind = 'splitter';
+      else if (this.wave >= 2 && r > 0.65 && r <= 0.71) kind = 'shieldbearer';
+      else if (this.wave >= 2 && r > 0.71 && r <= 0.75) kind = 'frostling';
+      else if (this.wave >= 3 && r > 0.75 && r <= 0.8) kind = 'drone_enemy';
+      else if (this.wave >= 3 && r > 0.8 && r <= 0.84) kind = 'stalker';
+      else if (this.wave >= 3 && r > 0.84 && r <= 0.875) kind = 'acidbug';
+      else if (this.wave >= 3 && r > 0.875 && r <= 0.905) kind = 'boomer';
+      else if (this.wave >= 3 && r > 0.905 && r <= 0.93) kind = 'spitter';
+      else if (this.wave >= 3 && r > 0.93 && r <= 0.95) kind = 'healer';
+      else if (this.wave >= 4 && r > 0.95 && r <= 0.966) kind = 'assassin';
+      else if (this.wave >= 4 && r > 0.966 && r <= 0.976) kind = 'bannerman';
+      else if (this.wave >= 4 && r > 0.976 && r <= 0.984) kind = 'reflector';
+      else if (this.wave >= 4 && r > 0.984 && r <= 0.99) kind = 'jammer';
+      else if (this.wave >= 4 && r > 0.99 && r <= 0.995) kind = 'wyvern';
+      else if (this.wave >= 4 && r > 0.995 && r <= 0.998) kind = 'necro';
+      else if (this.wave >= 4 && r > 0.998) kind = 'juggernaut';
     }
 
     // Calibrated 20-wave scaling: tough & tense W1-W20 without impossible brick walls!
@@ -2730,13 +2740,21 @@ export class CanvasEngine {
       acidbug: { hp: 72, spd: 78, rad: 22, size: 72, dmg: 32, xp: 20, score: 58, cred: 1.0 },
       bannerman: { hp: 185, spd: 48, rad: 28, size: 94, dmg: 22, xp: 34, score: 96, cred: 1.8 },
       reflector: { hp: 210, spd: 45, rad: 29, size: 94, dmg: 24, xp: 36, score: 102, cred: 1.9 },
-      jammer: { hp: 165, spd: 44, rad: 27, size: 90, dmg: 20, xp: 38, score: 108, cred: 2.0 }
+      jammer: { hp: 165, spd: 44, rad: 27, size: 90, dmg: 20, xp: 38, score: 108, cred: 2.0 },
+      bat: { hp: 52, spd: 96, rad: 22, size: 78, dmg: 17, xp: 15, score: 42, cred: 0.75 },
+      drone_enemy: { hp: 88, spd: 88, rad: 24, size: 82, dmg: 68, xp: 24, score: 70, cred: 1.35 },
+      wyvern: { hp: 235, spd: 48, rad: 30, size: 106, dmg: 26, xp: 40, score: 118, cred: 2.2 }
     };
     const st = cfg[kind as Exclude<ZombieKind, 'boss_tyrant' | 'boss_butcher'>];
 
     const baseHp = Math.round(st.hp * scale);
     const isIntrinsicElite =
-      isElite || kind === 'juggernaut' || kind === 'bannerman' || kind === 'reflector' || kind === 'jammer';
+      isElite ||
+      kind === 'juggernaut' ||
+      kind === 'bannerman' ||
+      kind === 'reflector' ||
+      kind === 'jammer' ||
+      kind === 'wyvern';
     const shieldMax = isIntrinsicElite ? Math.round(baseHp * 0.38) : 0;
     const stageDmgScale = 1 + Math.min(3.5, Math.log2(this.getCurrentStage().hpMult + 1) * 0.42);
     const diffDmgScale =
@@ -2774,7 +2792,13 @@ export class CanvasEngine {
       blinkTimer: isElite || kind === 'assassin' ? (kind === 'assassin' ? 2.4 : 3.2) : undefined,
       isBoss: false,
       isElite: isIntrinsicElite,
-      isFlying: kind === 'spitter' || kind === 'frostling' || kind === 'jammer' || kind === 'necro'
+      isFlying:
+        kind === 'bat' ||
+        kind === 'drone_enemy' ||
+        kind === 'wyvern' ||
+        kind === 'frostling' ||
+        kind === 'jammer' ||
+        kind === 'necro'
     });
   }
 
@@ -3030,7 +3054,14 @@ export class CanvasEngine {
         }
       }
 
-      const stopY = z.kind === 'spitter' ? 490 : z.kind === 'healer' || z.kind === 'necro' || z.kind === 'jammer' ? 430 : WALL_Y - 18 - z.radius * 0.45;
+      const stopY =
+        z.kind === 'spitter'
+          ? 490
+          : z.kind === 'wyvern'
+            ? 420
+            : z.kind === 'healer' || z.kind === 'necro' || z.kind === 'jammer'
+              ? 430
+              : WALL_Y - 18 - z.radius * 0.45;
       if (z.y < stopY) {
         const burnSlow = z.burnTimer > 0 ? 0.72 : 1;
         const electroSlow = z.slowTimer && z.slowTimer > 0 ? 0.65 : 1;
@@ -3079,8 +3110,9 @@ export class CanvasEngine {
               }
             }
             this.spawnDamageText(z.x, z.y - 26, '💚 群体治愈', '#4ade80', false);
-          } else if (z.kind === 'boomer' || z.kind === 'acidbug') {
-            this.spawnExplosionVfx(z.x, WALL_Y - 10, z.kind === 'acidbug' ? 82 : 105, '#84cc16');
+          } else if (z.kind === 'boomer' || z.kind === 'acidbug' || z.kind === 'drone_enemy') {
+            const blastCol = z.kind === 'drone_enemy' ? '#ff2e4c' : '#84cc16';
+            this.spawnExplosionVfx(z.x, WALL_Y - 10, z.kind === 'acidbug' ? 82 : 102, blastCol);
             this.sound.playExplosion(true);
             this.damageWall(z.wallDamage);
             if (z.kind === 'acidbug') {
@@ -3097,21 +3129,24 @@ export class CanvasEngine {
             }
             this.killZombie(z, false);
             continue;
-          } else if (z.kind === 'spitter') {
-            z.attackTimer = 2.4;
-            this.bullets.push({
-              x: z.x,
-              y: z.y + 15,
-              vx: 0,
-              vy: 260,
-              damage: z.wallDamage,
-              radius: 11,
-              life: 2.5,
-              pierce: 0,
-              hitIds: new Set(),
-              kind: 'acid',
-              angle: Math.PI / 2
-            });
+          } else if (z.kind === 'spitter' || z.kind === 'wyvern') {
+            z.attackTimer = z.kind === 'wyvern' ? 2.6 : 2.4;
+            const spread = z.kind === 'wyvern' ? [-42, 42] : [0];
+            for (const vx of spread) {
+              this.bullets.push({
+                x: z.x + vx * 0.25,
+                y: z.y + 15,
+                vx,
+                vy: 265,
+                damage: z.kind === 'wyvern' ? Math.round(z.wallDamage * 0.65) : z.wallDamage,
+                radius: z.kind === 'wyvern' ? 12 : 11,
+                life: 2.5,
+                pierce: 0,
+                hitIds: new Set(),
+                kind: 'acid',
+                angle: Math.atan2(265, vx)
+              });
+            }
           } else {
             z.attackTimer = z.isBoss ? 1.35 : 1.15;
             this.damageWall(z.wallDamage);
@@ -5073,7 +5108,13 @@ export class CanvasEngine {
                                     ? 'enemy_reflector'
                                     : z.kind === 'jammer'
                                       ? 'enemy_jammer'
-                                      : z.isBoss
+                                      : z.kind === 'bat'
+                                        ? 'enemy_bat'
+                                        : z.kind === 'drone_enemy'
+                                          ? 'enemy_drone_enemy'
+                                          : z.kind === 'wyvern'
+                                            ? 'enemy_wyvern'
+                                            : z.isBoss
                           ? (() => {
                               const bn = z.bossName || '';
                               if (bn.includes('霜') || bn.includes('冰') || bn.includes('零度')) return 'boss_frost_dragon';
@@ -5094,7 +5135,14 @@ export class CanvasEngine {
     const isFrozenOrStunned = z.freezeTimer > 0 || z.stunTimer > 0;
     const isSprinter = z.kind === 'runner' || z.kind === 'assassin' || z.kind === 'stalker' || z.kind === 'acidbug';
     const isHeavy = z.isBoss || z.kind === 'juggernaut' || z.kind === 'shieldbearer' || z.kind === 'bucket' || z.kind === 'boomer';
-    const isFloater = z.kind === 'necro' || z.kind === 'jammer' || z.kind === 'reflector' || z.kind === 'healer';
+    const isFloater =
+      z.kind === 'necro' ||
+      z.kind === 'jammer' ||
+      z.kind === 'reflector' ||
+      z.kind === 'healer' ||
+      z.kind === 'bat' ||
+      z.kind === 'drone_enemy' ||
+      z.kind === 'wyvern';
     const phase = this.elapsed * (isSprinter ? 16.5 : isHeavy ? 5.2 : isFloater ? 3.8 : 8.2) + z.id * 1.37;
     const sinP = isFrozenOrStunned ? 0 : Math.sin(phase);
     const absSinP = Math.abs(sinP);
@@ -5194,9 +5242,10 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // Soft contact shadow (+ High-Altitude Offset Shadow & Glowing Wing Aura for ✈️ Flying Enemies!)
-    const flyLift = z.isFlying ? 22 + Math.sin(this.elapsed * 6.5 + z.id) * 5 : 0;
-    if (z.isFlying) {
+    // Soft contact shadow (+ High-Altitude Offset Shadow; glowing wing aura only for non-winged levitators!)
+    const isWingedSprite = z.kind === 'bat' || z.kind === 'drone_enemy' || z.kind === 'wyvern';
+    const flyLift = z.isFlying ? (isWingedSprite ? 26 : 22) + Math.sin(this.elapsed * (isWingedSprite ? 8.5 : 6.5) + z.id) * 5 : 0;
+    if (z.isFlying && !isWingedSprite) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const wFlap = Math.sin(this.elapsed * 14 + z.id) * 0.25;

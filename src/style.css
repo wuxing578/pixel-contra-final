@@ -75,14 +75,16 @@ body {
 
 .pause-toggles-4 {
   display: grid !important;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px !important;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px !important;
 }
 
 .pause-toggles-4 .chip-btn {
-  padding: 6px 8px;
-  font-size: 11px;
+  padding: 6px 2px;
+  font-size: 10px;
   justify-content: center;
+  white-space: nowrap;
+  border-radius: 10px;
 }
 
 .pause-toggles-4 .chip-btn.active {
@@ -2692,8 +2694,8 @@ body {
 }
 
 .wardrobe-stage-img {
-  width: 176px;
-  height: 176px;
+  width: clamp(196px, 28vh, 268px);
+  height: clamp(196px, 28vh, 268px);
   object-fit: contain;
   filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.82));
   animation: stageFloat 3.2s ease-in-out infinite;
@@ -2933,13 +2935,22 @@ body {
 }
 
 .skin-tier-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   font-size: 9px;
   font-weight: 900;
-  padding: 1px 6px;
+  line-height: 1.1;
+  padding: 2px 6px;
   border-radius: 99px;
   margin-left: 4px;
   vertical-align: middle;
+}
+.skin-tier-badge.classic {
+  background: linear-gradient(180deg, #0ea5e9, #0369a1);
+  color: #fff;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
 }
 .skin-tier-badge.epic {
   background: linear-gradient(180deg, #a855f7, #7e22ce);
@@ -3152,27 +3163,27 @@ body {
 #view-battle:not(.hidden) {
   min-height: 100%;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 5px;
 }
 
 #view-battle .hero-stage-card {
-  padding: 8px 10px;
-}
-
-#view-battle .section-card {
   padding: 7px 9px;
 }
 
+#view-battle .section-card {
+  padding: 6px 8px;
+}
+
 #view-battle .patrol-bar {
-  padding: 6px 10px;
+  padding: 5px 9px;
 }
 
 #view-battle .launch-cta {
   position: relative;
   bottom: auto;
-  margin-top: 2px;
-  padding: 11px 14px;
-  font-size: 16px;
+  margin-top: 1px;
+  padding: 9px 14px;
+  font-size: 15.5px;
 }
 
 #pause-modal .modal-card {
@@ -3294,12 +3305,42 @@ body {
 }
 
 #view-hero .wardrobe-stage-img {
-  width: 176px;
-  height: 176px;
+  position: absolute;
+  width: clamp(245px, 38vh, 360px);
+  height: clamp(245px, 38vh, 360px);
+  max-width: 92%;
+  max-height: 118%;
+  pointer-events: none;
+}
+
+#view-hero .stage-halo-ring {
+  width: clamp(206px, 31vh, 292px) !important;
+  height: clamp(206px, 31vh, 292px) !important;
 }
 
 #view-hero .stage-arena {
-  min-height: 162px;
+  min-height: 176px;
+  overflow: visible;
+}
+
+/* Compact Zero-Scroll Base Armory & Gear Cards */
+#panel-gear .tech-grid-2 {
+  gap: 6px;
+}
+
+#panel-gear .tech-card {
+  padding: 6px 8px;
+  gap: 4px;
+}
+
+#panel-gear .tech-head {
+  font-size: 11px;
+}
+
+#panel-gear .shop-buy-btn,
+#panel-gear .btn-mini {
+  padding: 4px 4px !important;
+  font-size: 10px !important;
 }
 
 /* Single-Line Anti-Orphan Wardrobe Stat Box */
@@ -3638,7 +3679,7 @@ body {
 .route-map-wrap {
   position: relative;
   width: 100%;
-  height: 192px;
+  height: 152px;
   border-radius: 12px;
   background:
     radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.14), transparent 45%),
