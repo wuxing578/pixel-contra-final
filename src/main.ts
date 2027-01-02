@@ -793,7 +793,71 @@ function isEndlessUnlocked(): boolean {
   return (save.clearedStages.highway || 0) > 0 || save.bestWave >= 10;
 }
 
+interface MainQuestDef {
+  id: string;
+  step: number;
+  title: string;
+  desc: string;
+  dia: number;
+  gold: number;
+  goTab?: 'base' | 'gems' | 'hero';
+  check: () => { cur: number; target: number };
+}
+
+const MAIN_QUESTS: MainQuestDef[] = [
+  { id: 'mq_01', step: 1, title: '首战守卫', desc: '通关第 1 关【废弃公路】', dia: 40, gold: 800, check: () => ({ cur: (save.clearedStages.highway || 0) > 0 ? 1 : 0, target: 1 }) },
+  { id: 'mq_02', step: 2, title: '军备初锻', desc: '强化任意装备至 Lv.5', dia: 40, gold: 1000, goTab: 'base', check: () => ({ cur: Math.max(...Object.values(save.gear)), target: 5 }) },
+  { id: 'mq_03', step: 3, title: '护盾觉醒', desc: '指挥官达到 Lv.3 解锁 EMP 护盾', dia: 50, gold: 1200, check: () => ({ cur: save.commanderLevel || 1, target: 3 }) },
+  { id: 'mq_04', step: 4, title: '战宠出击', desc: '指挥官达到 Lv.5 解锁战宠与轰炸', dia: 60, gold: 1500, check: () => ({ cur: save.commanderLevel || 1, target: 5 }) },
+  { id: 'mq_05', step: 5, title: '星核探索', desc: '拥有至少 3 颗核心宝石', dia: 80, gold: 2000, goTab: 'gems', check: () => ({ cur: save.gems.length, target: 3 }) },
+  { id: 'mq_06', step: 6, title: '空中支援', desc: '指挥官达到 Lv.8 解锁战术无人机', dia: 80, gold: 2500, check: () => ({ cur: save.commanderLevel || 1, target: 8 }) },
+  { id: 'mq_07', step: 7, title: '精工共鸣', desc: '全身 6 件装备均达到 Lv.10', dia: 120, gold: 3500, goTab: 'base', check: () => ({ cur: Math.min(...Object.values(save.gear)), target: 10 }) },
+  { id: 'mq_08', step: 8, title: '收复废土', desc: '通关第 1 章全部 8 关', dia: 150, gold: 4500, check: () => ({ cur: STAGES.slice(0, 8).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_09', step: 9, title: '深入禁区', desc: '通关第 2 章全部 8 关', dia: 220, gold: 7000, check: () => ({ cur: STAGES.slice(8, 16).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_10', step: 10, title: '苍穹大师', desc: '全身 6 件装备均达到 Lv.30', dia: 280, gold: 12000, goTab: 'base', check: () => ({ cur: Math.min(...Object.values(save.gear)), target: 30 }) },
+  { id: 'mq_11', step: 11, title: '星海远征', desc: '通关第 3 章全部 8 关', dia: 360, gold: 18000, check: () => ({ cur: STAGES.slice(16, 24).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_12', step: 12, title: '银翼传说', desc: '指挥官达到满级 Lv.50', dia: 500, gold: 30000, check: () => ({ cur: save.commanderLevel || 1, target: 50 }) }
+];
+
+function renderMainQuestBar(): void {
+  const btn = document.getElementById('btn-main-quest') as HTMLButtonElement | null;
+  if (!btn) return;
+  const active = MAIN_QUESTS.find((q) => !save.claimedBounties.includes(q.id));
+  if (!active) {
+    btn.classList.add('hidden');
+    return;
+  }
+  btn.classList.remove('hidden');
+  const prog = active.check();
+  const ready = prog.cur >= prog.target;
+  $('mq-title').textContent = `主线 ${active.step}/${MAIN_QUESTS.length} · ${active.title}`;
+  $('mq-sub').textContent = `${active.desc} (${Math.min(prog.cur, prog.target)}/${prog.target}) · 💎${active.dia} 💰${active.gold}`;
+  const cta = $('mq-cta');
+  cta.textContent = ready ? '🎁 领取' : active.goTab ? '前往' : '去战斗';
+  btn.style.borderColor = ready ? '#ffd43b' : 'rgba(56,189,248,0.5)';
+  btn.style.boxShadow = ready ? '0 0 14px rgba(255,212,59,0.45)' : 'none';
+  btn.onclick = () => {
+    if (ready) {
+      save.claimedBounties.push(active.id);
+      save.credits += active.dia;
+      save.gold += active.gold;
+      persistSave(save);
+      engine.updateSaveRef(save);
+      sound.unlock();
+      sound.playOverdrive();
+      showToast(`📜 主线【${active.title}】达成！获得 💎${active.dia} · 💰${active.gold.toLocaleString()}`);
+      renderMainQuestBar();
+      updateTopBarAndDots();
+    } else if (active.goTab) {
+      switchTab(active.goTab);
+    } else {
+      showToast(`⚔️ 点击下方「开始守卫防线」完成主线：${active.desc}`);
+    }
+  };
+}
+
 function renderBattleView(): void {
+  renderMainQuestBar();
   const endlessOpen = isEndlessUnlocked();
   const bossRushOpen = (save.commanderLevel || 1) >= 5;
   if (!endlessOpen && save.selectedMode === 'endless') save.selectedMode = 'campaign';

@@ -3300,12 +3300,29 @@ export class CanvasEngine {
       bossTraitMult *= 1.18;
     }
     if (z.isBoss && z.bossName) {
-      const isFire = sourceLabel.includes('温压') || sourceLabel.includes('烈焰');
+      const isFire = sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石');
       const isIce = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
       const isElec = sourceLabel.includes('电磁') || sourceLabel.includes('射线') || sourceLabel.includes('离子');
-      if (z.bossName.includes('火抗') && isFire) bossTraitMult = 0.65;
-      else if (z.bossName.includes('冰抗') && isIce) bossTraitMult = 0.65;
-      else if (z.bossName.includes('弱雷电') && isElec) bossTraitMult = 1.25;
+      if (z.bossName.includes('火抗') && isFire) bossTraitMult *= 0.65 + 0.35 * armorBreakRatio;
+      else if (z.bossName.includes('冰抗') && isIce) bossTraitMult *= 0.65 + 0.35 * armorBreakRatio;
+      else if (z.bossName.includes('弱雷电') && isElec) bossTraitMult *= 1.25;
+    }
+    // 3) Elemental Anomaly Reactions (Melt: Fire on Frozen +28% | Toxic Conduction: Elec/Blade on Poisoned +25%)
+    const isElecOrBlade =
+      sourceLabel.includes('电磁') || sourceLabel.includes('雷') || sourceLabel.includes('光刃');
+    let reactionMult = 1;
+    if (isFireSrc && z.freezeTimer > 0) {
+      reactionMult = 1.28;
+      if (Math.random() < 0.25) {
+        this.spawnRing(z.x, z.y, '#fb923c', 36, 0.22);
+        this.spawnDamageText(z.x, z.y - z.size * 0.5, '🔥❄️ 融化', '#fde047', false);
+      }
+    } else if (isElecOrBlade && z.poisonTimer && z.poisonTimer > 0) {
+      reactionMult = 1.25;
+      if (Math.random() < 0.25) {
+        this.spawnRing(z.x, z.y, '#4ade80', 36, 0.22);
+        this.spawnDamageText(z.x, z.y - z.size * 0.5, '☣️⚡ 感电', '#a7f3d0', false);
+      }
     }
     const pyroTalentMult =
       (sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('地雷')) &&
@@ -3314,7 +3331,7 @@ export class CanvasEngine {
         : 1;
     const finalDmg = Math.max(
       1,
-      Math.round(rawDmg * bossMult * bossTraitMult * freezeMult * masteryMult * pyroTalentMult * (isCrit ? critMult : 1))
+      Math.round(rawDmg * bossMult * bossTraitMult * reactionMult * freezeMult * masteryMult * pyroTalentMult * (isCrit ? critMult : 1))
     );
 
     this.damageLog[sourceLabel] = (this.damageLog[sourceLabel] || 0) + Math.min(z.hp + (z.shieldHp || 0), finalDmg);
@@ -4561,6 +4578,17 @@ export class CanvasEngine {
       if (z.shieldHp && z.shieldMaxHp && z.shieldHp > 0) {
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(-bw / 2, by - 4, bw * Math.max(0, z.shieldHp / z.shieldMaxHp), 3);
+      }
+      // Live overhead anomaly status icons (Burn / Freeze / Poison / Stun)
+      let statusIcons = '';
+      if (z.burnTimer > 0) statusIcons += '🔥';
+      if (z.freezeTimer > 0) statusIcons += '❄️';
+      if (z.poisonTimer && z.poisonTimer > 0) statusIcons += '☣️';
+      if (z.stunTimer > 0) statusIcons += '⚡';
+      if (statusIcons) {
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(statusIcons, 0, by - (z.shieldHp && z.shieldHp > 0 ? 7 : 3));
       }
     }
 
