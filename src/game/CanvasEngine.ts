@@ -85,6 +85,7 @@ interface Zombie {
   poisonTimer?: number;
   poisonDps?: number;
   hasteTimer?: number;
+  slowTimer?: number;
   reflectTimer?: number;
   skillCd?: number;
   bossSkill?: 'laser_beam' | 'rage_dash' | 'portal_summon' | 'hazard_zone';
@@ -1812,7 +1813,7 @@ export class CanvasEngine {
         y: this.muzzleY,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
-        damage: (68 + lv * 28) * this.getDamageMultiplier() * (this.getCurrentHero().id === 'pyro' ? 1.25 : 1),
+        damage: (68 + lv * 28) * this.getDamageMultiplier(),
         radius: 16,
         life: 2.2,
         pierce: 0,
@@ -2607,14 +2608,9 @@ export class CanvasEngine {
 
       if (z.flashTimer > 0) z.flashTimer -= dt;
       if (z.hasteTimer && z.hasteTimer > 0) z.hasteTimer -= dt;
+      if (z.slowTimer && z.slowTimer > 0) z.slowTimer -= dt;
       if (z.reflectTimer && z.reflectTimer > 0) z.reflectTimer -= dt;
-      if (z.burnTimer > 0) {
-        z.burnTimer -= dt;
-        if (Math.random() < dt * 4) {
-          this.damageZombie(z, z.burnDps * 0.25, false, '#ff7b00');
-          if (z.hp <= 0) continue;
-        }
-      }
+
       // Universal 5-Type Status Immunities across ALL skills, pets, drones & guns!
       if (z.freezeTimer > 0 && (z.kind === 'frostling' || (z.isBoss && !!z.bossName?.includes('霜')))) {
         z.freezeTimer = 0;
@@ -2631,6 +2627,14 @@ export class CanvasEngine {
       if (z.stunTimer > 0 && (z.kind === 'jammer' || z.kind === 'juggernaut')) {
         z.stunTimer = 0;
         if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '⚡ 晕免', '#fde047', false);
+      }
+
+      if (z.burnTimer > 0) {
+        z.burnTimer -= dt;
+        if (Math.random() < dt * 4) {
+          this.damageZombie(z, z.burnDps * 0.25, false, '#ff7b00', '🔥 烈焰灼烧');
+          if (z.hp <= 0) continue;
+        }
       }
 
       if (z.poisonTimer && z.poisonTimer > 0) {
@@ -2728,11 +2732,12 @@ export class CanvasEngine {
       const stopY = z.kind === 'spitter' ? 490 : z.kind === 'healer' || z.kind === 'necro' || z.kind === 'jammer' ? 430 : WALL_Y - 18 - z.radius * 0.45;
       if (z.y < stopY) {
         const burnSlow = z.burnTimer > 0 ? 0.72 : 1;
+        const electroSlow = z.slowTimer && z.slowTimer > 0 ? 0.65 : 1;
         const hasteBoost = z.hasteTimer && z.hasteTimer > 0 ? 1.45 : 1;
         const stalkerBurst = z.kind === 'stalker' && z.y > 350 ? 1.28 : 1;
         const weatherSpd =
           this.weatherEvent === 'blizzard' ? 0.7 : this.weatherEvent === 'bloodfrenzy' ? 1.18 : 1;
-        z.y += z.speed * burnSlow * hasteBoost * stalkerBurst * weatherSpd * dt;
+        z.y += z.speed * burnSlow * electroSlow * hasteBoost * stalkerBurst * weatherSpd * dt;
       } else {
         z.attackTimer -= dt;
         if (z.attackTimer <= 0) {
@@ -2792,8 +2797,8 @@ export class CanvasEngine {
             const teslaLv = this.upgrades.wall_tesla || 0;
             if (teslaLv > 0) {
               this.spawnLightningBolt(z.x, WALL_Y, z.x, z.y, '#38bdf8');
-              z.y -= z.isBoss ? 10 : 42;
-              this.damageZombie(z, (34 + teslaLv * 24) * this.getDamageMultiplier(), false, '#38bdf8');
+              z.y -= z.isBoss || z.kind === 'juggernaut' ? 10 : 42;
+              this.damageZombie(z, (34 + teslaLv * 24) * this.getDamageMultiplier(), false, '#38bdf8', '⚡ 高压电网');
             }
           }
         }
@@ -3331,7 +3336,12 @@ export class CanvasEngine {
     const armorBreakRatio = Math.min(1, this.getGemStatSum('armorBreak') / 100);
     const isMainGun = sourceLabel === '🔫 主枪射击';
     const wepId = this.save.equippedWeapon || 'rifle';
-    const isFireSrc = sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石');
+    const isFireSrc =
+      sourceLabel.includes('温压') ||
+      sourceLabel.includes('烈焰') ||
+      sourceLabel.includes('陨石') ||
+      sourceLabel.includes('陨星') ||
+      sourceLabel.includes('灼烧');
     const isIceSrc = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
     const isArmored = z.kind === 'shieldbearer' || z.kind === 'bucket';
     if (isArmored && isMainGun) {
@@ -3364,7 +3374,7 @@ export class CanvasEngine {
         }
       } else if (wepId === 'gatling') {
         if (!z.isBoss) {
-          z.freezeTimer = Math.max(z.freezeTimer, 0.22);
+          z.slowTimer = Math.max(z.slowTimer || 0, 0.45);
         }
         if (Math.random() < 0.22) {
           this.spawnSparks(z.x, z.y, '#22d3ee', 4);
@@ -3390,7 +3400,9 @@ export class CanvasEngine {
     if (z.reflectTimer && z.reflectTimer > 0) {
       bossTraitMult *= 0.45;
     }
-    if (heroId === 'valkyrie' && (sourceLabel.includes('射线') || sourceLabel.includes('离子炮'))) {
+    if (heroId === 'pyro' && (isFireSrc || sourceLabel.includes('地雷') || sourceLabel.includes('爆破'))) {
+      bossTraitMult *= 1.25;
+    } else if (heroId === 'valkyrie' && (sourceLabel.includes('射线') || sourceLabel.includes('离子炮'))) {
       bossTraitMult *= 1.3;
     } else if (heroId === 'sakura' && sourceLabel.includes('光刃')) {
       bossTraitMult *= 1.3;
@@ -3414,9 +3426,9 @@ export class CanvasEngine {
       bossTraitMult *= 1.18;
     }
     if (z.isBoss && z.bossName) {
-      const isFire = sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石');
-      const isIce = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
-      const isElec = sourceLabel.includes('电磁') || sourceLabel.includes('射线') || sourceLabel.includes('离子');
+      const isFire = isFireSrc;
+      const isIce = isIceSrc;
+      const isElec = sourceLabel.includes('电磁') || sourceLabel.includes('射线') || sourceLabel.includes('离子') || sourceLabel.includes('电网');
       if (z.bossName.includes('火抗') && isFire) bossTraitMult *= 0.65 + 0.35 * armorBreakRatio;
       else if (z.bossName.includes('冰抗') && isIce) bossTraitMult *= 0.65 + 0.35 * armorBreakRatio;
       else if (z.bossName.includes('弱雷电') && isElec) bossTraitMult *= 1.25;
@@ -4158,19 +4170,31 @@ export class CanvasEngine {
         const rangeLabel = wep.id === 'shotgun' ? '💥 霰弹有效射程' : wep.id === 'gatling' ? '⚙️ 机枪有效射程' : '🔫 步枪有效射程';
         ctx.save();
         ctx.strokeStyle = wep.color || '#38bdf8';
-        ctx.globalAlpha = anyInRange ? 0.34 : 0.18;
-        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = anyInRange ? 0.42 : 0.22;
+        ctx.lineWidth = 1.6;
         ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        ctx.moveTo(ROAD_LEFT + 8, rangeY);
-        ctx.lineTo(ROAD_RIGHT - 8, rangeY);
+        ctx.moveTo(ROAD_LEFT + 10, rangeY);
+        ctx.lineTo(ROAD_RIGHT - 10, rangeY);
         ctx.stroke();
         ctx.setLineDash([]);
+        // Crisp dark pill badge inset inside the road lane so it never overlaps guardrail artwork
         ctx.font = '800 10px "Segoe UI", sans-serif';
+        const tw = ctx.measureText(rangeLabel).width;
+        const pillW = tw + 14;
+        const pillX = ROAD_RIGHT - 16 - pillW;
+        const pillY = rangeY - 21;
+        ctx.globalAlpha = anyInRange ? 0.85 : 0.62;
+        ctx.fillStyle = 'rgba(8, 13, 28, 0.78)';
+        ctx.strokeStyle = wep.color || '#38bdf8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, 17, 8);
+        ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = wep.color || '#38bdf8';
-        ctx.globalAlpha = anyInRange ? 0.62 : 0.36;
-        ctx.textAlign = 'right';
-        ctx.fillText(rangeLabel, ROAD_RIGHT - 10, rangeY - 5);
+        ctx.textAlign = 'center';
+        ctx.fillText(rangeLabel, pillX + pillW / 2, pillY + 12);
         ctx.restore();
       }
     }

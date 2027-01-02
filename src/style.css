@@ -3143,7 +3143,47 @@ body {
 
 #view-battle:not(.hidden) {
   min-height: 100%;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+#view-battle .hero-stage-card {
+  padding: 8px 10px;
+}
+
+#view-battle .section-card {
+  padding: 7px 9px;
+}
+
+#view-battle .patrol-bar {
+  padding: 6px 10px;
+}
+
+#view-battle .launch-cta {
+  margin-top: auto;
+  padding: 11px 14px;
+  font-size: 16px;
+}
+
+#pause-modal .modal-card {
+  padding: 14px 14px 12px;
+  max-height: 94%;
+}
+
+#pause-modal #pause-dps {
+  max-height: 108px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+}
+
+#view-hero .wardrobe-stage-img {
+  width: 224px;
+  height: 224px;
+}
+
+#view-hero .stage-arena {
+  min-height: 224px;
 }
 
 #view-gems:not(.hidden) {

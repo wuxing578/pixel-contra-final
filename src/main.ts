@@ -634,22 +634,29 @@ function updateTopBarAndDots(): void {
 
   const metaSum = Object.values(save.meta).reduce((a, b) => a + b, 0);
   const gearSum = Object.values(save.gear).reduce((a, b) => a + b, 0);
-  const enchantPower = Object.values(save.gearEnchants || {}).reduce(
-    (s, e) => s + (e ? (e.rarity === 'legendary' ? 220 : e.rarity === 'epic' ? 130 : 70) : 0),
-    0
-  );
+  const enchantPower =
+    Object.values(save.gearEnchants || {}).reduce(
+      (s, e) => s + (e ? (e.rarity === 'legendary' ? 220 : e.rarity === 'epic' ? 130 : 70) : 0),
+      0
+    ) +
+    Object.values(save.petGearEnchants || {}).reduce(
+      (s, e) => s + (e ? (e.rarity === 'legendary' ? 220 : e.rarity === 'epic' ? 130 : 70) : 0),
+      0
+    );
   const masterySum = Object.values(save.skillMastery || {}).reduce((a, b) => a + b, 0);
   const talentSum = Object.values(save.talents || {}).reduce((a, b) => a + b, 0);
   const petGearSum = Object.values(save.petGear || {}).reduce((a, b) => a + Math.max(0, b - 1), 0);
   const petTalentSum = Object.values(save.petTalents || {}).reduce((a, b) => a + b, 0);
   const paidSkinsCount = (save.unlockedSkins || []).filter((id) => id !== 'default' && !id.endsWith('_default')).length;
-  const skinPower = paidSkinsCount * 320;
+  const skinPower = paidSkinsCount * 320 + (save.unlockedPetSkins?.length || 0) * 240;
   const petPower =
-    (save.petLevels?.[save.equippedPet] || 1) * 60 +
+    (save.equippedPet !== 'none' ? (save.petLevels?.[save.equippedPet] || 1) * 60 : 0) +
     Math.max(0, (save.unlockedPets?.length || 1) - 1) * 200 +
     petGearSum * 40 +
     petTalentSum * 75;
-  const dronePower = (save.droneLevels?.[save.equippedDrone] || 1) * 55 + Math.max(0, (save.unlockedDrones?.length || 1) - 1) * 220;
+  const dronePower =
+    (save.equippedDrone !== 'none' ? (save.droneLevels?.[save.equippedDrone] || 1) * 55 : 0) +
+    Math.max(0, (save.unlockedDrones?.length || 1) - 1) * 220;
   const weaponCodexPower =
     Math.max(0, (save.unlockedWeapons?.length || 1) - 1) * 280 +
     (save.defeatedBosses?.length || 0) * 140 +
@@ -1145,8 +1152,8 @@ function renderGear(): void {
     card.innerHTML = `
       <div>
         <div class="tech-head">
-          <span>${slotIcon} ${slotName}</span>
-          <span class="gold" style="font-size:10px;">${tierMeta.tierLabel} Lv.${lv}/${cmdCap}</span>
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">${slotIcon} ${slotName}</span>
+          <span class="gold" style="font-size:10px;flex-shrink:0;">${tierMeta.tierLabel} Lv.${lv}/${cmdCap}</span>
         </div>
         <div class="dps-track" style="margin:3px 0;"><div class="dps-fill" style="width:${((lv / GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
         <div class="tech-desc" style="min-height:14px;color:#e2e8f0;font-weight:800;">${g.statLabel(lv)}</div>
@@ -1185,7 +1192,7 @@ function renderGear(): void {
       sound.playOverdrive();
       renderShop();
       updateTopBarAndDots();
-      showToast(`✨ ${g.name}附魔：${rolled.icon}${rolled.name}（${rolled.desc}）`);
+      showToast(`✨ ${baseName}附魔：${rolled.icon}${rolled.name}（${rolled.desc}）`);
     });
     grid.appendChild(card);
   }
