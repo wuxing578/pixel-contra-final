@@ -4027,20 +4027,20 @@ export class CanvasEngine {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
     }
 
-    // 1. Hand-Painted Stage-Themed Highway Background (8 Chapters = 8 Unique Maps!)
+    // 1. Hand-Painted Stage-Themed Highway Background (Chapter 1 showcases all 6 distinct themes + 8 Chapters = 8 Unique Maps!)
     const curSt = this.getCurrentStage();
     const bgKey: AssetKey =
       curSt.id === 'frostland' || (curSt.index >= 9 && curSt.index <= 16)
         ? 'bg_frost'
-        : curSt.index >= 17 && curSt.index <= 24
+        : curSt.id === 'toxic' || (curSt.index >= 17 && curSt.index <= 24)
           ? 'bg_toxic'
-          : curSt.index >= 25 && curSt.index <= 32
+          : curSt.id === 'voidrift' || (curSt.index >= 25 && curSt.index <= 32)
             ? 'bg_void'
-            : curSt.index >= 33 && curSt.index <= 40
+            : curSt.id === 'apocalypse' || (curSt.index >= 33 && curSt.index <= 40)
               ? 'bg_lava'
-              : curSt.index >= 41 && curSt.index <= 48
+              : curSt.id === 'cybercity' || (curSt.index >= 41 && curSt.index <= 48)
                 ? 'bg_cyber'
-                : curSt.index >= 49 && curSt.index <= 56
+                : curSt.id === 'sunset' || (curSt.index >= 49 && curSt.index <= 56)
                   ? 'bg_desert'
                   : curSt.index >= 57
                     ? 'bg_cosmos'

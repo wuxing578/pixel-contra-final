@@ -161,7 +161,7 @@ const DEFAULT_PET_GEAR: Record<PetGearSlotId, number> = {
 export const COMMANDER_MAX_LEVEL = 50;
 
 export function getCommanderXpNeeded(lv: number): number {
-  return 120 + lv * 95 + lv * lv * 10;
+  return 120 + lv * 80 + lv * lv * 5;
 }
 
 export function addCommanderXp(
@@ -272,7 +272,7 @@ export function createDefaultSave(): SaveData {
     gems: [
       {
         uid: 'gem_starter_1',
-        name: '稀有·狂怒红宝石',
+        name: '史诗·狂怒红宝石',
         rarity: 'rare',
         stat: 'gunDmg',
         value: 13,

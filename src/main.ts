@@ -813,8 +813,8 @@ interface MainQuestDef {
 
 const MAIN_QUESTS: MainQuestDef[] = [
   { id: 'mq_01', step: 1, title: '首战守卫', desc: '通关第 1 关【废弃公路】', dia: 40, gold: 800, check: () => ({ cur: (save.clearedStages.highway || 0) > 0 ? 1 : 0, target: 1 }) },
-  { id: 'mq_02', step: 2, title: '军备初锻', desc: '强化任意装备至 Lv.5', dia: 40, gold: 1000, goTab: 'base', check: () => ({ cur: Math.max(...Object.values(save.gear)), target: 5 }) },
-  { id: 'mq_03', step: 3, title: '护盾觉醒', desc: '指挥官达到 Lv.3 解锁 EMP 护盾', dia: 50, gold: 1200, check: () => ({ cur: save.commanderLevel || 1, target: 3 }) },
+  { id: 'mq_02', step: 2, title: '护盾觉醒', desc: '指挥官达到 Lv.3 解锁 EMP 护盾', dia: 50, gold: 1000, check: () => ({ cur: save.commanderLevel || 1, target: 3 }) },
+  { id: 'mq_03', step: 3, title: '军备初锻', desc: '强化任意装备至 Lv.3', dia: 50, gold: 1200, goTab: 'base', check: () => ({ cur: Math.max(...Object.values(save.gear)), target: 3 }) },
   { id: 'mq_04', step: 4, title: '战宠出击', desc: '指挥官达到 Lv.5 解锁战宠与轰炸', dia: 60, gold: 1500, check: () => ({ cur: save.commanderLevel || 1, target: 5 }) },
   { id: 'mq_05', step: 5, title: '星核探索', desc: '拥有至少 3 颗核心宝石', dia: 80, gold: 2000, goTab: 'gems', check: () => ({ cur: save.gems.length, target: 3 }) },
   { id: 'mq_06', step: 6, title: '空中支援', desc: '指挥官达到 Lv.8 解锁战术无人机', dia: 80, gold: 2500, check: () => ({ cur: save.commanderLevel || 1, target: 8 }) },
@@ -848,11 +848,16 @@ function renderMainQuestBar(): void {
       save.claimedBounties.push(active.id);
       save.credits += active.dia;
       save.gold += active.gold;
+      const cmdUp = addCommanderXp(save, 150);
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
       sound.playOverdrive();
-      showToast(`📜 主线【${active.title}】达成！获得 💎${active.dia} · 💰${active.gold.toLocaleString()}`);
+      showToast(
+        cmdUp.leveledUp > 0
+          ? `📜 主线达成 + 指挥官升至 Lv.${save.commanderLevel}！💎+${active.dia + cmdUp.bonusDia} · 💰+${(active.gold + cmdUp.bonusGold).toLocaleString()}`
+          : `📜 主线【${active.title}】达成！获得 💎${active.dia} · 💰${active.gold.toLocaleString()} · 经验+150`
+      );
       renderMainQuestBar();
       updateTopBarAndDots();
     } else if (active.goTab) {
