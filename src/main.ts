@@ -286,13 +286,6 @@ const engine = new CanvasEngine(canvas, sound, save, {
       const clearKey = getStageClearKey(stage.id, save.selectedDifficulty);
       const prevStars = save.clearedStages[clearKey] || 0;
       if (summary.stars > prevStars) save.clearedStages[clearKey] = summary.stars;
-
-      const normalClearedCount = STAGES.filter((s) => (save.clearedStages[s.id] || 0) > 0).length;
-      for (const h of HEROES) {
-        if (h.unlockStageIndex <= normalClearedCount && !save.unlockedHeroes.includes(h.id)) {
-          save.unlockedHeroes.push(h.id);
-        }
-      }
     }
 
     const plunderMult = 1 + (save.talents?.t_plunder || 0) * 0.05;
@@ -2706,7 +2699,7 @@ function renderWardrobe(): void {
 
   // Wardrobe Collection Bonus Progress Strip (synced 1:1 with CanvasEngine combat math!)
   const wdOwnedCount =
-    Math.max(0, (save.unlockedSkins?.length || 0) - 1) +
+    HERO_SKINS.filter((s) => s.cost > 0 && (save.unlockedSkins || []).includes(s.id)).length +
     (save.unlockedPetSkins?.length || 0) +
     Math.max(0, (save.unlockedPets?.length || 1) - 1) +
     Math.max(0, (save.unlockedDrones?.length || 1) - 1);

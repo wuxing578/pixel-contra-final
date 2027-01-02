@@ -473,7 +473,7 @@ export const GEAR_SLOTS: GearDef[] = [
   { id: 'helmet', name: '战术头盔', icon: '⛑️', statLabel: (lv) => `暴伤 +${lv * 10}%` },
   { id: 'armor', name: '外骨骼甲', icon: '🦺', statLabel: (lv) => `防线 +${lv * 90}` },
   { id: 'gloves', name: '瞄准护臂', icon: '🧤', statLabel: (lv) => `暴击 +${lv * 2}%` },
-  { id: 'boots', name: '推进战靴', icon: '🥾', statLabel: (lv) => `冷却 -${Math.min(25, lv * 1.5).toFixed(1)}%` },
+  { id: 'boots', name: '推进战靴', icon: '🥾', statLabel: (lv) => `冷却 -${Math.min(25, lv * 0.5).toFixed(1)}%` },
   { id: 'core', name: '聚变核心', icon: '⚛️', statLabel: (lv) => `首领伤 +${lv * 8}%` }
 ];
 
@@ -538,19 +538,19 @@ export function getGearSetTier(gear: Record<GearSlotId, number>): number {
 export const LOGIN_REWARDS_7D: LoginRewardDef[] = [
   { day: 1, icon: '💰', label: '1,200金币', gold: 1200 },
   { day: 2, icon: '💎', label: '60钻石', diamonds: 60 },
-  { day: 3, icon: '💜', label: '史诗宝石', gemRarity: 'epic' },
+  { day: 3, icon: '🧡', label: '传说宝石', gemRarity: 'epic' },
   { day: 4, icon: '💰', label: '2,800金币', gold: 2800 },
   { day: 5, icon: '💎', label: '120钻石', diamonds: 120 },
-  { day: 6, icon: '🧡', label: '传说宝石', gemRarity: 'legendary' },
-  { day: 7, icon: '❤️', label: '神话红宝', gemRarity: 'mythic' }
+  { day: 6, icon: '❤️', label: '神话宝石', gemRarity: 'legendary' },
+  { day: 7, icon: '👑', label: '典藏星核', gemRarity: 'mythic' }
 ];
 
 export const LOGIN_REWARDS_28D: LoginRewardDef[] = Array.from({ length: 28 }, (_, idx) => {
   const day = idx + 1;
-  if (day === 7) return { day, icon: '💜', label: '史诗+80钻', diamonds: 80, gemRarity: 'epic' };
-  if (day === 14) return { day, icon: '🧡', label: '传说+120钻', diamonds: 120, gemRarity: 'legendary' };
+  if (day === 7) return { day, icon: '🧡', label: '传说+80钻', diamonds: 80, gemRarity: 'epic' };
+  if (day === 14) return { day, icon: '❤️', label: '神话+120钻', diamonds: 120, gemRarity: 'legendary' };
   if (day === 21) return { day, icon: '🔥', label: '50炉+160钻', diamonds: 160, smeltFire: 50 };
-  if (day === 28) return { day, icon: '❤️', label: '神话+260钻', diamonds: 260, gemRarity: 'mythic' };
+  if (day === 28) return { day, icon: '👑', label: '典藏+260钻', diamonds: 260, gemRarity: 'mythic' };
   if (day % 4 === 1) return { day, icon: '💰', label: `${1200 + idx * 45}金`, gold: 1200 + idx * 45 };
   if (day % 4 === 2) return { day, icon: '🔥', label: '20炉火', smeltFire: 20 };
   if (day % 4 === 3) return { day, icon: '🎖️', label: '200战令', passXp: 200 };
@@ -575,7 +575,7 @@ export const SKILL_MASTERY_LIST = [
 export const SKILL_MASTERY_MAX = 25;
 
 export function getSkillMasteryCost(lv: number): number {
-  return 240 + lv * 220;
+  return 260 + lv * 220 + lv * lv * 16;
 }
 
 export function createGemByStatAndRarity(stat: GemStatType, rarity: UpgradeRarity): GemItem {

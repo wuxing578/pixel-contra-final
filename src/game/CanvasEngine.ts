@@ -739,6 +739,7 @@ export class CanvasEngine {
   public tryEmpShield(): void {
     if (this.state !== 'playing' || this.empShieldCd > 0) return;
     if ((this.save.commanderLevel || 1) < 3) return;
+    if ((this.save.commanderLevel || 1) < 3) return;
     const empLv = this.save.talents?.t_emp_fast || 0;
     this.empShieldMaxCd = Math.max(8, 22 - empLv * 0.4);
     this.empShieldCd = this.empShieldMaxCd * this.getCooldownFactor();
@@ -974,6 +975,7 @@ export class CanvasEngine {
   public tryAirstrike(fromAuto = false): void {
     if (this.state !== 'playing' || this.airstrikeCharge < 100) return;
     if ((this.save.commanderLevel || 1) < 5) return;
+    if ((this.save.commanderLevel || 1) < 5) return;
     let spentGold = false;
     if (this.airstrikeFreeLeft > 0) {
       this.airstrikeFreeLeft -= 1;
@@ -1076,8 +1078,9 @@ export class CanvasEngine {
     const codexBonus =
       (this.save.defeatedBosses?.length || 0) * 0.02 +
       Math.max(0, (this.save.unlockedWeapons?.length || 1) - 1) * 0.04;
+    const paidSkinsOwned = HERO_SKINS.filter((s) => s.cost > 0 && (this.save.unlockedSkins || []).includes(s.id)).length;
     const wardrobeCount =
-      Math.max(0, (this.save.unlockedSkins?.length || 0) - 1) +
+      paidSkinsOwned +
       (this.save.unlockedPetSkins?.length || 0) +
       Math.max(0, (this.save.unlockedPets?.length || 1) - 1) +
       Math.max(0, (this.save.unlockedDrones?.length || 1) - 1);
@@ -1109,7 +1112,7 @@ export class CanvasEngine {
 
   private getCooldownFactor(): number {
     const gemCd = this.getGemStatSum('cooldown') / 100;
-    const bootsCd = Math.min(0.25, (this.save.gear?.boots || 0) * 0.015);
+    const bootsCd = Math.min(0.25, (this.save.gear?.boots || 0) * 0.005);
     const enchantCd = Math.min(0.25, this.getEnchantSum('thunder') / 100);
     const talentCd = (this.save.talents?.t_overload || 0) * 0.01;
     const skinCd = this.getCurrentSkin().cdBonus;

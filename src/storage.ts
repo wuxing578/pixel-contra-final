@@ -182,8 +182,8 @@ export function addCommanderXp(
     data.commanderXp -= need;
     data.commanderLevel++;
     leveledUp++;
-    bonusGold += 500;
-    bonusDia += 15;
+    bonusGold += 400 + data.commanderLevel * 60;
+    bonusDia += 15 + Math.floor(data.commanderLevel / 5) * 5;
   }
   if (leveledUp > 0) {
     data.gold += bonusGold;
@@ -219,7 +219,11 @@ export function createDefaultSave(): SaveData {
       'valkyrie_default',
       'alchemist_default',
       'sakura_default',
-      'stella_default'
+      'stella_default',
+      'swordlord_default',
+      'feitian_default',
+      'wukong_default',
+      'change_default'
     ],
     equippedSkin: 'vanguard_default',
     equippedSkinsByHero: {
