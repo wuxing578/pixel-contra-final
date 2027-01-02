@@ -1796,25 +1796,58 @@ body {
 }
 
 .hero-portrait-box {
+  position: relative;
   width: 72px;
   height: 72px;
   flex-shrink: 0;
   border-radius: 14px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.35), rgba(14, 21, 42, 0.9));
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.32), rgba(14, 21, 42, 0.92));
   border: 2px solid #38bdf8;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
-  animation: auraPulse 3s ease-in-out infinite;
+  animation: auraPulse 3.6s ease-in-out infinite;
+  overflow: hidden;
+}
+
+.hero-portrait-box::before,
+.hero-portrait-box::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+  pointer-events: none;
+  z-index: 2;
+  background-repeat: no-repeat;
+}
+
+.hero-portrait-box::before {
+  background-image:
+    radial-gradient(1.8px 1.8px at 18% 82%, rgba(254, 240, 138, 0.92), transparent 100%),
+    radial-gradient(1.5px 1.5px at 52% 94%, rgba(125, 211, 252, 0.88), transparent 100%),
+    radial-gradient(1.6px 1.6px at 82% 76%, rgba(255, 255, 255, 0.85), transparent 100%),
+    radial-gradient(1.3px 1.3px at 34% 64%, rgba(254, 240, 138, 0.78), transparent 100%);
+  animation: stardustRise 5.4s linear infinite;
+}
+
+.hero-portrait-box::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 26% 88%, rgba(125, 211, 252, 0.82), transparent 100%),
+    radial-gradient(1.8px 1.8px at 68% 84%, rgba(254, 240, 138, 0.88), transparent 100%),
+    radial-gradient(1.3px 1.3px at 86% 62%, rgba(186, 230, 253, 0.75), transparent 100%);
+  animation: stardustRise 7.2s linear -2.8s infinite;
 }
 
 .hero-portrait-img {
-  width: 62px;
-  height: 62px;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
-  animation: stageFloat 3.4s ease-in-out infinite;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  transform-origin: center 18%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.72));
+  animation: none;
 }
 
 .hero-showcase-info {
@@ -2651,13 +2684,38 @@ body {
   color: #fecdd3;
 }
 
-/* Crisp mobile tactile press feedback on all interactive buttons */
-@keyframes stageFloat {
-  0%, 100% {
-    transform: translateY(0px) scale(1);
+/* Option C: Rock-steady subjects with delicate rising golden/cyan stardust motes */
+@keyframes stardustRise {
+  0% {
+    transform: translateY(16px);
+    opacity: 0;
   }
-  50% {
-    transform: translateY(-8px) scale(1.035);
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateY(-54px);
+    opacity: 0;
+  }
+}
+
+@keyframes stageStardustRise {
+  0% {
+    transform: translateY(34px);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  82% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
   }
 }
 
@@ -2900,8 +2958,38 @@ body {
   width: clamp(196px, 28vh, 268px);
   height: clamp(196px, 28vh, 268px);
   object-fit: contain;
+  transform-origin: center bottom;
   filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.82));
-  animation: stageFloat 3.2s ease-in-out infinite;
+  animation: none;
+}
+
+.stage-arena::before,
+.stage-arena::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background-repeat: no-repeat;
+}
+
+.stage-arena::before {
+  background-image:
+    radial-gradient(2.2px 2.2px at 18% 82%, rgba(254, 240, 138, 0.88), transparent 100%),
+    radial-gradient(1.8px 1.8px at 34% 90%, rgba(125, 211, 252, 0.85), transparent 100%),
+    radial-gradient(2px 2px at 66% 86%, rgba(254, 240, 138, 0.82), transparent 100%),
+    radial-gradient(1.7px 1.7px at 80% 78%, rgba(255, 255, 255, 0.82), transparent 100%),
+    radial-gradient(1.6px 1.6px at 48% 72%, rgba(186, 230, 253, 0.78), transparent 100%);
+  animation: stageStardustRise 6.8s linear infinite;
+}
+
+.stage-arena::after {
+  background-image:
+    radial-gradient(1.8px 1.8px at 26% 76%, rgba(125, 211, 252, 0.8), transparent 100%),
+    radial-gradient(2.2px 2.2px at 56% 92%, rgba(254, 240, 138, 0.86), transparent 100%),
+    radial-gradient(1.6px 1.6px at 74% 68%, rgba(255, 255, 255, 0.78), transparent 100%),
+    radial-gradient(1.5px 1.5px at 40% 62%, rgba(254, 240, 138, 0.74), transparent 100%);
+  animation: stageStardustRise 8.6s linear -3.6s infinite;
 }
 
 /* In-Stage Peeking Neighbors Arena (Prev [Lower-Left] | Giant Center | Next [Lower-Right]) */
@@ -3873,9 +3961,9 @@ body {
   box-shadow: 0 0 5px #f43f5e;
 }
 
-/* Lock identical height across Codex / Gear / Talents so Pet Stage NEVER jumps! */
+/* Lock sleek Hero-Codex-matched height (106px) across Codex / Gear / Talents so Pet Stage NEVER jumps! */
 #pet-sub-body {
-  height: 154px;
+  height: 106px;
 }
 
 #pet-sub-body .wd-codex-pager {
@@ -3887,9 +3975,13 @@ body {
   height: 100%;
 }
 
+#pet-sub-body .wd-codex-cell {
+  padding: 3px 3px;
+}
+
 #pet-sub-body .wd-codex-cell img {
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
 }
 
 .pet-gear-compact-grid {
@@ -3897,10 +3989,11 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   flex: 1;
+  min-height: 0;
 }
 
 .pet-gear-mini-card {
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 4px 5px;
   background: rgba(15, 24, 48, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.25);
@@ -3913,13 +4006,15 @@ body {
 .pet-tal-compact-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 4px;
   flex: 1;
+  min-height: 0;
 }
 
 .pet-tal-mini-card {
-  border-radius: 9px;
-  padding: 5px 7px;
+  border-radius: 8px;
+  padding: 4px 6px;
   background: rgba(15, 24, 48, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.25);
   display: flex;
@@ -3948,12 +4043,14 @@ body {
   }
 }
 
-@keyframes petBob {
+@keyframes badgeGlowPulse {
   0%, 100% {
-    transform: translateY(0px) scale(1);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 6px rgba(56, 189, 248, 0.45);
+    filter: brightness(1);
   }
   50% {
-    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75), 0 0 13px rgba(250, 204, 21, 0.75);
+    filter: brightness(1.1);
   }
 }
 
@@ -3992,8 +4089,9 @@ body {
   position: absolute;
   right: -6px;
   bottom: -4px;
-  width: 28px;
-  height: 28px;
+  z-index: 12;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: #0f172e;
   border: 2px solid #38bdf8;
@@ -4001,15 +4099,16 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 15px;
+  overflow: hidden;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-  animation: petBob 2.6s ease-in-out infinite;
+  animation: badgeGlowPulse 3s ease-in-out infinite;
 }
 
 /* S-CURVE TACTICAL CAMPAIGN ROUTE MAP */
 .route-map-wrap {
   position: relative;
   width: 100%;
-  height: 152px;
+  height: 138px;
   border-radius: 12px;
   background:
     radial-gradient(circle at 20% 30%, rgba(56, 189, 248, 0.14), transparent 45%),
@@ -4075,6 +4174,40 @@ body {
 .map-node.locked {
   opacity: 0.52;
   filter: grayscale(0.75);
+}
+
+.stage-intel-bar {
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(10, 18, 38, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.stage-intel-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  font-weight: 900;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.stage-intel-text {
+  color: #cbd5e1;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .map-label {

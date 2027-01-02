@@ -529,14 +529,18 @@ export function recordRunResult(
   kills: number,
   level: number,
   creditsEarned: number,
-  goldEarned: number
+  goldEarned: number,
+  stageIndex = 1,
+  difficulty: DifficultyId = 'normal'
 ): SaveData {
   data.gold += goldEarned;
   data.credits += creditsEarned;
   data.totalKills += kills;
   const cappedKills = Math.min(kills, 1200);
-  data.passXp += Math.round(wave * 14 + cappedKills * 0.08);
-  addCommanderXp(data, Math.round(wave * 11 + cappedKills * 0.08));
+  const stageXpMult = 1 + Math.max(0, stageIndex - 1) * 0.14;
+  const diffXpMult = difficulty === 'nightmare' ? 2.1 : difficulty === 'hard' ? 1.45 : 1.0;
+  data.passXp += Math.round((wave * 14 + cappedKills * 0.08) * (1 + Math.max(0, stageIndex - 1) * 0.04));
+  addCommanderXp(data, Math.round((wave * 11 + cappedKills * 0.08) * stageXpMult * diffXpMult));
   const today = new Date().toISOString().slice(0, 10);
   if (!data.dailyQuests || data.dailyQuests.date !== today) {
     data.dailyQuests = createFreshDailyQuests();

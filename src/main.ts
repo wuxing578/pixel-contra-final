@@ -27,6 +27,7 @@ import {
   getPetUpgradeCost,
   getSkillMasteryCost,
   getStageClearKey,
+  getStageEnemyIntel,
   getTodayDailyModifier,
   HEROES,
   HERO_POSTERS,
@@ -302,7 +303,10 @@ const engine = new CanvasEngine(canvas, sound, save, {
     const goldEarned = Math.round(summary.goldEarned * plunderMult);
     const finalDiaEarned = Math.round(summary.creditsEarned);
 
-    const passXpGained = Math.round(summary.wave * 14 + Math.min(summary.kills, 1200) * 0.08);
+    const curStageObj = STAGES.find((s) => s.id === save.selectedStage) || STAGES[0];
+    const passXpGained = Math.round(
+      (summary.wave * 14 + Math.min(summary.kills, 1200) * 0.08) * (1 + Math.max(0, curStageObj.index - 1) * 0.04)
+    );
     recordRunResult(
       save,
       summary.score,
@@ -310,7 +314,9 @@ const engine = new CanvasEngine(canvas, sound, save, {
       summary.kills,
       summary.level,
       finalDiaEarned,
-      goldEarned
+      goldEarned,
+      curStageObj.index,
+      save.selectedMode === 'campaign' ? save.selectedDifficulty : 'normal'
     );
     engine.updateSaveRef(save);
     refreshAllLobbyViews();
@@ -836,8 +842,12 @@ const MAIN_QUESTS: MainQuestDef[] = [
   { id: 'mq_08', step: 8, title: '收复废土', desc: '通关第 1 章全部 8 关', dia: 150, gold: 4500, check: () => ({ cur: STAGES.slice(0, 8).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
   { id: 'mq_09', step: 9, title: '深入禁区', desc: '通关第 2 章全部 8 关', dia: 220, gold: 7000, check: () => ({ cur: STAGES.slice(8, 16).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
   { id: 'mq_10', step: 10, title: '苍穹大师', desc: '全身 6 件装备均达到 Lv.30', dia: 280, gold: 12000, goTab: 'base', check: () => ({ cur: Math.min(...Object.values(save.gear)), target: 30 }) },
-  { id: 'mq_11', step: 11, title: '星海远征', desc: '通关第 3 章全部 8 关', dia: 360, gold: 18000, check: () => ({ cur: STAGES.slice(16, 24).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
-  { id: 'mq_12', step: 12, title: '银翼传说', desc: '指挥官达到满级 Lv.50', dia: 500, gold: 30000, check: () => ({ cur: save.commanderLevel || 1, target: 50 }) }
+  { id: 'mq_11', step: 11, title: '星海远征', desc: '通关第 3 章全部 8 关', dia: 320, gold: 16000, check: () => ({ cur: STAGES.slice(16, 24).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_12', step: 12, title: '虚空破壁', desc: '通关第 4 章全部 8 关', dia: 380, gold: 22000, check: () => ({ cur: STAGES.slice(24, 32).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_13', step: 13, title: '天网终结', desc: '通关第 5 章全部 8 关', dia: 450, gold: 28000, check: () => ({ cur: STAGES.slice(32, 40).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_14', step: 14, title: '创世星穹', desc: '通关第 6 章全部 8 关', dia: 520, gold: 36000, check: () => ({ cur: STAGES.slice(40, 48).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) },
+  { id: 'mq_15', step: 15, title: '银翼传说', desc: '指挥官达到满级 Lv.50', dia: 600, gold: 45000, check: () => ({ cur: save.commanderLevel || 1, target: 50 }) },
+  { id: 'mq_16', step: 16, title: '多元统御', desc: '通关第 8 章终局全部 8 关', dia: 880, gold: 80000, check: () => ({ cur: STAGES.slice(56, 64).filter((s) => (save.clearedStages[s.id] || 0) > 0).length, target: 8 }) }
 ];
 
 function renderMainQuestBar(): void {
@@ -859,6 +869,7 @@ function renderMainQuestBar(): void {
   btn.style.boxShadow = ready ? '0 0 14px rgba(255,212,59,0.45)' : 'none';
   btn.onclick = () => {
     if (ready) {
+      if (save.claimedBounties.includes(active.id)) return;
       save.claimedBounties.push(active.id);
       save.credits += active.dia;
       save.gold += active.gold;
@@ -870,7 +881,7 @@ function renderMainQuestBar(): void {
       showToast(
         cmdUp.leveledUp > 0
           ? `📜 主线达成 + 指挥官升至 Lv.${save.commanderLevel}！💎+${active.dia + cmdUp.bonusDia} · 💰+${(active.gold + cmdUp.bonusGold).toLocaleString()}`
-          : `📜 主线【${active.title}】达成！获得 💎${active.dia} · 💰${active.gold.toLocaleString()} · 经验+150`
+          : `📜 主线【${active.title}】达成！获得 💎${active.dia} · 💰${active.gold.toLocaleString()} · 经验+100`
       );
       renderMainQuestBar();
       updateTopBarAndDots();
@@ -927,22 +938,40 @@ function renderBattleView(): void {
   portraitAura.style.borderColor = auraColor;
   portraitAura.style.boxShadow = `0 0 18px ${auraColor}66`;
   portraitAura.style.overflow = 'hidden';
+  const portraitTierBg =
+    activeSkin.cost === 0
+      ? './assets/bg_tier_default.webp'
+      : activeSkin.tier === 'classic'
+        ? './assets/bg_tier_classic.webp'
+        : activeSkin.tier === 'epic'
+          ? './assets/bg_tier_epic.webp'
+          : activeSkin.tier === 'legendary'
+            ? './assets/bg_tier_leg.webp'
+            : './assets/bg_tier_mythic.webp';
+  portraitAura.style.background = activeSkin.fullPoster
+    ? '#0b1020'
+    : `radial-gradient(circle at 50% 42%, ${auraColor}44 0%, rgba(11,16,32,0.45) 75%), url('${portraitTierBg}') center / cover no-repeat`;
   const portraitImg = document.getElementById('hero-portrait-img') as HTMLImageElement | null;
   if (portraitImg) {
     portraitImg.src = `./${activeSkin.sprite || activeHero.sprite}`;
-    portraitImg.style.filter = activeSkin.cssFilter || 'none';
+    portraitImg.style.filter = activeSkin.cssFilter && activeSkin.cssFilter !== 'none'
+      ? `${activeSkin.cssFilter} drop-shadow(0 3px 6px rgba(0,0,0,0.75))`
+      : 'drop-shadow(0 3px 6px rgba(0,0,0,0.75))';
     if (activeSkin.fullPoster) {
       portraitImg.style.width = '100%';
       portraitImg.style.height = '100%';
       portraitImg.style.objectFit = 'cover';
       portraitImg.style.objectPosition = 'center 14%';
+      portraitImg.style.transform = 'none';
       portraitImg.style.animation = 'none';
     } else {
-      portraitImg.style.width = '68px';
-      portraitImg.style.height = '68px';
-      portraitImg.style.objectFit = 'contain';
-      portraitImg.style.objectPosition = 'center';
-      portraitImg.style.animation = '';
+      // Bust/upper-body zoom framing so 768x1024 & 512x512 hero skins look crisp, full & centered like AAA avatars!
+      portraitImg.style.width = '100%';
+      portraitImg.style.height = '100%';
+      portraitImg.style.objectFit = 'cover';
+      portraitImg.style.objectPosition = 'center 14%';
+      portraitImg.style.transform = 'scale(1.16)';
+      portraitImg.style.animation = 'none';
     }
   }
   const heroStageCard = document.querySelector('.hero-stage-card') as HTMLElement | null;
@@ -954,8 +983,10 @@ function renderBattleView(): void {
   const petBadge = $('home-pet-badge');
   petBadge.style.display = (save.commanderLevel || 1) >= 5 ? 'flex' : 'none';
   const petSpriteSrc = activePetSkin?.sprite || activePet.sprite;
+  const isPetPoster = !!activePetSkin?.fullPoster;
+  petBadge.style.padding = isPetPoster ? '0' : '2px';
   petBadge.innerHTML = petSpriteSrc
-    ? `<img src="./${petSpriteSrc}" alt="${activePetSkin?.name || activePet.name}" style="width:100%;height:100%;object-fit:contain;" />`
+    ? `<img src="./${petSpriteSrc}" alt="${activePetSkin?.name || activePet.name}" style="width:100%;height:100%;object-fit:${isPetPoster ? 'cover' : 'contain'};object-position:${isPetPoster ? 'center 18%' : 'center'};border-radius:50%;" />`
     : activePet.icon;
   petBadge.style.borderColor = activePetSkin?.ringColor || activePet.color;
 
@@ -1050,6 +1081,23 @@ function renderBattleView(): void {
     });
     stageBox.appendChild(btn);
   });
+
+  // Compact Stage Enemy Intel Bar (inspired by 《向僵尸开炮》 pre-battle tactical brief!)
+  const intelBar = document.getElementById('stage-intel-bar');
+  if (intelBar) {
+    if (save.selectedMode === 'campaign') {
+      const selStageObj = STAGES.find((st) => st.id === save.selectedStage) || STAGES[0];
+      const intel = getStageEnemyIntel(selStageObj.index);
+      intelBar.innerHTML = `<span class="stage-intel-badge">${intel.badge}</span><span class="stage-intel-text">${intel.summary} · ${intel.tip}</span>`;
+    } else if (save.selectedMode === 'endless') {
+      intelBar.innerHTML = `<span class="stage-intel-badge">♾️ 全20怪混编</span><span class="stage-intel-text">全图鉴空地精英齐聚 · 考验极限融合流</span>`;
+    } else if (save.selectedMode === 'daily') {
+      const mod = getTodayDailyModifier();
+      intelBar.innerHTML = `<span class="stage-intel-badge">📅 ${mod.name}</span><span class="stage-intel-text">${mod.desc}</span>`;
+    } else {
+      intelBar.innerHTML = `<span class="stage-intel-badge">👹 60秒讨伐</span><span class="stage-intel-text">全力输出世界巨兽 · 按总伤害赢取钻石</span>`;
+    }
+  }
 
   // First-time 3-step onboarding banner
   // Patrol Idle Loot
@@ -1853,8 +1901,10 @@ function renderGems(): void {
       if (eq) {
         save.equippedGemIds = save.equippedGemIds.filter((id) => id !== selGem.uid);
       } else {
-        if (save.equippedGemIds.length >= 3) save.equippedGemIds.shift();
-        save.equippedGemIds.push(selGem.uid);
+        if (!save.equippedGemIds.includes(selGem.uid)) {
+          if (save.equippedGemIds.length >= 3) save.equippedGemIds.shift();
+          save.equippedGemIds.push(selGem.uid);
+        }
       }
       persistSave(save);
       engine.updateSaveRef(save);
@@ -3794,18 +3844,18 @@ function renderWardrobe(): void {
               <span style="white-space:nowrap;">${pg.icon}${pg.name.slice(-2)}</span>
               <span class="gold">Lv.${lv}</span>
             </div>
-            <div class="dps-track" style="margin:3px 0;height:3px;"><div class="dps-fill" style="width:${((lv / PET_GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
-            <div style="font-size:9px;color:#e2e8f0;font-weight:800;line-height:1.25;min-height:22px;">${formatCompactLine(pg.statLabel(lv))}</div>
-            <div style="font-size:8.5px;color:${ench ? '#ffd43b' : '#64748b'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            <div class="dps-track" style="margin:2px 0;height:2.5px;"><div class="dps-fill" style="width:${((lv / PET_GEAR_MAX_LEVEL) * 100).toFixed(0)}%"></div></div>
+            <div style="font-size:8.5px;color:#e2e8f0;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${formatCompactLine(pg.statLabel(lv))}</div>
+            <div style="font-size:8px;color:${ench ? '#ffd43b' : '#64748b'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
               ${ench ? `✨${ench.icon}${ench.name}` : '未附魔'}
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:3px;">
-            <button class="shop-buy-btn btn-pg-up" style="padding:3px 2px;font-size:9px;margin:0;" ${maxed || cappedByCmd || save.gold < cost ? 'disabled' : ''}>
-              ${maxed ? 'MAX' : cappedByCmd ? `需Lv.${lv + 1}` : `锻造💰${cost.toLocaleString()}`}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;">
+            <button class="shop-buy-btn btn-pg-up" style="padding:3px 1px;font-size:8.5px;margin:0;white-space:nowrap;" ${maxed || cappedByCmd || save.gold < cost ? 'disabled' : ''}>
+              ${maxed ? 'MAX' : cappedByCmd ? `需Lv.${lv + 1}` : `锻💰${cost.toLocaleString()}`}
             </button>
-            <button class="btn-mini sky-tool btn-pg-ench" style="padding:3px 2px;font-size:9px;" ${save.gold < PET_ENCHANT_COST ? 'disabled' : ''}>
-              ✨附魔💰${PET_ENCHANT_COST}
+            <button class="btn-mini sky-tool btn-pg-ench" style="padding:3px 1px;font-size:8.5px;white-space:nowrap;" ${save.gold < PET_ENCHANT_COST ? 'disabled' : ''}>
+              附💰${PET_ENCHANT_COST}
             </button>
           </div>
         `;
@@ -3847,17 +3897,16 @@ function renderWardrobe(): void {
         const card = document.createElement('div');
         card.className = `pet-tal-mini-card ${lv > 0 ? ptTier.rarityClass : ''}`;
         card.innerHTML = `
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;">
-              <span>${pt.icon} ${pt.name}</span>
-              <span class="gold">Lv.${lv}/${pt.maxLevel}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+            <div style="font-size:9.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${pt.icon}${pt.name} <span class="gold">Lv.${lv}/${pt.maxLevel}</span>
             </div>
-            <div class="dps-track" style="margin:2px 0;height:3px;"><div class="dps-fill" style="width:${((lv / pt.maxLevel) * 100).toFixed(0)}%"></div></div>
-            <div style="font-size:9px;color:#e2e8f0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${formatCompactLine(pt.desc(Math.max(1, lv)))}</div>
+            <button class="shop-buy-btn" style="padding:2px 6px;font-size:8.5px;margin:0;width:auto;flex-shrink:0;white-space:nowrap;" ${maxed || save.gold < cost ? 'disabled' : ''}>
+              ${maxed ? 'MAX' : `💰${cost.toLocaleString()}`}
+            </button>
           </div>
-          <button class="shop-buy-btn" style="padding:3px 4px;font-size:9.5px;margin:0;" ${maxed || save.gold < cost ? 'disabled' : ''}>
-            ${maxed ? 'MAX' : `升级 💰${cost.toLocaleString()}`}
-          </button>
+          <div class="dps-track" style="margin:0;height:2.5px;"><div class="dps-fill" style="width:${((lv / pt.maxLevel) * 100).toFixed(0)}%"></div></div>
+          <div style="font-size:8.5px;color:#cbd5e1;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${formatCompactLine(pt.desc(Math.max(1, lv)))}</div>
         `;
         card.querySelector('button')!.addEventListener('click', () => {
           if (maxed || save.gold < cost) return;

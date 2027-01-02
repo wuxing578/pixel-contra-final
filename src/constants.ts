@@ -239,105 +239,105 @@ export const STAGES: StageDef[] = [
     id: 'sunset',
     index: 2,
     name: '2·黄昏立交',
-    subtitle: '难度 1.8x',
+    subtitle: '难度 1.35x',
     icon: '🌇',
     skyColor: 0xb4533c,
     fogColor: 0xd97746,
     groundColor: 0x3b2626,
     roadTint: 0xffdfc4,
-    hpMult: 1.8,
-    spawnRateMult: 1.15,
-    creditMult: 1.35,
+    hpMult: 1.35,
+    spawnRateMult: 1.06,
+    creditMult: 1.25,
     firstClearReward: 22
   },
   {
     id: 'bloodmoon',
     index: 3,
     name: '3·血月禁区',
-    subtitle: '难度 3.2x',
+    subtitle: '难度 1.85x',
     icon: '🌑',
     skyColor: 0x1c1233,
     fogColor: 0x311847,
     groundColor: 0x171024,
     roadTint: 0xd4bfff,
-    hpMult: 3.2,
-    spawnRateMult: 1.3,
-    creditMult: 1.8,
+    hpMult: 1.85,
+    spawnRateMult: 1.12,
+    creditMult: 1.55,
     firstClearReward: 25
   },
   {
     id: 'toxic',
     index: 4,
     name: '4·毒雾深渊',
-    subtitle: '难度 5.5x',
+    subtitle: '难度 2.55x',
     icon: '☣️',
     skyColor: 0x112b1f,
     fogColor: 0x1e4d36,
     groundColor: 0x102119,
     roadTint: 0xd9f99d,
-    hpMult: 5.5,
-    spawnRateMult: 1.45,
-    creditMult: 2.4,
+    hpMult: 2.55,
+    spawnRateMult: 1.18,
+    creditMult: 1.9,
     firstClearReward: 28
   },
   {
     id: 'apocalypse',
     index: 5,
     name: '5·终焉尸城',
-    subtitle: '难度 9.5x',
+    subtitle: '难度 3.5x',
     icon: '🌋',
     skyColor: 0x2b0b12,
     fogColor: 0x521220,
     groundColor: 0x1f0a0f,
     roadTint: 0xffc2c2,
-    hpMult: 9.5,
-    spawnRateMult: 1.6,
-    creditMult: 3.2,
+    hpMult: 3.5,
+    spawnRateMult: 1.24,
+    creditMult: 2.3,
     firstClearReward: 30
   },
   {
     id: 'frostland',
     index: 6,
     name: '6·极地冰原',
-    subtitle: '难度 15x',
+    subtitle: '难度 4.9x',
     icon: '🏔️',
     skyColor: 0x0c243c,
     fogColor: 0x1d4e78,
     groundColor: 0x0f2a42,
     roadTint: 0xe0f2fe,
-    hpMult: 15,
-    spawnRateMult: 1.7,
-    creditMult: 4.0,
+    hpMult: 4.9,
+    spawnRateMult: 1.3,
+    creditMult: 2.8,
     firstClearReward: 32
   },
   {
     id: 'cybercity',
     index: 7,
     name: '7·霓虹废都',
-    subtitle: '难度 24x',
+    subtitle: '难度 6.8x',
     icon: '🌃',
     skyColor: 0x1f0c3a,
     fogColor: 0x3b126b,
     groundColor: 0x15082b,
     roadTint: 0xf5d0fe,
-    hpMult: 24,
-    spawnRateMult: 1.8,
-    creditMult: 5.0,
+    hpMult: 6.8,
+    spawnRateMult: 1.35,
+    creditMult: 3.4,
     firstClearReward: 35
   },
   {
     id: 'voidrift',
     index: 8,
     name: '8·虚空裂隙',
-    subtitle: '难度 38x',
+    subtitle: '难度 9.5x',
     icon: '🌌',
     skyColor: 0x090514,
     fogColor: 0x1e0b36,
     groundColor: 0x06030d,
     roadTint: 0xddd6fe,
-    hpMult: 38,
-    spawnRateMult: 1.9,
-    creditMult: 6.5,
+    hpMult: 9.5,
+    spawnRateMult: 1.4,
+    creditMult: 4.2,
     firstClearReward: 40
   }
 ];
@@ -415,23 +415,96 @@ const EXTRA_STAGE_SPECS: [string, string, string][] = [
 
 EXTRA_STAGE_SPECS.forEach(([id, name, icon], i) => {
   const idx = 9 + i;
-  const hpMult = Math.round(38 * Math.pow(1.32, i + 1));
+  // Calibrated playable S-curve across Stages 9..64 (10.4x -> 1,550x matching capped 5.5x crit Lv.10..Lv.50 DPS!)
+  const hpMult = Math.round(9.5 * Math.pow(1.095, i + 1) * 10) / 10;
   STAGES.push({
     id,
     index: idx,
     name,
-    subtitle: `难度 ${hpMult >= 1000 ? `${(hpMult / 1000).toFixed(1)}kx` : `${hpMult}x`}`,
+    subtitle: `难度 ${hpMult >= 1000 ? `${(hpMult / 1000).toFixed(1)}kx` : `${hpMult >= 100 ? Math.round(hpMult) : hpMult}x`}`,
     icon,
     skyColor: idx <= 16 ? 0x0c243c : idx <= 24 ? 0x112b1f : 0x090514,
     fogColor: idx <= 16 ? 0x1d4e78 : idx <= 24 ? 0x1e4d36 : 0x1e0b36,
     groundColor: 0x101828,
     roadTint: 0xffffff,
     hpMult,
-    spawnRateMult: Math.min(2.6, 1.9 + i * 0.03),
-    creditMult: Number((7.0 + i * 0.65).toFixed(1)),
+    spawnRateMult: Math.min(1.65, Number((1.4 + (i + 1) * 0.0045).toFixed(2))),
+    creditMult: Number((4.6 + i * 0.45).toFixed(1)),
     firstClearReward: Math.min(60, 40 + Math.floor(i / 3))
   });
 });
+
+// Progressive 20-enemy stage unlock table (inspired by 《向僵尸开炮》 gradual tactical escalation!)
+export interface StageEnemyUnlockEntry {
+  kind:
+    | 'walker'
+    | 'runner'
+    | 'bucket'
+    | 'bat'
+    | 'splitter'
+    | 'spitter'
+    | 'boomer'
+    | 'shieldbearer'
+    | 'frostling'
+    | 'healer'
+    | 'acidbug'
+    | 'drone_enemy'
+    | 'stalker'
+    | 'bannerman'
+    | 'assassin'
+    | 'reflector'
+    | 'jammer'
+    | 'wyvern'
+    | 'necro'
+    | 'juggernaut';
+  unlockStage: number;
+  minWave: number;
+  weight: number;
+  isEliteCandidate?: boolean;
+}
+
+export const STAGE_ENEMY_ROSTER: StageEnemyUnlockEntry[] = [
+  { kind: 'walker', unlockStage: 1, minWave: 1, weight: 32 },
+  { kind: 'runner', unlockStage: 1, minWave: 2, weight: 14 },
+  { kind: 'bucket', unlockStage: 1, minWave: 3, weight: 10, isEliteCandidate: true },
+  { kind: 'bat', unlockStage: 2, minWave: 2, weight: 11 },
+  { kind: 'splitter', unlockStage: 2, minWave: 3, weight: 8, isEliteCandidate: true },
+  { kind: 'spitter', unlockStage: 3, minWave: 3, weight: 7 },
+  { kind: 'boomer', unlockStage: 3, minWave: 4, weight: 7, isEliteCandidate: true },
+  { kind: 'shieldbearer', unlockStage: 4, minWave: 3, weight: 7, isEliteCandidate: true },
+  { kind: 'frostling', unlockStage: 4, minWave: 4, weight: 6 },
+  { kind: 'healer', unlockStage: 5, minWave: 4, weight: 5 },
+  { kind: 'acidbug', unlockStage: 5, minWave: 3, weight: 6 },
+  { kind: 'drone_enemy', unlockStage: 6, minWave: 4, weight: 6 },
+  { kind: 'stalker', unlockStage: 6, minWave: 4, weight: 6 },
+  { kind: 'bannerman', unlockStage: 7, minWave: 5, weight: 4.5, isEliteCandidate: true },
+  { kind: 'assassin', unlockStage: 7, minWave: 5, weight: 4.5 },
+  { kind: 'reflector', unlockStage: 8, minWave: 5, weight: 4, isEliteCandidate: true },
+  { kind: 'jammer', unlockStage: 8, minWave: 5, weight: 4, isEliteCandidate: true },
+  { kind: 'wyvern', unlockStage: 9, minWave: 5, weight: 3.5, isEliteCandidate: true },
+  { kind: 'necro', unlockStage: 9, minWave: 6, weight: 3 },
+  { kind: 'juggernaut', unlockStage: 10, minWave: 6, weight: 3, isEliteCandidate: true }
+];
+
+export function getStageEnemyIntel(stageIndex: number): { badge: string; summary: string; tip: string } {
+  const map: Record<number, { badge: string; summary: string; tip: string }> = {
+    1: { badge: '新手教学', summary: '地面尸潮（行尸 · 疾跑 · 铁桶）', tip: '推荐穿透与群体 AOE' },
+    2: { badge: '🆕 空军首现', summary: '✈️夜翼蝠群 · 分裂软泥', tip: '必带对空(电磁/旋风/加特林)' },
+    3: { badge: '🆕 远程自爆', summary: '酸液喷吐 · 自爆胖子(火免)', tip: '优先点杀胖子防炸防线' },
+    4: { badge: '🆕 盾兵冰免', summary: '重盾兵 · ✈️极寒冰尸(冰免)', tip: '火/电破盾 · 冰伤对冰尸无效' },
+    5: { badge: '🆕 治疗毒虫', summary: '医疗尸医 · 酸液毒虫(毒免)', tip: '狙击/射线优先切后排奶妈' },
+    6: { badge: '🆕 空袭隐身', summary: '✈️自爆无人机 · 隐身潜行', tip: '范围技能/真视宝石克隐身' },
+    7: { badge: '🆕 战旗刺客', summary: '战旗督军(狂暴) · 闪现刺客', tip: '备好冰冻/电击控场防切线' },
+    8: { badge: '🆕 章节大考', summary: '光盾反伤 · ✈️电磁干扰(减射速)', tip: '技能破盾 · 优先清理干扰者' },
+    9: { badge: '🆕 翼龙死灵', summary: '✈️深渊翼龙(空盾) · ✈️死灵召唤', tip: '强化对空爆发压制召唤海' },
+    10: { badge: '🆕 全20怪齐聚', summary: '重甲泰坦(霸体免控) 登场！', tip: '高额破甲与元素融合决胜' }
+  };
+  if (map[stageIndex]) return map[stageIndex];
+  if (stageIndex <= 16) return { badge: '❄️ 极寒战区', summary: '全20种空地混编 · 冰免频繁', tip: '推荐烈焰+电磁双体系' };
+  if (stageIndex <= 24) return { badge: '☣️ 生化深渊', summary: '全20种混编 · 毒免/医疗密集', tip: '推荐穿透狙击与破甲宝石' };
+  if (stageIndex <= 32) return { badge: '🌌 虚空裂隙', summary: '隐身/反伤/干扰高压突袭', tip: '推荐融合大招+真视/冷却' };
+  return { badge: '👑 终极战区', summary: '全20种高阶空地精英联合进攻', tip: '满配融合流与高星宝石决胜' };
+}
 
 export const BOSS_ROSTER_16 = [
   { name: '🔥 暴君尸王 · 火抗35%', trait: 'fire_res', shield: 0.15, orbs: 2, spd: 195 },
@@ -470,9 +543,9 @@ export const BOSS_ROSTER_16 = [
 
 export const GEAR_SLOTS: GearDef[] = [
   { id: 'weapon', name: '脉冲步枪', icon: '🔫', statLabel: (lv) => `全伤 +${lv * 6}%` },
-  { id: 'helmet', name: '战术头盔', icon: '⛑️', statLabel: (lv) => `暴伤 +${lv * 10}%` },
+  { id: 'helmet', name: '战术头盔', icon: '⛑️', statLabel: (lv) => `暴伤 +${(lv * 4.5).toFixed(0)}%` },
   { id: 'armor', name: '外骨骼甲', icon: '🛡️', statLabel: (lv) => `防线 +${lv * 90}` },
-  { id: 'gloves', name: '瞄准护臂', icon: '🧤', statLabel: (lv) => `暴击 +${lv * 2}%` },
+  { id: 'gloves', name: '瞄准护臂', icon: '🧤', statLabel: (lv) => `暴击 +${lv}%` },
   { id: 'boots', name: '推进战靴', icon: '⚡', statLabel: (lv) => `冷却 -${Math.min(25, lv * 0.5).toFixed(1)}%` },
   { id: 'core', name: '聚变核心', icon: '⚛️', statLabel: (lv) => `首领伤 +${lv * 8}%` }
 ];
@@ -2443,7 +2516,7 @@ export const WEAPONS: WeaponDef[] = [
     tag: '破盾弹幕·压制',
     desc: '极速弹雨自带+1穿透；对护盾伤害 +35% 并触发电磁减速压制',
     fireRateMult: 2.35,
-    dmgMult: 0.52,
+    dmgMult: 0.58,
     pellets: 1,
     spread: 0.16,
     pierceBonus: 1,
@@ -2717,7 +2790,7 @@ export function getPetUpgradeCost(lv: number): number {
 
 export const PET_GEAR_SLOTS: PetGearDef[] = [
   { id: 'collar', name: '星灵项圈', icon: '📿', statLabel: (lv) => `宠物技伤 +${lv * 14}%` },
-  { id: 'core', name: '聚能灵核', icon: '🔮', statLabel: (lv) => `宠攻速 +${lv * 3}% · 主暴伤 +${lv * 6}%` },
+  { id: 'core', name: '聚能灵核', icon: '🔮', statLabel: (lv) => `宠攻速 +${lv * 3}% · 主暴伤 +${lv * 3}%` },
   { id: 'wing', name: '苍穹羽翼', icon: '✨', statLabel: (lv) => `主全伤 +${lv * 5}% · 防线 +${lv * 50}` }
 ];
 
@@ -2787,7 +2860,7 @@ export const TALENTS: TalentDef[] = [
     name: '致命斩杀',
     icon: '💀',
     maxLevel: 25,
-    desc: (lv) => `普通/精英血量低于 ${(5 + lv * 1.0).toFixed(0)}% 直接斩杀`
+    desc: (lv) => `普通怪血量低于 ${Math.min(20, Math.round(4 + lv * 0.65))}% 直接斩杀（精英减半）`
   },
   {
     id: 't_overkill',

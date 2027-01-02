@@ -11,6 +11,7 @@ import {
   HERO_SKINS,
   PETS,
   RELICS,
+  STAGE_ENEMY_ROSTER,
   STAGES,
   UPGRADE_POOL,
   WEAPONS
@@ -165,6 +166,41 @@ interface AirstrikeJetVfx {
   vy: number;
   life: number;
   maxLife: number;
+}
+
+interface PetProjectile {
+  kind: 'phoenix_fireball' | 'frost_feather' | 'titan_shell' | 'fox_starfire';
+  sx: number;
+  sy: number;
+  ctrlX: number;
+  ctrlY: number;
+  tx: number;
+  ty: number;
+  x: number;
+  y: number;
+  prevX: number;
+  prevY: number;
+  t: number;
+  dur: number;
+  delay: number;
+  dmg: number;
+  crit: boolean;
+  splashR: number;
+  petName: string;
+  targetId?: number;
+}
+
+interface PetBeamVfx {
+  kind: 'void_twin_laser' | 'qinglong_breath' | 'xuanwu_bagua' | 'xuanwu_heal' | 'frost_star' | 'fox_star';
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  accent: string;
 }
 
 interface Particle {
@@ -416,6 +452,26 @@ type AssetKey =
   | 'pet_mythic_celestial'
   | 'pet_mythic_qinglong'
   | 'pet_mythic_xuanwu'
+  | 'pet_collector_spark'
+  | 'pet_collector_phoenix'
+  | 'pet_collector_frostowl'
+  | 'pet_collector_titanbot'
+  | 'pet_collector_mechadragon'
+  | 'pet_collector_celestial'
+  | 'pet_collector_qinglong'
+  | 'pet_collector_xuanwu'
+  | 'vfx_tornado'
+  | 'vfx_fire_tornado'
+  | 'vfx_blackhole'
+  | 'vfx_meteor'
+  | 'vfx_fire_crater'
+  | 'vfx_cryo_burst'
+  | 'vfx_blade_wave'
+  | 'vfx_lightning_ring'
+  | 'vfx_striker_jet'
+  | 'vfx_energy_shield'
+  | 'vfx_rocket_thermo'
+  | 'vfx_ice_spear'
   | 'walker'
   | 'bucket'
   | 'boomer'
@@ -601,6 +657,10 @@ export class CanvasEngine {
   private fallingMeteors: FallingMeteor[] = [];
   private bladeSlashes: BladeSlashVfx[] = [];
   private airstrikeJets: AirstrikeJetVfx[] = [];
+  private petProjectiles: PetProjectile[] = [];
+  private petBeams: PetBeamVfx[] = [];
+  private petCastTimer = 0;
+  private petCastColor = '#38bdf8';
   private comboGoldMilestones = 0;
   private crates: SupplyCrate[] = [];
   private damageTexts: DamageText[] = [];
@@ -867,6 +927,26 @@ export class CanvasEngine {
       pet_mythic_celestial: './assets/pet_mythic_celestial.webp',
       pet_mythic_qinglong: './assets/pet_mythic_qinglong.webp',
       pet_mythic_xuanwu: './assets/pet_mythic_xuanwu.webp',
+      pet_collector_spark: './assets/pet_collector_spark.webp',
+      pet_collector_phoenix: './assets/pet_collector_phoenix.webp',
+      pet_collector_frostowl: './assets/pet_collector_frostowl.webp',
+      pet_collector_titanbot: './assets/pet_collector_titanbot.webp',
+      pet_collector_mechadragon: './assets/pet_collector_mechadragon.webp',
+      pet_collector_celestial: './assets/pet_collector_celestial.webp',
+      pet_collector_qinglong: './assets/pet_collector_qinglong.webp',
+      pet_collector_xuanwu: './assets/pet_collector_xuanwu.webp',
+      vfx_tornado: './assets/vfx_tornado.webp',
+      vfx_fire_tornado: './assets/vfx_fire_tornado.webp',
+      vfx_blackhole: './assets/vfx_blackhole.webp',
+      vfx_meteor: './assets/vfx_meteor.webp',
+      vfx_fire_crater: './assets/vfx_fire_crater.webp',
+      vfx_cryo_burst: './assets/vfx_cryo_burst.webp',
+      vfx_blade_wave: './assets/vfx_blade_wave.webp',
+      vfx_lightning_ring: './assets/vfx_lightning_ring.webp',
+      vfx_striker_jet: './assets/vfx_striker_jet.webp',
+      vfx_energy_shield: './assets/vfx_energy_shield.webp',
+      vfx_rocket_thermo: './assets/vfx_rocket_thermo.webp',
+      vfx_ice_spear: './assets/vfx_ice_spear.webp',
       walker: './assets/zombie_walker.webp',
       bucket: './assets/zombie_bucket.webp',
       boomer: './assets/zombie_boomer.webp',
@@ -989,7 +1069,7 @@ export class CanvasEngine {
 
     const armorBonus = (this.save.gear?.armor || 0) * 90;
     const cmdWallBonus = Math.max(0, (this.save.commanderLevel || 1) - 1) * 30;
-    const petWingWall = (this.save.petGear?.wing || 0) * 50;
+    const petWingWall = this.hasActivePet() ? (this.save.petGear?.wing || 0) * 50 : 0;
     const codexWall = (this.save.defeatedBosses?.length || 0) * 40;
     const setTier = getGearSetTier(this.save.gear);
     const skin = this.getCurrentSkin();
@@ -1031,6 +1111,9 @@ export class CanvasEngine {
     this.fallingMeteors = [];
     this.bladeSlashes = [];
     this.airstrikeJets = [];
+    this.petProjectiles = [];
+    this.petBeams = [];
+    this.petCastTimer = 0;
     this.airstrikeFreeLeft = 1;
     this.airstrikeCharge = (this.save.commanderLevel || 1) < 5
       ? 0
@@ -1221,7 +1304,7 @@ export class CanvasEngine {
       { x: HERO_X + 110, y: STAGE_H + 125, vy: -1180, life: 1.15, maxLife: 1.15 }
     );
 
-    const dmg = 240 * this.getDamageMultiplier();
+    const baseDmg = 260 * this.getDamageMultiplier();
     const spots: [number, number][] = [
       [150, 220],
       [390, 220],
@@ -1236,7 +1319,7 @@ export class CanvasEngine {
         x: sx,
         y: sy,
         radius: 82,
-        dps: 36 * this.getDamageMultiplier(),
+        dps: 38 * this.getDamageMultiplier(),
         life: 4.5,
         maxLife: 4.5,
         tickTimer: 0.25,
@@ -1245,10 +1328,23 @@ export class CanvasEngine {
       });
     }
 
+    const isBossRush = this.save.selectedMode === 'bossrush';
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];
-      z.y = Math.max(40, z.y - (z.isBoss ? 25 : 85));
-      this.damageZombie(z, dmg, true, '#ff9f1c', '✈️ 战术轰炸');
+      z.y = Math.max(40, z.y - (z.isBoss ? 28 : 90));
+      // Balanced Rescue Blast: flat + %MaxHP with strict anti-oneshot hard caps!
+      // Normal: base + 35% maxHP | Elite: base + 18% (cap 35%) | Boss: base + 6% (hard cap 8%) | BossRush Titan: flat only
+      let hitDmg: number;
+      if (isBossRush && z.isBoss) {
+        hitDmg = baseDmg * 1.4;
+      } else if (z.isBoss) {
+        hitDmg = Math.min(z.maxHp * 0.08, baseDmg + z.maxHp * 0.06);
+      } else if (z.isElite) {
+        hitDmg = Math.min(z.maxHp * 0.35, baseDmg + z.maxHp * 0.18);
+      } else {
+        hitDmg = baseDmg + z.maxHp * 0.35;
+      }
+      this.damageZombie(z, hitDmg, true, '#ff9f1c', '✈️ 战术轰炸');
     }
     this.emitHud();
   }
@@ -1305,7 +1401,7 @@ export class CanvasEngine {
       this.save.meta.gunDmg * 0.12 +
       (this.save.talents?.t_overkill || 0) * 0.04 +
       (this.save.gear?.weapon || 0) * 0.06 +
-      (this.save.petGear?.wing || 0) * 0.05;
+      (this.hasActivePet() ? (this.save.petGear?.wing || 0) * 0.05 : 0);
 
     // Bucket 2: Loadout & Collection (Skin + Pet + Drone + Enchants + Codex + Wardrobe Collection Bonus)
     const codexBonus =
@@ -1465,6 +1561,7 @@ export class CanvasEngine {
     this.updateFallingMeteors(dt);
     this.updateCrates(dt);
     if (this.hasActivePet()) this.updatePet(dt);
+    this.updatePetProjectilesAndBeams(dt);
     this.updateVfx(dt);
 
     // Auto-Airstrike when enabled (requires Commander Lv.5 unlock, NEVER spends gold)!
@@ -2547,7 +2644,13 @@ export class CanvasEngine {
           const py = 290 + Math.random() * 110;
           this.spawnRing(px, py, '#a855f7', 95, 0.65);
           this.spawnSparks(px, py, '#c084fc', 14);
-          const picks: ZombieKind[] = ['runner', 'stalker', 'acidbug'];
+          const effStage = this.save.selectedMode === 'campaign' ? this.getCurrentStage().index : 99;
+          const portalUnlocked = STAGE_ENEMY_ROSTER.filter(
+            (e) =>
+              e.unlockStage <= effStage &&
+              (e.kind === 'runner' || e.kind === 'bat' || e.kind === 'splitter' || e.kind === 'stalker' || e.kind === 'acidbug')
+          ).map((e) => e.kind as ZombieKind);
+          const picks: ZombieKind[] = portalUnlocked.length > 0 ? portalUnlocked : ['walker', 'runner'];
           for (let k = 0; k < 3; k++) {
             if (this.zombies.length < 56) {
               this.spawnZombie(picks[k % picks.length]);
@@ -2624,17 +2727,12 @@ export class CanvasEngine {
       this.eliteTimer -= dt;
       if (this.eliteTimer <= 0) {
         this.eliteTimer = 19;
-        const elitePool: ZombieKind[] = [
-          'bucket',
-          'boomer',
-          'shieldbearer',
-          'juggernaut',
-          'bannerman',
-          'reflector',
-          'jammer',
-          'wyvern'
-        ];
-        this.spawnZombie(elitePool[Math.floor(Math.random() * elitePool.length)], true);
+        const effStage = this.save.selectedMode === 'campaign' ? this.getCurrentStage().index : 99;
+        const elitePool: ZombieKind[] = STAGE_ENEMY_ROSTER.filter(
+          (e) => e.isEliteCandidate && e.unlockStage <= effStage
+        ).map((e) => e.kind as ZombieKind);
+        const safePool: ZombieKind[] = elitePool.length > 0 ? elitePool : ['bucket'];
+        this.spawnZombie(safePool[Math.floor(Math.random() * safePool.length)], true);
         this.showBanner('👑 精英突变体来袭！击杀掉落大量金币与经验！', 2.0);
       }
     }
@@ -2680,28 +2778,32 @@ export class CanvasEngine {
   }
 
   private spawnZombie(forced?: ZombieKind, isElite = false): void {
-    const r = Math.random();
     let kind: ZombieKind = forced || 'walker';
     if (!forced) {
-      if (this.wave >= 2 && r > 0.34 && r <= 0.44) kind = 'runner';
-      else if (this.wave >= 2 && r > 0.44 && r <= 0.52) kind = 'bat';
-      else if (this.wave >= 2 && r > 0.52 && r <= 0.59) kind = 'bucket';
-      else if (this.wave >= 2 && r > 0.59 && r <= 0.65) kind = 'splitter';
-      else if (this.wave >= 2 && r > 0.65 && r <= 0.71) kind = 'shieldbearer';
-      else if (this.wave >= 2 && r > 0.71 && r <= 0.75) kind = 'frostling';
-      else if (this.wave >= 3 && r > 0.75 && r <= 0.8) kind = 'drone_enemy';
-      else if (this.wave >= 3 && r > 0.8 && r <= 0.84) kind = 'stalker';
-      else if (this.wave >= 3 && r > 0.84 && r <= 0.875) kind = 'acidbug';
-      else if (this.wave >= 3 && r > 0.875 && r <= 0.905) kind = 'boomer';
-      else if (this.wave >= 3 && r > 0.905 && r <= 0.93) kind = 'spitter';
-      else if (this.wave >= 3 && r > 0.93 && r <= 0.95) kind = 'healer';
-      else if (this.wave >= 4 && r > 0.95 && r <= 0.966) kind = 'assassin';
-      else if (this.wave >= 4 && r > 0.966 && r <= 0.976) kind = 'bannerman';
-      else if (this.wave >= 4 && r > 0.976 && r <= 0.984) kind = 'reflector';
-      else if (this.wave >= 4 && r > 0.984 && r <= 0.99) kind = 'jammer';
-      else if (this.wave >= 4 && r > 0.99 && r <= 0.995) kind = 'wyvern';
-      else if (this.wave >= 4 && r > 0.995 && r <= 0.998) kind = 'necro';
-      else if (this.wave >= 4 && r > 0.998) kind = 'juggernaut';
+      // Progressive Stage-Gated 20-Enemy Unlock Pool (Stages 1..10 gradual escalation; Endless/Daily full roster!)
+      const effStage = this.save.selectedMode === 'campaign' ? this.getCurrentStage().index : 99;
+      const pool = STAGE_ENEMY_ROSTER.filter(
+        (e) => e.unlockStage <= effStage && e.minWave <= this.wave
+      );
+      if (pool.length > 0) {
+        // Slightly boost newly introduced enemies on their debut stage so players feel each new stage's identity!
+        let totalW = 0;
+        const weights = pool.map((e) => {
+          const debutBoost =
+            this.save.selectedMode === 'campaign' && e.unlockStage === effStage && effStage > 1 ? 1.85 : 1;
+          const w = e.weight * debutBoost;
+          totalW += w;
+          return w;
+        });
+        let pick = Math.random() * totalW;
+        for (let i = 0; i < pool.length; i++) {
+          pick -= weights[i];
+          if (pick <= 0) {
+            kind = pool[i].kind as ZombieKind;
+            break;
+          }
+        }
+      }
     }
 
     // Calibrated 20-wave scaling: tough & tense W1-W20 without impossible brick walls!
@@ -3610,7 +3712,7 @@ export class CanvasEngine {
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
     const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
-    const gearCrit = (this.save.gear?.gloves || 0) * 0.02 + this.getEnchantSum('crit') / 100;
+    const gearCrit = (this.save.gear?.gloves || 0) * 0.01 + this.getEnchantSum('crit') / 100;
     const skinPetCrit =
       this.getCurrentSkin().critBonus +
       (this.hasActivePet() ? this.getCurrentPet().critBonus : 0) +
@@ -3633,18 +3735,20 @@ export class CanvasEngine {
       weatherCrit +
       dailyCrit;
     const isCrit = forceCrit || Math.random() < Math.min(1, critChance);
-    // Overflow Crit Rate (>100%) converts 1:1.5 into Bonus Crit Damage so stacked stats are never wasted!
-    const overflowCritDmg = critChance > 1 ? (critChance - 1) * 1.5 : 0;
+    // Overflow Crit Rate (>100%) converts 1:0.6 into Bonus Crit Damage with balanced 5.5x hard cap!
+    const overflowCritDmg = critChance > 1 ? (critChance - 1) * 0.6 : 0;
     const heroCritDmg = this.save.selectedHero === 'void' || this.save.selectedHero === 'change' ? 0.35 : 0;
-    const petCoreCritDmg = (this.save.petGear?.core || 0) * 0.06;
-    const critMult =
+    const petCoreCritDmg = this.hasActivePet() ? (this.save.petGear?.core || 0) * 0.03 : 0;
+    const critMult = Math.min(
+      5.5,
       1.65 +
-      this.save.meta.crit * 0.1 +
-      (this.save.gear?.helmet || 0) * 0.1 +
-      heroCritDmg +
-      petCoreCritDmg +
-      overflowCritDmg +
-      (this.hasRelic('frost_dragon_heart') ? 0.45 : 0);
+        this.save.meta.crit * 0.06 +
+        (this.save.gear?.helmet || 0) * 0.045 +
+        heroCritDmg +
+        petCoreCritDmg +
+        overflowCritDmg +
+        (this.hasRelic('frost_dragon_heart') ? 0.45 : 0)
+    );
     const coreBossBonus = (this.save.gear?.core || 0) * 0.08 + this.getEnchantSum('execute') / 100;
     const bossMult =
       (z.isBoss ? 1 + this.getGemStatSum('bossDmg') / 100 + coreBossBonus : 1) *
@@ -3887,9 +3991,10 @@ export class CanvasEngine {
       z.hp -= finalDmg;
     }
 
-    // Talent: Lethal Execution on low-HP non-boss zombies!
+    // Talent: Lethal Execution on low-HP non-boss zombies (capped at 20% normal / 10% elite!)
     const execLv = this.save.talents?.t_execute || 0;
-    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= (5 + execLv * 1.0) / 100) {
+    const execRatio = Math.min(0.2, (4 + execLv * 0.65) / 100) * (z.isElite ? 0.5 : 1);
+    if (!z.isBoss && execLv > 0 && z.hp > 0 && z.hp / z.maxHp <= execRatio) {
       z.hp = 0;
       this.spawnDamageText(z.x, z.y - z.size * 0.4, '💀 斩杀!', '#ff2e4c', true);
     }
@@ -4286,6 +4391,18 @@ export class CanvasEngine {
 
   private spawnFrostBurst(x: number, y: number, radius: number): void {
     this.spawnRing(x, y, '#7dd3fc', radius, 0.35);
+    this.petBeams.push({
+      kind: 'frost_star',
+      x1: x,
+      y1: y,
+      x2: x,
+      y2: y,
+      radius: Math.max(48, radius * 1.05),
+      life: 0.38,
+      maxLife: 0.38,
+      color: '#38bdf8',
+      accent: '#e0f2fe'
+    });
     if (this.particles.length > 220) return;
     for (let i = 0; i < 10; i++) {
       const a = (i * Math.PI * 2) / 10;
@@ -4400,6 +4517,9 @@ export class CanvasEngine {
     this.fallingMeteors = [];
     this.bladeSlashes = [];
     this.airstrikeJets = [];
+    this.petProjectiles = [];
+    this.petBeams = [];
+    this.petCastTimer = 0;
     this.crates = [];
     this.damageTexts = [];
   }
@@ -4615,40 +4735,31 @@ export class CanvasEngine {
       ctx.stroke();
       ctx.restore();
     }
+    const craterImg = this.images.vfx_fire_crater;
     for (const fz of this.fireZones) {
       const fade = Math.min(1, fz.life / 1.2);
-      ctx.save();
-      if (fz.crater) {
-        // Scorched impact crater rim + dark magma pit under meteor/bomb blasts!
-        ctx.fillStyle = `rgba(14, 10, 18, ${0.58 * fade})`;
-        ctx.beginPath();
-        ctx.ellipse(fz.x, fz.y, fz.radius * 0.92, fz.radius * 0.54, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = fz.craterColor === '#a855f7' ? `rgba(216, 180, 254, ${0.72 * fade})` : `rgba(251, 146, 60, ${0.72 * fade})`;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.ellipse(fz.x, fz.y, fz.radius * 0.96, fz.radius * 0.58, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.globalCompositeOperation = 'lighter';
-      const pulse = 0.92 + Math.sin(this.elapsed * 14 + fz.x) * 0.08;
+      const pulse = 0.94 + Math.sin(this.elapsed * 10 + fz.x) * 0.06;
       const rad = fz.radius * pulse;
-      const grad = ctx.createRadialGradient(fz.x, fz.y, rad * 0.1, fz.x, fz.y, rad);
-      if (fz.craterColor === '#a855f7') {
-        grad.addColorStop(0, `rgba(245, 208, 254, ${0.82 * fade})`);
-        grad.addColorStop(0.45, `rgba(168, 85, 247, ${0.68 * fade})`);
-        grad.addColorStop(0.8, `rgba(88, 28, 135, ${0.38 * fade})`);
-        grad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+      ctx.save();
+      ctx.translate(fz.x, fz.y);
+      ctx.globalAlpha = fade;
+      if (craterImg && craterImg.complete && craterImg.naturalWidth > 0) {
+        if (fz.craterColor === '#a855f7') ctx.filter = 'hue-rotate(245deg) saturate(1.4)';
+        const w = rad * 2.3;
+        const h = rad * 1.55;
+        ctx.drawImage(craterImg, -w / 2, -h / 2, w, h);
+        ctx.filter = 'none';
       } else {
+        ctx.globalCompositeOperation = 'lighter';
+        const grad = ctx.createRadialGradient(0, 0, rad * 0.1, 0, 0, rad);
         grad.addColorStop(0, `rgba(255, 250, 170, ${0.85 * fade})`);
-        grad.addColorStop(0.45, `rgba(255, 120, 15, ${0.72 * fade})`);
-        grad.addColorStop(0.8, `rgba(220, 30, 15, ${0.42 * fade})`);
+        grad.addColorStop(0.5, `rgba(255, 120, 15, ${0.65 * fade})`);
         grad.addColorStop(1, 'rgba(220, 30, 15, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(fz.x, fz.y, rad, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     }
 
@@ -4736,26 +4847,37 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // 6. Tornados (Layered Swirling Anime Wind or Blazing Fire-Tornado Synergy!)
-    // + 6b. Black Holes & Sawblades
+    // 6. Hand-Painted Dynamic Black Holes (Dual Counter-Rotating Cosmic Singularity!)
+    const bhImg = this.images.vfx_blackhole;
     for (const bh of this.blackholes) {
+      const fade = Math.min(1, bh.life / 0.6);
+      const pulse = 1 + Math.sin(this.elapsed * 8 + bh.x) * 0.05;
+      const sz = bh.radius * 2.35 * pulse;
       ctx.save();
       ctx.translate(bh.x, bh.y);
-      const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.radius);
-      grad.addColorStop(0, 'rgba(10, 4, 24, 0.96)');
-      grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.65)');
-      grad.addColorStop(0.8, 'rgba(192, 132, 252, 0.25)');
-      grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(232, 121, 249, 0.85)';
-      ctx.lineWidth = 3;
-      const rot = this.elapsed * 7;
-      ctx.beginPath();
-      ctx.arc(0, 0, bh.radius * 0.42, rot, rot + Math.PI * 1.3);
-      ctx.stroke();
+      ctx.globalAlpha = fade;
+      if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.rotate(this.elapsed * 2.4);
+        ctx.drawImage(bhImg, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = fade * 0.42;
+        ctx.rotate(-this.elapsed * 4.2);
+        const innerSz = sz * 0.72;
+        ctx.drawImage(bhImg, -innerSz / 2, -innerSz / 2, innerSz, innerSz);
+        ctx.restore();
+      } else {
+        const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.radius);
+        grad.addColorStop(0, 'rgba(10, 4, 24, 0.96)');
+        grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.65)');
+        grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -4780,25 +4902,34 @@ export class CanvasEngine {
       ctx.restore();
     }
     const fireTornadoOn = (this.upgrades.skill_thermobaric || 0) > 0;
+    const torImg = fireTornadoOn ? this.images.vfx_fire_tornado : this.images.vfx_tornado;
     for (const tor of this.tornados) {
       ctx.save();
-      ctx.translate(tor.x, tor.y);
-      ctx.globalCompositeOperation = 'lighter';
-      for (let ring = 0; ring < 5; ring++) {
-        const ry = -ring * 18;
-        const rx = 24 + ring * 13;
-        const rot = this.elapsed * (9 - ring) + ring * 1.4;
-        ctx.strokeStyle = fireTornadoOn
-          ? ring % 2 === 0
-            ? 'rgba(255, 107, 0, 0.78)'
-            : 'rgba(255, 224, 102, 0.85)'
-          : ring % 2 === 0
-            ? 'rgba(125, 211, 252, 0.65)'
-            : 'rgba(255, 255, 255, 0.72)';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.ellipse(Math.sin(rot) * 5, ry, rx, rx * 0.36, 0, rot, rot + Math.PI * 1.45);
-        ctx.stroke();
+      ctx.translate(tor.x, tor.y - 26);
+      const sway = Math.sin(this.elapsed * 9 + tor.x * 0.1) * 0.09;
+      const sx = 1 + Math.sin(this.elapsed * 13 + tor.y * 0.05) * 0.07;
+      const sy = 1 - Math.sin(this.elapsed * 13 + tor.y * 0.05) * 0.05;
+      if (torImg && torImg.complete && torImg.naturalWidth > 0) {
+        const sz = Math.max(115, tor.radius * 2.5);
+        ctx.rotate(sway);
+        ctx.scale(sx, sy);
+        ctx.drawImage(torImg, -sz / 2, -sz * 0.56, sz, sz);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.28;
+        ctx.scale(-0.92, 0.96);
+        ctx.drawImage(torImg, -sz / 2, -sz * 0.56, sz, sz);
+      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        for (let ring = 0; ring < 5; ring++) {
+          const ry = -ring * 18;
+          const rx = 24 + ring * 13;
+          const rot = this.elapsed * (9 - ring) + ring * 1.4;
+          ctx.strokeStyle = fireTornadoOn ? 'rgba(255, 140, 20, 0.8)' : 'rgba(125, 211, 252, 0.7)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(Math.sin(rot) * 5, ry, rx, rx * 0.36, 0, rot, rot + Math.PI * 1.45);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -4850,22 +4981,33 @@ export class CanvasEngine {
       ctx.lineTo(tailX, tailY);
       ctx.stroke();
 
-      // 3D Molten Meteor Boulder Core + Magma Fissures
+      // Hand-Painted Molten Meteor Boulder Sprite!
       ctx.globalCompositeOperation = 'source-over';
-      const rockR = 16 + prog * 6;
-      const coreG = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, rockR);
-      coreG.addColorStop(0, '#ffffff');
-      coreG.addColorStop(0.35, m.beamColor);
-      coreG.addColorStop(0.75, m.color);
-      coreG.addColorStop(1, '#1e1b2e');
-      ctx.fillStyle = coreG;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rockR, 0, Math.PI * 2);
-      ctx.fill();
+      const meteorImg = this.images.vfx_meteor;
+      if (meteorImg && meteorImg.complete && meteorImg.naturalWidth > 0) {
+        const mSz = 78 + prog * 34;
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (m.hasBlackhole) ctx.filter = 'hue-rotate(250deg) saturate(1.45)';
+        ctx.drawImage(meteorImg, -mSz / 2, -mSz / 2, mSz, mSz);
+        ctx.restore();
+      } else {
+        const rockR = 16 + prog * 6;
+        const coreG = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, rockR);
+        coreG.addColorStop(0, '#ffffff');
+        coreG.addColorStop(0.35, m.beamColor);
+        coreG.addColorStop(0.75, m.color);
+        coreG.addColorStop(1, '#1e1b2e');
+        ctx.fillStyle = coreG;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rockR, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
-    // 10c. Crescent Energy Chain-Blade Slashes (Glowing Arc Trail + Cross-Cut Impact!)
+    // 10c. Hand-Painted Crescent Energy Chain-Blade Slashes!
+    const bladeImg = this.images.vfx_blade_wave;
     for (const bs of this.bladeSlashes) {
       const a = bs.life / bs.maxLife;
       const mx = (bs.x1 + bs.x2) * 0.5;
@@ -4879,76 +5021,59 @@ export class CanvasEngine {
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = a;
       ctx.strokeStyle = bs.color;
-      ctx.lineWidth = 7 * a + 2;
+      ctx.lineWidth = 5 * a + 1.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(bs.x1, bs.y1);
       ctx.quadraticCurveTo(ctrlX, ctrlY, bs.x2, bs.y2);
       ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5 * a;
-      ctx.stroke();
-      // Crisp Glowing Crescent Blade Head at Target Impact!
       ctx.translate(bs.x2, bs.y2);
-      ctx.rotate(ang);
-      ctx.strokeStyle = bs.accent;
-      ctx.lineWidth = 4.5 * a;
-      ctx.beginPath();
-      ctx.arc(-10, 0, 22, -1.05, 1.05);
-      ctx.stroke();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2 * a;
-      ctx.beginPath();
-      ctx.moveTo(-16, -12);
-      ctx.lineTo(16, 12);
-      ctx.moveTo(-16, 12);
-      ctx.lineTo(16, -12);
-      ctx.stroke();
+      ctx.rotate(ang + Math.PI / 2);
+      if (bladeImg && bladeImg.complete && bladeImg.naturalWidth > 0) {
+        const bSz = 64 + (1 - a) * 28;
+        ctx.drawImage(bladeImg, -bSz / 2, -bSz / 2, bSz, bSz);
+      } else {
+        ctx.strokeStyle = bs.accent;
+        ctx.lineWidth = 4.5 * a;
+        ctx.beginPath();
+        ctx.arc(0, 10, 22, -Math.PI * 0.85, -Math.PI * 0.15);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // 10d. Silverwing Fighter Jet Squadron Flyover VFX!
+    // 10d. Hand-Painted Silverwing Stealth Fighter Jet Squadron Flyover VFX!
+    const jetImg = this.images.vfx_striker_jet;
     for (const jet of this.airstrikeJets) {
       ctx.save();
       ctx.translate(jet.x, jet.y);
-      // Ground Shadow Offset
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-      ctx.beginPath();
-      ctx.moveTo(22, -26);
-      ctx.lineTo(64, 24);
-      ctx.lineTo(22, 12);
-      ctx.lineTo(-20, 24);
-      ctx.closePath();
-      ctx.fill();
-      // Sleek Futuristic Silver-Cyan Delta Fighter Jet
-      ctx.fillStyle = '#cbd5e1';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, -44);
-      ctx.lineTo(44, 14);
-      ctx.lineTo(14, 10);
-      ctx.lineTo(10, 26);
-      ctx.lineTo(0, 18);
-      ctx.lineTo(-10, 26);
-      ctx.lineTo(-14, 10);
-      ctx.lineTo(-44, 14);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Cockpit Canopy + Twin Afterburners
-      ctx.fillStyle = '#0ea5e9';
-      ctx.beginPath();
-      ctx.ellipse(0, -14, 4.5, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.ellipse(-9, 32, 4, 13, 0, 0, Math.PI * 2);
-      ctx.ellipse(9, 32, 4, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (jetImg && jetImg.complete && jetImg.naturalWidth > 0) {
+        // Offset dark ground shadow underneath jet
+        ctx.save();
+        ctx.translate(28, 36);
+        ctx.globalAlpha = 0.28;
+        ctx.filter = 'brightness(0)';
+        ctx.drawImage(jetImg, -62, -62, 124, 124);
+        ctx.restore();
+        ctx.drawImage(jetImg, -68, -68, 136, 136);
+      } else {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -44);
+        ctx.lineTo(44, 14);
+        ctx.lineTo(0, 18);
+        ctx.lineTo(-44, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
+
+    // 10e. Bespoke 8-Pet Unique Projectiles & Signature Elemental Beams / Bagua Waves!
+    this.drawPetProjectilesAndBeams(ctx);
 
     // 11. Particles (Additive Sparks, Hit-Stars, Shockwave Rings, Frost Crystals, Shell Casings)
     this.drawParticles(ctx);
@@ -5012,8 +5137,9 @@ export class CanvasEngine {
       ctx.fillRect(0, 0, STAGE_W, STAGE_H);
     }
 
-    // Orbital Ion Pillars from Sky! (Feitian renders Golden Dunhuang Lotus Pillar!)
+    // Orbital Ion Pillars from Sky + Hand-Painted Plasma Lightning Ring Impact!
     const isFeitian = this.save.selectedHero === 'feitian';
+    const lRingImg = this.images.vfx_lightning_ring;
     for (const op of this.orbitalPillars) {
       const a = op.life / op.maxLife;
       const w = op.radius * (0.45 + a * 0.45);
@@ -5027,11 +5153,24 @@ export class CanvasEngine {
       ctx.fillStyle = grad;
       ctx.fillRect(op.x - w, 0, w * 2, op.y + 20);
 
-      ctx.strokeStyle = isFeitian ? `rgba(253, 224, 71, ${a})` : `rgba(232, 121, 249, ${a})`;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
-      ctx.stroke();
+      if (lRingImg && lRingImg.complete && lRingImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.translate(op.x, op.y);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a;
+        if (isFeitian) ctx.filter = 'hue-rotate(150deg) saturate(1.4)';
+        const rW = op.radius * 2.5 * (1.15 - a * 0.25);
+        const rH = rW * 0.6;
+        ctx.rotate((1 - a) * 1.4);
+        ctx.drawImage(lRingImg, -rW / 2, -rH / 2, rW, rH);
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = isFeitian ? `rgba(253, 224, 71, ${a})` : `rgba(232, 121, 249, ${a})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(op.x, op.y, op.radius * (1.2 - a * 0.4), op.radius * 0.45 * (1.2 - a * 0.4), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
 
     // Low-HP Fortress Wall Crimson Danger Alert Vignette!
@@ -5312,25 +5451,38 @@ export class CanvasEngine {
     }
     ctx.restore();
 
-    // Active tactical skill VFX indicators (all 17 mobs now render 100% bespoke HD sprites!)
-    if (z.kind === 'reflector' && z.reflectTimer && z.reflectTimer > 0) {
+    // Active tactical skill VFX indicators (Replaced crude wireframe circles with Hand-Painted Hex Energy Shield!)
+    const shieldImg = this.images.vfx_energy_shield;
+    if ((z.kind === 'reflector' && z.reflectTimer && z.reflectTimer > 0) || (z.shieldHp && z.shieldHp > 0 && !z.isBoss)) {
       ctx.save();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-      ctx.strokeStyle = '#bae6fd';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -4, z.size * 0.48, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.translate(0, -flyLift - 4);
+      const pulse = 1 + Math.sin(this.elapsed * 8 + z.id) * 0.05;
+      const shSz = z.size * 1.12 * pulse;
+      if (shieldImg && shieldImg.complete && shieldImg.naturalWidth > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = z.kind === 'reflector' && z.reflectTimer && z.reflectTimer > 0 ? 0.92 : 0.62;
+        ctx.drawImage(shieldImg, -shSz / 2, -shSz / 2, shSz, shSz);
+      } else {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.size * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     } else if (z.kind === 'jammer') {
       ctx.save();
-      const pulse = 0.85 + Math.sin(this.elapsed * 12 + z.id) * 0.18;
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, -4, z.size * 0.45 * pulse, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.translate(0, -flyLift - 4);
+      const pulse = 0.94 + Math.sin(this.elapsed * 10 + z.id) * 0.08;
+      if (shieldImg && shieldImg.complete && shieldImg.naturalWidth > 0) {
+        const jSz = z.size * 1.05 * pulse;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.52;
+        ctx.filter = 'hue-rotate(95deg) saturate(1.3)';
+        ctx.drawImage(shieldImg, -jSz / 2, -jSz / 2, jSz, jSz);
+      }
       ctx.restore();
     }
 
@@ -5555,13 +5707,18 @@ export class CanvasEngine {
     const spdFactor = 1 + coreLv * 0.03 + tOver * 0.025;
     this.petTimer = Math.max(0.55, (cdBase / spdFactor) * this.getCooldownFactor());
 
-    const petX = HERO_X + 68;
-    const petY = HERO_Y - 18;
+    const petX = HERO_X + 96;
+    const petY = HERO_Y - 12;
     const petDmgMult = (1 + collarLv * 0.14) * (1 + tOver * 0.16);
     const dmg = (42 + petLv * 20) * petDmgMult * this.getDamageMultiplier();
     const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
     const target = sorted[0];
     if (!target) return;
+
+    // Trigger visible pet casting lunge + elemental muzzle halo right at pet position!
+    this.petCastTimer = 0.28;
+    this.petCastColor = pet.color;
+    this.spawnRing(petX, petY, pet.color, 34, 0.22);
 
     // Pet Talent: Resonance heals wall & charges airstrike on every pet attack!
     if (tRes > 0) {
@@ -5574,66 +5731,525 @@ export class CanvasEngine {
 
     for (let s = 0; s < strikes; s++) {
       if (pet.id === 'drone_spark') {
+        // 1) Thunder Hound: Dual-layer crackling cyan arc + 2 chain lightning jumps!
         this.spawnLightningBolt(petX, petY, target.x, target.y, '#38bdf8');
-        this.damageZombie(target, dmg, forcePetCrit, '#38bdf8', `🐾 ${pet.name}`);
-      } else if (pet.id === 'pet_phoenix') {
-        this.spawnExplosionVfx(target.x, target.y, 75, '#ff7b00');
-        for (let i = this.zombies.length - 1; i >= 0; i--) {
-          const z = this.zombies[i];
-          if (Math.hypot(z.x - target.x, z.y - target.y) <= 75 + z.radius) {
-            z.burnTimer = Math.max(z.burnTimer, 2.5);
-            z.burnDps = 18 * this.getDamageMultiplier();
-            this.damageZombie(z, dmg, forcePetCrit, '#ff7b00', `🐾 ${pet.name}`);
-          }
+        this.spawnLightningBolt(petX + 3, petY - 2, target.x, target.y, '#ffffff');
+        this.spawnRing(target.x, target.y, '#38bdf8', 46, 0.26);
+        this.spawnSparks(target.x, target.y, '#7dd3fc', 10);
+        this.damageZombie(target, dmg, forcePetCrit, '#38bdf8', `🐶 ${pet.name}·电弧`);
+        let prev = target;
+        const chained = new Set<number>([target.id]);
+        for (let jump = 0; jump < 2; jump++) {
+          const nxt = this.zombies.find(
+            (z) => z.hp > 0 && !chained.has(z.id) && Math.hypot(z.x - prev.x, z.y - prev.y) <= 160
+          );
+          if (!nxt) break;
+          chained.add(nxt.id);
+          this.spawnLightningBolt(prev.x, prev.y, nxt.x, nxt.y, '#7dd3fc');
+          this.spawnRing(nxt.x, nxt.y, '#38bdf8', 30, 0.2);
+          this.damageZombie(nxt, dmg * 0.65, forcePetCrit, '#7dd3fc', `🐶 ${pet.name}·电弧`);
+          prev = nxt;
         }
+      } else if (pet.id === 'pet_phoenix') {
+        // 2) Flame Phoenix: Real blazing comet fireball flying from Phoenix to target -> explosive fire patch!
+        this.petProjectiles.push({
+          kind: 'phoenix_fireball',
+          sx: petX,
+          sy: petY - 8,
+          ctrlX: (petX + target.x) * 0.5 + (s === 0 ? 35 : -35),
+          ctrlY: Math.min(petY, target.y) - 45,
+          tx: target.x,
+          ty: target.y,
+          x: petX,
+          y: petY - 8,
+          prevX: petX,
+          prevY: petY - 8,
+          t: 0,
+          dur: 0.34,
+          delay: s * 0.14,
+          dmg,
+          crit: forcePetCrit,
+          splashR: 84,
+          petName: pet.name,
+          targetId: target.id
+        });
       } else if (pet.id === 'pet_frostowl') {
-        this.spawnFrostBurst(target.x, target.y, 68);
-        target.freezeTimer = Math.max(target.freezeTimer, target.isBoss ? 0.7 : 1.8);
-        this.damageZombie(target, dmg * 1.15, true, '#bae6fd', `🐾 ${pet.name}`);
+        // 3) Frost Owl: 3 fan-spread shimmering crystalline ice feather arrows!
+        const fanTargets = sorted.slice(0, 3);
+        for (let k = 0; k < 3; k++) {
+          const ft = fanTargets[k] || target;
+          const spreadX = fanTargets[k] ? 0 : (k - 1) * 46;
+          this.petProjectiles.push({
+            kind: 'frost_feather',
+            sx: petX + (k - 1) * 14,
+            sy: petY - 10,
+            ctrlX: (petX + ft.x + spreadX) * 0.5 + (k - 1) * 28,
+            ctrlY: (petY + ft.y) * 0.5,
+            tx: ft.x + spreadX,
+            ty: ft.y,
+            x: petX + (k - 1) * 14,
+            y: petY - 10,
+            prevX: petX + (k - 1) * 14,
+            prevY: petY - 10,
+            t: 0,
+            dur: 0.28,
+            delay: s * 0.14 + k * 0.045,
+            dmg: dmg * 0.55,
+            crit: true,
+            splashR: 54,
+            petName: pet.name,
+            targetId: ft.id
+          });
+        }
       } else if (pet.id === 'pet_titanbot') {
-        this.spawnExplosionVfx(target.x, target.y, 88, '#f59e0b');
-        for (let i = this.zombies.length - 1; i >= 0; i--) {
-          const z = this.zombies[i];
-          if (Math.hypot(z.x - target.x, z.y - target.y) <= 88 + z.radius) {
-            this.damageZombie(z, dmg * 1.2, forcePetCrit, '#ffd43b', `🐾 ${pet.name}`);
-          }
+        // 4) Titan Bot: Dual staggered heavy artillery shells firing from left & right shoulder cannons!
+        for (let barrel = 0; barrel < 2; barrel++) {
+          const bt = sorted[barrel] || target;
+          const ox = barrel === 0 ? -15 : 15;
+          this.petProjectiles.push({
+            kind: 'titan_shell',
+            sx: petX + ox,
+            sy: petY - 14,
+            ctrlX: petX + ox * 2.2,
+            ctrlY: (petY + bt.y) * 0.5 - 30,
+            tx: bt.x + (barrel === 0 ? -10 : 10),
+            ty: bt.y,
+            x: petX + ox,
+            y: petY - 14,
+            prevX: petX + ox,
+            prevY: petY - 14,
+            t: 0,
+            dur: 0.3,
+            delay: s * 0.16 + barrel * 0.1,
+            dmg: dmg * 0.72,
+            crit: forcePetCrit,
+            splashR: 90,
+            petName: pet.name,
+            targetId: bt.id
+          });
         }
       } else if (pet.id === 'pet_celestial') {
+        // 5) Celestial Nine-Tail Fox: 3 graceful Bézier-curving pink-gold starlight foxfire orbs!
         const targets = sorted.slice(0, 3);
-        for (const t of targets) {
-          this.spawnLightningBolt(petX, petY, t.x, t.y, '#fb7185');
-          this.spawnRing(t.x, t.y, '#fda4af', 36, 0.24);
-          this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🦊 ${pet.name}·星辰`);
+        const curves = [-115, 0, 115];
+        for (let k = 0; k < Math.max(1, targets.length); k++) {
+          const t = targets[k] || target;
+          this.petProjectiles.push({
+            kind: 'fox_starfire',
+            sx: petX,
+            sy: petY - 8,
+            ctrlX: (petX + t.x) * 0.5 + curves[k % 3],
+            ctrlY: (petY + t.y) * 0.5 - 24,
+            tx: t.x,
+            ty: t.y,
+            x: petX,
+            y: petY - 8,
+            prevX: petX,
+            prevY: petY - 8,
+            t: 0,
+            dur: 0.38,
+            delay: s * 0.14 + k * 0.055,
+            dmg: dmg * 1.35,
+            crit: true,
+            splashR: 42,
+            petName: pet.name,
+            targetId: t.id
+          });
         }
       } else if (pet.id === 'pet_qinglong') {
+        // 6) Azure Dragon: Majestic wide Emerald-Gold Dragon Breath Beam + 3 cascading azure sky lightning arcs!
+        this.petBeams.push({
+          kind: 'qinglong_breath',
+          x1: petX,
+          y1: petY - 12,
+          x2: target.x,
+          y2: target.y,
+          radius: 36,
+          life: 0.36,
+          maxLife: 0.36,
+          color: '#10b981',
+          accent: '#fde047'
+        });
         const targets = sorted.slice(0, 3);
         for (const t of targets) {
-          this.spawnLightningBolt(petX, petY, t.x, t.y, '#22d3ee');
-          this.spawnRing(t.x, t.y, '#fde047', 42, 0.25);
+          this.spawnLightningBolt(t.x, Math.max(0, t.y - 170), t.x, t.y, '#22d3ee');
+          this.spawnRing(t.x, t.y, '#fde047', 52, 0.28);
+          this.spawnSparks(t.x, t.y, '#34d399', 8);
           this.damageZombie(t, dmg * 1.48, true, '#67e8f9', `🐉 ${pet.name}·龙息`);
         }
       } else if (pet.id === 'pet_xuanwu') {
-        this.spawnExplosionVfx(target.x, target.y, 102, '#a855f7');
-        this.spawnRing(target.x, target.y, '#38bdf8', 96, 0.35);
+        // 7) Xuanwu Sacred Tortoise: Rotating Jade-Gold Bagua Octagon Rune Wave (stun) + Emerald Wall-Heal Ribbon!
+        this.petBeams.push({
+          kind: 'xuanwu_bagua',
+          x1: petX,
+          y1: petY,
+          x2: target.x,
+          y2: target.y,
+          radius: 108,
+          life: 0.58,
+          maxLife: 0.58,
+          color: '#10b981',
+          accent: '#fde047'
+        });
+        this.spawnSparks(target.x, target.y, '#34d399', 14);
         for (let i = this.zombies.length - 1; i >= 0; i--) {
           const z = this.zombies[i];
-          if (Math.hypot(z.x - target.x, z.y - target.y) <= 102 + z.radius) {
-            z.stunTimer = Math.max(z.stunTimer, z.isBoss ? 0.3 : 0.75);
-            this.damageZombie(z, dmg * 1.42, forcePetCrit, '#c084fc', `🛡️ ${pet.name}·镇岳`);
+          if (Math.hypot(z.x - target.x, z.y - target.y) <= 108 + z.radius) {
+            z.stunTimer = Math.max(z.stunTimer, z.isBoss ? 0.3 : 0.8);
+            this.damageZombie(z, dmg * 1.42, forcePetCrit, '#34d399', `🛡️ ${pet.name}·镇岳`);
           }
         }
-        const xwHeal = Math.max(10, Math.round(this.wallMaxHp * 0.012));
+        const xwHeal = Math.max(12, Math.round(this.wallMaxHp * 0.014));
+        const healed = Math.min(this.wallMaxHp - this.wallHp, xwHeal);
         this.wallHp = Math.min(this.wallMaxHp, this.wallHp + xwHeal);
-        this.spawnRing(HERO_X + 96, HERO_Y - 12, '#4ade80', 44, 0.3);
+        this.petBeams.push({
+          kind: 'xuanwu_heal',
+          x1: petX,
+          y1: petY,
+          x2: HERO_X,
+          y2: WALL_Y - 12,
+          radius: 26,
+          life: 0.52,
+          maxLife: 0.52,
+          color: '#4ade80',
+          accent: '#bbf7d0'
+        });
+        if (healed > 0) {
+          this.spawnDamageText(HERO_X + 46, WALL_Y - 30, `💚 玄武回血 +${healed}`, '#4ade80', false);
+        }
       } else {
-        // pet_mechadragon: Twin Void Plasma Laser Beams!
+        // 8) Void Mecha Dragon: Twin thick Dark-Violet + White-Core Void Plasma Piercing Beams!
         const targets = sorted.slice(0, 2);
         for (const t of targets) {
-          this.lasers.push({ x1: petX, y1: petY, x2: t.x, y2: t.y, width: 7, life: 0.22, maxLife: 0.22 });
-          this.spawnRing(t.x, t.y, '#c084fc', 44, 0.26);
-          this.damageZombie(t, dmg * 1.25, true, '#e879f9', `🐉 ${pet.name}·虚空炮`);
+          this.petBeams.push({
+            kind: 'void_twin_laser',
+            x1: petX,
+            y1: petY - 8,
+            x2: t.x,
+            y2: t.y,
+            radius: 20,
+            life: 0.28,
+            maxLife: 0.28,
+            color: '#a855f7',
+            accent: '#f0abfc'
+          });
+          this.spawnRing(t.x, t.y, '#c084fc', 50, 0.28);
+          this.spawnSparks(t.x, t.y, '#e879f9', 10);
+          this.damageZombie(t, dmg * 1.28, true, '#e879f9', `🐉 ${pet.name}·虚空炮`);
         }
       }
+    }
+  }
+
+  private updatePetProjectilesAndBeams(dt: number): void {
+    if (this.petCastTimer > 0) this.petCastTimer = Math.max(0, this.petCastTimer - dt);
+
+    for (let i = this.petBeams.length - 1; i >= 0; i--) {
+      this.petBeams[i].life -= dt;
+      if (this.petBeams[i].life <= 0) this.petBeams.splice(i, 1);
+    }
+
+    for (let i = this.petProjectiles.length - 1; i >= 0; i--) {
+      const p = this.petProjectiles[i];
+      if (p.delay > 0) {
+        p.delay -= dt;
+        continue;
+      }
+      // Gently home onto live target so fast runners never dodge pet projectiles!
+      if (p.targetId !== undefined) {
+        const live = this.zombies.find((z) => z.id === p.targetId && z.hp > 0);
+        if (live) {
+          p.tx = live.x;
+          p.ty = live.y;
+        }
+      }
+      p.prevX = p.x;
+      p.prevY = p.y;
+      p.t += dt;
+      const u = Math.min(1, p.t / p.dur);
+      const inv = 1 - u;
+      p.x = inv * inv * p.sx + 2 * inv * u * p.ctrlX + u * u * p.tx;
+      p.y = inv * inv * p.sy + 2 * inv * u * p.ctrlY + u * u * p.ty;
+
+      // Ambient trail motes while flying
+      if (Math.random() < 0.72) {
+        const col =
+          p.kind === 'phoenix_fireball'
+            ? '#fb923c'
+            : p.kind === 'frost_feather'
+              ? '#bae6fd'
+              : p.kind === 'titan_shell'
+                ? '#e2e8f0'
+                : '#f472b6';
+        this.particles.push({
+          x: p.x + (Math.random() - 0.5) * 6,
+          y: p.y + (Math.random() - 0.5) * 6,
+          vx: (Math.random() - 0.5) * 28,
+          vy: (Math.random() - 0.5) * 28,
+          size: p.kind === 'phoenix_fireball' ? 5.5 : 3.5,
+          color: col,
+          alpha: 0.85,
+          life: 0.22,
+          maxLife: 0.22,
+          additive: p.kind !== 'titan_shell',
+          kind: p.kind === 'titan_shell' ? 'smoke' : 'spark'
+        });
+      }
+
+      if (u >= 1) {
+        this.detonatePetProjectile(p);
+        this.petProjectiles.splice(i, 1);
+      }
+    }
+  }
+
+  private detonatePetProjectile(p: PetProjectile): void {
+    if (p.kind === 'phoenix_fireball') {
+      this.spawnExplosionVfx(p.tx, p.ty, p.splashR, '#ff7b00');
+      this.spawnRing(p.tx, p.ty, '#fde047', p.splashR * 0.9, 0.3);
+      if (this.fireZones.length < 18) {
+        this.fireZones.push({
+          x: p.tx,
+          y: p.ty,
+          radius: 46,
+          dps: 18 * this.getDamageMultiplier(),
+          life: 1.8,
+          maxLife: 1.8,
+          tickTimer: 0.25
+        });
+      }
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        if (Math.hypot(z.x - p.tx, z.y - p.ty) <= p.splashR + z.radius) {
+          z.burnTimer = Math.max(z.burnTimer, 2.5);
+          z.burnDps = 18 * this.getDamageMultiplier();
+          this.damageZombie(z, p.dmg, p.crit, '#ff7b00', `🔥 ${p.petName}·炽炎`);
+        }
+      }
+    } else if (p.kind === 'frost_feather') {
+      this.spawnFrostBurst(p.tx, p.ty, p.splashR);
+      this.petBeams.push({
+        kind: 'frost_star',
+        x1: p.tx,
+        y1: p.ty,
+        x2: p.tx,
+        y2: p.ty,
+        radius: 46,
+        life: 0.36,
+        maxLife: 0.36,
+        color: '#38bdf8',
+        accent: '#e0f2fe'
+      });
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        if (Math.hypot(z.x - p.tx, z.y - p.ty) <= p.splashR + z.radius) {
+          if (z.kind !== 'frostling') {
+            z.freezeTimer = Math.max(z.freezeTimer, z.isBoss ? 0.7 : 1.8);
+          }
+          this.damageZombie(z, p.dmg, true, '#bae6fd', `❄️ ${p.petName}·冰羽`);
+        }
+      }
+    } else if (p.kind === 'titan_shell') {
+      this.spawnExplosionVfx(p.tx, p.ty, p.splashR, '#f59e0b');
+      this.spawnRing(p.tx, p.ty, '#fef08a', p.splashR * 0.92, 0.28);
+      this.shake = Math.max(this.shake, 4.5);
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        if (Math.hypot(z.x - p.tx, z.y - p.ty) <= p.splashR + z.radius) {
+          if (!z.isBoss && z.kind !== 'juggernaut') z.y = Math.max(30, z.y - 12);
+          this.damageZombie(z, p.dmg, p.crit, '#ffd43b', `🤖 ${p.petName}·重炮`);
+        }
+      }
+    } else if (p.kind === 'fox_starfire') {
+      this.petBeams.push({
+        kind: 'fox_star',
+        x1: p.tx,
+        y1: p.ty,
+        x2: p.tx,
+        y2: p.ty,
+        radius: 44,
+        life: 0.34,
+        maxLife: 0.34,
+        color: '#fb7185',
+        accent: '#fef08a'
+      });
+      this.spawnSparks(p.tx, p.ty, '#fda4af', 10);
+      for (let i = this.zombies.length - 1; i >= 0; i--) {
+        const z = this.zombies[i];
+        if (Math.hypot(z.x - p.tx, z.y - p.ty) <= p.splashR + z.radius) {
+          this.damageZombie(z, p.dmg, true, '#fda4af', `🦊 ${p.petName}·星狐`);
+        }
+      }
+    }
+  }
+
+  private drawPetProjectilesAndBeams(ctx: CanvasRenderingContext2D): void {
+    // 1. Sustained Beams, Dragon Breath, Xuanwu Bagua & Impact Stars
+    for (const b of this.petBeams) {
+      const a = Math.max(0, b.life / b.maxLife);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (b.kind === 'void_twin_laser') {
+        // Thick Dark-Violet + White-Core Void Piercing Beam with Spatial Ripple Rings
+        const dx = b.x2 - b.x1;
+        const dy = b.y2 - b.y1;
+        ctx.strokeStyle = `rgba(168, 85, 247, ${0.85 * a})`;
+        ctx.lineWidth = 16 * a + 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * a})`;
+        ctx.lineWidth = 5 * a + 1.5;
+        ctx.stroke();
+        for (let r = 1; r <= 3; r++) {
+          const frac = r * 0.27;
+          ctx.strokeStyle = `rgba(240, 171, 252, ${0.75 * a})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(b.x1 + dx * frac, b.y1 + dy * frac, 10 + (1 - a) * 18, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (b.kind === 'qinglong_breath') {
+        // Majestic Sweeping Emerald-Gold Dragon Breath Cone Beam!
+        const ang = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+        const len = Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
+        ctx.translate(b.x1, b.y1);
+        ctx.rotate(ang);
+        const grad = ctx.createLinearGradient(0, 0, len, 0);
+        grad.addColorStop(0, `rgba(253, 224, 71, ${0.95 * a})`);
+        grad.addColorStop(0.35, `rgba(16, 185, 129, ${0.88 * a})`);
+        grad.addColorStop(0.85, `rgba(34, 211, 238, ${0.75 * a})`);
+        grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, -6 * a);
+        ctx.lineTo(len, -b.radius * (0.65 + (1 - a) * 0.45));
+        ctx.lineTo(len, b.radius * (0.65 + (1 - a) * 0.45));
+        ctx.lineTo(0, 6 * a);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * a})`;
+        ctx.lineWidth = 4 * a;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(len, 0);
+        ctx.stroke();
+      } else if (b.kind === 'xuanwu_bagua') {
+        // Rotating Jade-Gold Bagua Octagon Rune Wave crushing enemy cluster!
+        const expand = 0.45 + (1 - a) * 0.65;
+        const rad = b.radius * expand;
+        ctx.translate(b.x2, b.y2);
+        ctx.rotate((1 - a) * 1.8);
+        const g = ctx.createRadialGradient(0, 0, rad * 0.1, 0, 0, rad);
+        g.addColorStop(0, `rgba(16, 185, 129, ${0.42 * a})`);
+        g.addColorStop(0.7, `rgba(250, 204, 21, ${0.26 * a})`);
+        g.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(253, 224, 71, ${0.9 * a})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let k = 0; k <= 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          const px = Math.cos(ang) * rad * 0.92;
+          const py = Math.sin(ang) * rad * 0.56;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(52, 211, 153, ${0.85 * a})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rad * 0.58, rad * 0.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (b.kind === 'xuanwu_heal') {
+        // Glowing Emerald Healing Ribbon arching from Xuanwu to Fortress Wall!
+        const cx = (b.x1 + b.x2) * 0.5;
+        const cy = Math.min(b.y1, b.y2) - 42;
+        ctx.strokeStyle = `rgba(74, 222, 128, ${0.88 * a})`;
+        ctx.lineWidth = 8 * a + 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.quadraticCurveTo(cx, cy, b.x2, b.y2);
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.9 * a})`;
+        ctx.lineWidth = 2.5 * a;
+        ctx.stroke();
+      } else if (b.kind === 'frost_star' || b.kind === 'fox_star') {
+        const cryoImg = this.images.vfx_cryo_burst;
+        const rad = b.radius * (0.48 + (1 - a) * 0.68);
+        ctx.translate(b.x1, b.y1);
+        ctx.globalAlpha = a;
+        if (b.kind === 'frost_star' && cryoImg && cryoImg.complete && cryoImg.naturalWidth > 0) {
+          ctx.rotate((1 - a) * 1.4);
+          ctx.drawImage(cryoImg, -rad, -rad, rad * 2, rad * 2);
+        } else {
+          const pts = b.kind === 'frost_star' ? 6 : 5;
+          ctx.rotate((1 - a) * 2.4);
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 3;
+          for (let k = 0; k < pts; k++) {
+            const ang = (k / pts) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = b.accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, rad * 0.52, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 2. Active Flying Pet Projectiles (Upgraded with Hand-Painted VFX Sprites!)
+    const pMeteorImg = this.images.vfx_meteor;
+    const pIceImg = this.images.vfx_ice_spear;
+    const pRocketImg = this.images.vfx_rocket_thermo;
+    for (const p of this.petProjectiles) {
+      if (p.delay > 0) continue;
+      const ang = Math.atan2(p.y - p.prevY, p.x - p.prevX);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (p.kind === 'phoenix_fireball' && pMeteorImg && pMeteorImg.complete && pMeteorImg.naturalWidth > 0) {
+        ctx.rotate(ang - Math.PI * 0.75);
+        ctx.drawImage(pMeteorImg, -30, -30, 60, 60);
+      } else if (p.kind === 'frost_feather' && pIceImg && pIceImg.complete && pIceImg.naturalWidth > 0) {
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.drawImage(pIceImg, -24, -24, 48, 48);
+      } else if (p.kind === 'titan_shell' && pRocketImg && pRocketImg.complete && pRocketImg.naturalWidth > 0) {
+        ctx.rotate(ang + Math.PI / 2);
+        ctx.drawImage(pRocketImg, -22, -22, 44, 44);
+      } else {
+        ctx.rotate(ang);
+        ctx.globalCompositeOperation = 'lighter';
+        const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 15);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.4, '#fda4af');
+        glow.addColorStop(0.8, '#ec4899');
+        glow.addColorStop(1, 'rgba(236, 72, 153, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(-18, -5);
+        ctx.lineTo(-10, 0);
+        ctx.lineTo(-18, 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 
@@ -5867,15 +6483,14 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // Anime Painted Hovering Battle Pet Sprite (Unlocks at Commander Lv.5!)
+    // Anime Painted Battle Pet Sprite (Grounded stance for land pets, gentle hover for flyers + casting lunge halo!)
     if (this.hasActivePet()) {
-      const petBob = Math.cos(this.elapsed * 4.8) * 6;
+      const isGroundPet = pet.id === 'drone_spark' || pet.id === 'pet_titanbot' || pet.id === 'pet_xuanwu';
+      const petBob = isGroundPet ? 0 : Math.cos(this.elapsed * 3.8) * 3.5;
+      const castK = this.petCastTimer > 0 ? Math.sin((this.petCastTimer / 0.28) * Math.PI) : 0;
+      const castLungeY = -castK * 8;
       const activePetSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
-      const mappedPetSkinKey = activePetSkin
-        ? activePetSkin.id.startsWith('pet_collector_')
-          ? (`pet_mythic_${activePetSkin.id.replace('pet_collector_', '')}` as AssetKey)
-          : (activePetSkin.id as AssetKey)
-        : null;
+      const mappedPetSkinKey = activePetSkin ? (activePetSkin.id as AssetKey) : null;
       const petKey: AssetKey = mappedPetSkinKey
         ? mappedPetSkinKey
         : pet.id === 'pet_phoenix'
@@ -5894,9 +6509,9 @@ export class CanvasEngine {
                       ? 'pet_mechadragon'
                       : 'pet_spark';
       const petImg = this.images[petKey];
-      // Grounded hovering shadow on the right tactical pad (scales with altitude!)
+      // Grounded shadow on the right tactical pad
       ctx.save();
-      const pShScale = 1 - petBob * 0.025;
+      const pShScale = 1 - petBob * 0.025 + castK * 0.08;
       ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
       ctx.beginPath();
       ctx.ellipse(96, 26, 24 * pShScale, 7.5 * pShScale, 0, 0, Math.PI * 2);
@@ -5904,8 +6519,21 @@ export class CanvasEngine {
       ctx.restore();
 
       ctx.save();
-      ctx.translate(96, -12 + petBob);
+      ctx.translate(96, (isGroundPet ? 0 : -12) + petBob + castLungeY);
+      if (castK > 0.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = this.petCastColor;
+        ctx.globalAlpha = castK * 0.85;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -2, 24 + castK * 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       if (petImg && petImg.complete && petImg.naturalWidth > 0) {
+        const sc = 1 + castK * 0.08;
+        ctx.scale(sc, sc);
         ctx.drawImage(petImg, -30, -32, 60, 60);
       } else {
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
@@ -6178,39 +6806,49 @@ export class CanvasEngine {
       ctx.closePath();
       ctx.fill();
     } else if (b.kind === 'thermo') {
-      // Glowing Rocket Warhead
-      ctx.fillStyle = '#dc2626';
-      ctx.strokeStyle = '#141824';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(-14, -7, 26, 14, 6);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffd43b';
-      ctx.beginPath();
-      ctx.moveTo(12, -7);
-      ctx.lineTo(22, 0);
-      ctx.lineTo(12, 7);
-      ctx.closePath();
-      ctx.fill();
+      const rocketImg = this.images.vfx_rocket_thermo;
+      if (rocketImg && rocketImg.complete && rocketImg.naturalWidth > 0) {
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(rocketImg, -24, -24, 48, 48);
+      } else {
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#141824';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-14, -7, 26, 14, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffd43b';
+        ctx.beginPath();
+        ctx.moveTo(12, -7);
+        ctx.lineTo(22, 0);
+        ctx.lineTo(12, 7);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else if (b.kind === 'cryo') {
-      // Clustered 3-Crystal Ice Spear
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = '#7dd3fc';
-      ctx.beginPath();
-      ctx.moveTo(22, 0);
-      ctx.lineTo(-10, 10);
-      ctx.lineTo(-16, 0);
-      ctx.lineTo(-10, -10);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(18, 0);
-      ctx.lineTo(-6, 4);
-      ctx.lineTo(-6, -4);
-      ctx.closePath();
-      ctx.fill();
+      const iceImg = this.images.vfx_ice_spear;
+      if (iceImg && iceImg.complete && iceImg.naturalWidth > 0) {
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(iceImg, -25, -25, 50, 50);
+      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.moveTo(22, 0);
+        ctx.lineTo(-10, 10);
+        ctx.lineTo(-16, 0);
+        ctx.lineTo(-10, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-6, 4);
+        ctx.lineTo(-6, -4);
+        ctx.closePath();
+        ctx.fill();
+      }
     } else if (b.kind === 'acid') {
       const isMortar = b.radius >= 16;
       ctx.fillStyle = isMortar ? '#ff3b5c' : '#a3e635';
@@ -6264,6 +6902,18 @@ export class CanvasEngine {
       ctx.globalAlpha = a;
       ctx.lineWidth = 3;
       ctx.stroke();
+
+      const lRing = this.images.vfx_lightning_ring;
+      const tip = bolt.segments[bolt.segments.length - 1];
+      if (tip && lRing && lRing.complete && lRing.naturalWidth > 0) {
+        const rSz = 62 + (1 - a) * 28;
+        ctx.save();
+        ctx.translate(tip.x2, tip.y2);
+        ctx.globalAlpha = a * 0.9;
+        ctx.rotate((1 - a) * 1.6);
+        ctx.drawImage(lRing, -rSz / 2, -rSz / 2, rSz, rSz);
+        ctx.restore();
+      }
     }
 
     ctx.restore();
