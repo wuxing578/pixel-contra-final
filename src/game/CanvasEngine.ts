@@ -771,7 +771,10 @@ export class CanvasEngine {
   }
 
   public toggleSpeed(): void {
-    const order: (1 | 2 | 6 | 10)[] = [1, 2, 6, 10];
+    const isAdminTester =
+      (this.save.redeemedCodes || []).includes('GMMAX') ||
+      (this.save.redeemedCodes || []).includes('GMRICH');
+    const order: (1 | 2 | 6 | 10)[] = isAdminTester ? [1, 2, 6, 10] : [1, 2];
     const nextIdx = (order.indexOf(this.speedMultiplier) + 1) % order.length;
     this.speedMultiplier = order[nextIdx];
     this.showBanner(`战斗速度：${this.speedMultiplier}x`, 1.0);
@@ -1120,6 +1123,14 @@ export class CanvasEngine {
     return getEquippedSkinForHero(this.save.selectedHero, this.save.equippedSkinsByHero);
   }
 
+  private hasActivePet(): boolean {
+    return (this.save.commanderLevel || 1) >= 5 && this.save.equippedPet !== 'none';
+  }
+
+  private hasActiveDrone(): boolean {
+    return (this.save.commanderLevel || 1) >= 8 && this.save.equippedDrone !== 'none';
+  }
+
   private getCurrentPet(): PetDef {
     return PETS.find((p) => p.id === this.save.equippedPet) || PETS[0];
   }
@@ -1150,13 +1161,13 @@ export class CanvasEngine {
       Math.max(0, (this.save.unlockedDrones?.length || 1) - 1);
     const wardrobeBonus = Math.min(0.36, wardrobeCount * 0.006);
     const enchantBonus = (this.getEnchantSum('fire') + this.getEnchantSum('frost') * 0.5) / 100;
-    const petSkin = getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins);
+    const petSkin = this.hasActivePet() ? getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins) : null;
     const loadoutMult =
       (1 +
         this.getCurrentSkin().dmgBonus +
-        this.getCurrentPet().dmgBonus +
+        (this.hasActivePet() ? this.getCurrentPet().dmgBonus : 0) +
         (petSkin?.dmgBonus || 0) +
-        this.getCurrentDrone().dmgBonus +
+        (this.hasActiveDrone() ? this.getCurrentDrone().dmgBonus : 0) +
         enchantBonus +
         codexBonus +
         wardrobeBonus) *
@@ -1180,7 +1191,7 @@ export class CanvasEngine {
     const enchantCd = Math.min(0.25, this.getEnchantSum('thunder') / 100);
     const talentCd = (this.save.talents?.t_overload || 0) * 0.01;
     const skinCd = this.getCurrentSkin().cdBonus;
-    const droneCd = this.getCurrentDrone().cdBonus;
+    const droneCd = this.hasActiveDrone() ? this.getCurrentDrone().cdBonus : 0;
     const heroCd =
       this.save.selectedHero === 'change'
         ? 0.14
@@ -1297,7 +1308,7 @@ export class CanvasEngine {
     this.updateSawblades(dt);
     this.updateBlackholes(dt);
     this.updateCrates(dt);
-    if ((this.save.commanderLevel || 1) >= 5) this.updatePet(dt);
+    if (this.hasActivePet()) this.updatePet(dt);
     this.updateVfx(dt);
 
     // Auto-Airstrike when enabled (requires Commander Lv.5 unlock, NEVER spends gold)!
@@ -1369,15 +1380,15 @@ export class CanvasEngine {
 
     // 1b. Symmetrical Left-Side Tactical Mecha Drone Attack + 3-in-1 Tactical Chip AI (Unlocks at Commander Lv.8!)
     const droneChip = this.save.droneChip || 'hunter';
-    if ((this.save.commanderLevel || 1) >= 8 && droneChip === 'guardian') {
+    if (this.hasActiveDrone() && droneChip === 'guardian') {
       this.droneGuardCd -= dt;
       if (this.droneGuardCd <= 0) {
         const enemyOrbIdx = this.bullets.findIndex((b) => b.kind === 'acid' && b.y > 120);
         if (enemyOrbIdx !== -1) {
           const orb = this.bullets[enemyOrbIdx];
           this.droneGuardCd = 6.0;
-          const dx = HERO_X - 74;
-          const dy = HERO_Y - 18;
+          const dx = HERO_X - 96;
+          const dy = HERO_Y - 12;
           this.lasers.push({ x1: dx, y1: dy, x2: orb.x, y2: orb.y, width: 8, life: 0.22, maxLife: 0.22 });
           this.spawnExplosionVfx(orb.x, orb.y, 44, '#38bdf8');
           this.bullets.splice(enemyOrbIdx, 1);
@@ -1389,7 +1400,7 @@ export class CanvasEngine {
       }
     }
     this.droneTimer -= dt;
-    if ((this.save.commanderLevel || 1) >= 8 && this.zombies.length > 0 && this.droneTimer <= 0) {
+    if (this.hasActiveDrone() && this.zombies.length > 0 && this.droneTimer <= 0) {
       const drone = this.getCurrentDrone();
       const droneLv = this.save.droneLevels?.[drone.id] || 1;
       const chipCdMult = droneChip === 'swarm' ? 0.83 : 1;
@@ -1455,6 +1466,8 @@ export class CanvasEngine {
         } else if (drone.id === 'drone_suzaku') {
           this.droneTimer = Math.max(0.7, 1.85 * cdFactor * chipCdMult);
           this.spawnExplosionVfx(target.x, target.y, 88, '#f97316');
+          this.spawnRing(target.x, target.y, '#facc15', 94, 0.34);
+          this.spawnRing(target.x, target.y, '#ef4444', 60, 0.26);
           for (let i = this.zombies.length - 1; i >= 0; i--) {
             const z = this.zombies[i];
             if (Math.hypot(z.x - target.x, z.y - target.y) <= 88 + z.radius) {
@@ -1465,7 +1478,9 @@ export class CanvasEngine {
           }
         } else if (drone.id === 'drone_taiji') {
           this.droneTimer = Math.max(0.7, 1.8 * cdFactor * chipCdMult);
-          this.spawnFrostBurst(target.x, target.y, 86);
+          this.spawnRing(target.x, target.y, '#fde047', 90, 0.36);
+          this.spawnRing(target.x, target.y, '#38bdf8', 56, 0.28);
+          this.spawnFrostBurst(target.x, target.y, 74);
           for (let i = this.zombies.length - 1; i >= 0; i--) {
             const z = this.zombies[i];
             if (Math.hypot(z.x - target.x, z.y - target.y) <= 86 + z.radius) {
@@ -1480,6 +1495,7 @@ export class CanvasEngine {
           const sorted = [...this.zombies].sort((a, b) => b.y - a.y);
           for (const t of sorted.slice(0, 3)) {
             this.spawnLightningBolt(droneX, droneY, t.x, t.y, '#a855f7');
+            this.spawnRing(t.x, t.y, '#fde047', 34, 0.2);
             t.stunTimer = Math.max(t.stunTimer, t.isBoss ? 0.25 : 0.65);
             this.damageZombie(t, baseDmg * 1.55, true, '#c084fc', '🛸 九霄雷梭·电磁');
           }
@@ -1487,16 +1503,19 @@ export class CanvasEngine {
           this.droneTimer = Math.max(0.65, 1.6 * cdFactor * chipCdMult);
           const sorted = [...this.zombies].sort((a, b) => ((b.shieldHp || 0) > 0 ? 1 : 0) - ((a.shieldHp || 0) > 0 ? 1 : 0) || b.y - a.y);
           for (const t of sorted.slice(0, 2)) {
-            this.spawnLightningBolt(droneX, droneY, t.x, t.y, '#ffd43b');
+            this.lasers.push({ x1: droneX, y1: droneY, x2: t.x, y2: t.y, width: 7, life: 0.2, maxLife: 0.2 });
+            this.spawnRing(t.x, t.y, '#ffd43b', 40, 0.24);
             this.damageZombie(t, baseDmg * 1.65, true, '#fef08a', '🛸 苍穹圣盾·离子');
           }
           const heal = Math.max(15, Math.round(this.wallMaxHp * 0.015));
           this.wallHp = Math.min(this.wallMaxHp, this.wallHp + heal);
+          this.spawnRing(HERO_X - 96, HERO_Y - 12, '#4ade80', 46, 0.3);
         } else {
           // drone_rail: Twin Shield-Breaker Electromagnetic Beams!
           this.droneTimer = Math.max(0.7, 1.7 * cdFactor);
           const sorted = [...this.zombies].sort((a, b) => ((b.shieldHp || 0) > 0 ? 1 : 0) - ((a.shieldHp || 0) > 0 ? 1 : 0) || b.y - a.y);
           for (const t of sorted.slice(0, 2)) {
+            this.lasers.push({ x1: droneX, y1: droneY, x2: t.x, y2: t.y, width: 6, life: 0.18, maxLife: 0.18 });
             this.spawnLightningBolt(droneX, droneY, t.x, t.y, '#c084fc');
             this.damageZombie(t, baseDmg * 1.55, true, '#e879f9', '🛸 磁暴浮游炮·电磁');
           }
@@ -3160,17 +3179,19 @@ export class CanvasEngine {
             : heroId === 'sakura'
               ? 0.1
               : 0;
-    const petSkinCrit = getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins)?.critBonus || 0;
+    const petSkinCrit = this.hasActivePet()
+      ? getEquippedPetSkin(this.save.equippedPet, this.save.equippedPetSkins)?.critBonus || 0
+      : 0;
     const gemCrit = this.getGemStatSum('critRate') / 100;
     const weatherCrit = this.weatherEvent === 'bloodfrenzy' ? 0.25 : 0;
     const dailyCrit = this.save.selectedMode === 'daily' ? getTodayDailyModifier().critBonus : 0;
     const gearCrit = (this.save.gear?.gloves || 0) * 0.02 + this.getEnchantSum('crit') / 100;
     const skinPetCrit =
       this.getCurrentSkin().critBonus +
-      this.getCurrentPet().critBonus +
+      (this.hasActivePet() ? this.getCurrentPet().critBonus : 0) +
       petSkinCrit +
       this.getCurrentWeapon().critBonus +
-      (this.save.petTalents?.pt_crit || 0) * 0.012;
+      (this.hasActivePet() ? (this.save.petTalents?.pt_crit || 0) * 0.012 : 0);
     const setTier = getGearSetTier(this.save.gear);
     const setCrit = setTier >= 5 ? 0.3 : setTier >= 4 ? 0.22 : setTier >= 3 ? 0.15 : setTier >= 2 ? 0.08 : 0;
     const feverCrit = this.frenzyTimer > 0 ? 0.25 : 0;
@@ -4678,10 +4699,10 @@ export class CanvasEngine {
 
     const skinAccent = this.getCurrentSkin().haloColor || '#38bdf8';
     drawTacticalPad(HERO_X, HERO_Y + 34, 52, 16, skinAccent);
-    if ((this.save.commanderLevel || 1) >= 8) {
+    if (this.hasActiveDrone()) {
       drawTacticalPad(HERO_X - 96, HERO_Y + 26, 32, 10, this.getCurrentDrone().color);
     }
-    if ((this.save.commanderLevel || 1) >= 5) {
+    if (this.hasActivePet()) {
       drawTacticalPad(HERO_X + 96, HERO_Y + 26, 32, 10, this.getCurrentPet().color);
     }
 
@@ -4824,7 +4845,8 @@ export class CanvasEngine {
         const targets = sorted.slice(0, 3);
         for (const t of targets) {
           this.spawnLightningBolt(petX, petY, t.x, t.y, '#fb7185');
-          this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🐾 ${pet.name}`);
+          this.spawnRing(t.x, t.y, '#fda4af', 36, 0.24);
+          this.damageZombie(t, dmg * 1.35, true, '#fda4af', `🦊 ${pet.name}·星辰`);
         }
       } else if (pet.id === 'pet_qinglong') {
         const targets = sorted.slice(0, 3);
@@ -4845,11 +4867,14 @@ export class CanvasEngine {
         }
         const xwHeal = Math.max(10, Math.round(this.wallMaxHp * 0.012));
         this.wallHp = Math.min(this.wallMaxHp, this.wallHp + xwHeal);
+        this.spawnRing(HERO_X + 96, HERO_Y - 12, '#4ade80', 44, 0.3);
       } else {
+        // pet_mechadragon: Twin Void Plasma Laser Beams!
         const targets = sorted.slice(0, 2);
         for (const t of targets) {
-          this.spawnLightningBolt(petX, petY, t.x, t.y, '#c084fc');
-          this.damageZombie(t, dmg * 1.25, true, '#e879f9', `🐾 ${pet.name}`);
+          this.lasers.push({ x1: petX, y1: petY, x2: t.x, y2: t.y, width: 7, life: 0.22, maxLife: 0.22 });
+          this.spawnRing(t.x, t.y, '#c084fc', 44, 0.26);
+          this.damageZombie(t, dmg * 1.25, true, '#e879f9', `🐉 ${pet.name}·虚空炮`);
         }
       }
     }
@@ -5056,7 +5081,7 @@ export class CanvasEngine {
     }
 
     // Symmetrical Left-Side Anime-Mecha Floating Wing Drone (Unlocks at Commander Lv.8!)
-    if ((this.save.commanderLevel || 1) >= 8) {
+    if (this.hasActiveDrone()) {
       const drone = this.getCurrentDrone();
       const droneBob = Math.sin(this.elapsed * 4.4) * 5.5;
       const droneImg = this.images[drone.id as AssetKey];
@@ -5086,7 +5111,7 @@ export class CanvasEngine {
     }
 
     // Anime Painted Hovering Battle Pet Sprite (Unlocks at Commander Lv.5!)
-    if ((this.save.commanderLevel || 1) >= 5) {
+    if (this.hasActivePet()) {
       const petBob = Math.cos(this.elapsed * 4.8) * 6;
       const activePetSkin = getEquippedPetSkin(pet.id, this.save.equippedPetSkins);
       const mappedPetSkinKey = activePetSkin

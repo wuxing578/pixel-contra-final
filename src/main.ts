@@ -2837,8 +2837,8 @@ function renderWardrobe(): void {
         <div class="muted-xs" style="color:#cbd5e1;margin-top:2px;">光环：${d.bonusDesc}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
-        <button id="btn-stage-dr-eq" class="btn-mini ${dSysLocked ? 'ghost-tool' : eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${dSysLocked || eq || (!owned && !canBuy) ? 'disabled' : ''}>
-          ${dSysLocked ? '🔒 指挥官 Lv.8 开启无人机系统' : eq ? '✅ 出战中' : owned ? '🛸 部署出战' : priceLabel}
+        <button id="btn-stage-dr-eq" class="btn-mini ${dSysLocked ? 'ghost-tool' : eq ? 'ghost-tool' : owned ? 'sky-tool' : 'gold-btn'}" style="padding:7px;font-size:12px;" ${dSysLocked || (!owned && !canBuy) ? 'disabled' : ''}>
+          ${dSysLocked ? '🔒 指挥官 Lv.8 开启无人机系统' : eq ? '⏸ 取消参战' : owned ? '🛸 部署出战' : priceLabel}
         </button>
         ${!dSysLocked && owned && lv < DRONE_MAX_LEVEL ? `<button id="btn-stage-dr-up" class="btn-mini gold-btn" style="padding:7px;font-size:12px;" ${save.gold < upCost ? 'disabled' : ''}>升级 💰${upCost.toLocaleString()}</button>` : ''}
       </div>
@@ -2869,7 +2869,17 @@ function renderWardrobe(): void {
       chipRail.appendChild(orb);
     }
     dStage.querySelector('#btn-stage-dr-eq')!.addEventListener('click', () => {
-      if (eq) return;
+      if (eq) {
+        save.equippedDrone = 'none';
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playPickup(0.85);
+        showToast(`🛸 已取消【${d.name}】参战（休息中）`);
+        renderWardrobe();
+        refreshAllLobbyViews();
+        return;
+      }
       if (!owned) {
         if (!canBuy) return;
         if (d.costDiamonds > 0) save.credits -= d.costDiamonds;
@@ -3164,8 +3174,8 @@ function renderWardrobe(): void {
         <div style="font-size:10.5px;font-weight:800;color:#7dd3fc;margin-top:3px;">光环：${pPet.bonusDesc}</div>
       </div>
       <div style="width:100%;display:grid;grid-template-columns:${!pSysLocked && (pSkinPreview || (pOwned && pLv < PET_MAX_LEVEL)) ? '1fr 1fr' : '1fr'};gap:6px;margin-top:2px;">
-        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${pSysLocked || pEq || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
-          ${pSysLocked ? '🔒 指挥官 Lv.5 开启战宠系统' : pEq ? '✅ 战宠出战中' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 战宠需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
+        <button id="btn-stage-pet-eq" class="btn-mini ${pSysLocked ? 'ghost-tool' : pEq ? 'ghost-tool' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'ghost-tool' : pOwned ? 'sky-tool' : 'gold-btn'}" style="padding:8px 6px;font-size:12px;" ${pSysLocked || (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? 'disabled' : ''}>
+          ${pSysLocked ? '🔒 指挥官 Lv.5 开启战宠系统' : pEq ? '⏸ 取消参战' : (!pOwned && (save.commanderLevel || 1) < (pPet.unlockCmdLv || 1)) ? `🔒 战宠需 Lv.${pPet.unlockCmdLv}` : pOwned ? '🐾 切换出战' : `💎${pPet.cost} 领养战宠`}
         </button>
         ${
           !pSysLocked && pSkinPreview
@@ -3233,7 +3243,17 @@ function renderWardrobe(): void {
       }
     }
     pStage.querySelector('#btn-stage-pet-eq')!.addEventListener('click', () => {
-      if (pEq) return;
+      if (pEq) {
+        save.equippedPet = 'none';
+        persistSave(save);
+        engine.updateSaveRef(save);
+        sound.unlock();
+        sound.playPickup(0.85);
+        showToast(`🐾 已取消【${pPet.name}】参战（休息中）`);
+        renderWardrobe();
+        refreshAllLobbyViews();
+        return;
+      }
       if (!pOwned) {
         if (save.credits < pPet.cost) {
           showToast(`需要 💎${pPet.cost} 领养宠物【${pPet.name}】`, true);

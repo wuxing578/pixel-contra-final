@@ -356,7 +356,7 @@ export interface SaveData {
   unlockedWeapons: WeaponId[];
   equippedWeapon: WeaponId;
   unlockedDrones: DroneId[];
-  equippedDrone: DroneId;
+  equippedDrone: DroneId | 'none';
   droneLevels: Record<string, number>;
   droneChip?: DroneChipId;
   sweepDate?: string;
