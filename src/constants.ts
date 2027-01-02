@@ -1035,7 +1035,7 @@ export const HERO_SKINS: HeroSkinDef[] = [
     name: '暗影幽魂',
     icon: '🥷',
     tier: 'epic',
-    unlockCmdLv: 11,
+    unlockCmdLv: 15,
     sprite: 'assets/skin_void_assassin.png',
     battleBackSprite: 'assets/skin_void_assassin_back.png',
     cost: 1980,
