@@ -19,7 +19,7 @@ jobs:
           node-version: 22
 
       - name: Setup Java 21 (for Android Gradle)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -31,11 +31,41 @@ jobs:
 
       - name: Install Capacitor & generate Android native project
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android sharp
           npx cap add android
           npx cap sync android
-          # Force portrait orientation & immersive dark status bar in AndroidManifest
+          # Force portrait orientation in AndroidManifest
           sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+
+      - name: Apply custom Silverwing Frontline App Launcher Icons (all densities)
+        run: |
+          node -e "
+            const sharp = require('sharp');
+            const fs = require('fs');
+            const path = require('path');
+            const src = 'android-assets/icon.png';
+            const res = 'android/app/src/main/res';
+            const sizes = {
+              'mipmap-mdpi': 48,
+              'mipmap-hdpi': 72,
+              'mipmap-xhdpi': 96,
+              'mipmap-xxhdpi': 144,
+              'mipmap-xxxhdpi': 192
+            };
+            (async () => {
+              for (const [dir, sz] of Object.entries(sizes)) {
+                const d = path.join(res, dir);
+                fs.mkdirSync(d, { recursive: true });
+                await sharp(src).resize(sz, sz).png().toFile(path.join(d, 'ic_launcher.png'));
+                await sharp(src).resize(sz, sz).png().toFile(path.join(d, 'ic_launcher_round.png'));
+                await sharp(src).resize(sz, sz).png().toFile(path.join(d, 'ic_launcher_foreground.png'));
+              }
+              // Remove adaptive XML override if present so full-bleed custom icon renders cleanly
+              const anydpi = path.join(res, 'mipmap-anydpi-v26');
+              if (fs.existsSync(anydpi)) fs.rmSync(anydpi, { recursive: true, force: true });
+              console.log('Applied custom launcher icons across all Android densities!');
+            })();
+          "
 
       - name: Build Android Debug APK
         working-directory: android
