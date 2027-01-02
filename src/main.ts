@@ -2865,15 +2865,17 @@ function renderWardrobe(): void {
     const stageImgSrc = previewBackView ? backSpritePath : (curSk.sprite || h.sprite);
     const stagePoster = curSk.fullPoster || HERO_POSTERS[h.id] || HERO_POSTERS.vanguard;
     const tierBadgeHtml =
-      curSk.tier === 'collector'
-        ? '<span class="skin-tier-badge collector">👑 至臻典藏</span>'
-        : curSk.tier === 'mythic'
-          ? '<span class="skin-tier-badge mythic">❤️ 神话</span>'
-          : curSk.tier === 'legendary'
-            ? '<span class="skin-tier-badge legendary">🧡 传说</span>'
-            : curSk.tier === 'epic'
-              ? '<span class="skin-tier-badge epic">💜 史诗</span>'
-              : '';
+      curSk.cost === 0
+        ? ''
+        : curSk.tier === 'collector'
+          ? '<span class="skin-tier-badge collector">👑 至臻典藏</span>'
+          : curSk.tier === 'mythic'
+            ? '<span class="skin-tier-badge mythic">❤️ 神话</span>'
+            : curSk.tier === 'legendary'
+              ? '<span class="skin-tier-badge legendary">🧡 传说</span>'
+              : curSk.tier === 'epic'
+                ? '<span class="skin-tier-badge epic">💜 史诗</span>'
+                : '<span class="skin-tier-badge" style="background:rgba(56,189,248,0.22);color:#7dd3fc;border:1px solid rgba(56,189,248,0.55);">🔷 经典</span>';
     const skReqLv = curSk.unlockCmdLv || 1;
     const skLvLocked = !skOwned && (save.commanderLevel || 1) < skReqLv;
     const stage = document.createElement('div');
@@ -2943,7 +2945,7 @@ function renderWardrobe(): void {
     for (const sk of heroSkins) {
       const isAct = curSk.id === sk.id;
       const isEq = equippedSkin.id === sk.id;
-      const tierCls = `tier-${sk.tier || 'classic'}`;
+      const tierCls = sk.cost === 0 ? 'tier-default' : `tier-${sk.tier || 'classic'}`;
       const orb = document.createElement('button');
       orb.className = `skin-avatar-btn ${isAct ? 'active' : ''}`;
       orb.title = `${sk.name}：${sk.bonusDesc}`;

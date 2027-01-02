@@ -282,6 +282,28 @@ type AssetKey =
   | 'skin_change_epic_back'
   | 'skin_change_leg_back'
   | 'skin_change_mythic_back'
+  | 'skin_vanguard_classic_back'
+  | 'skin_pyro_classic_back'
+  | 'skin_frost_classic_back'
+  | 'skin_void_classic_back'
+  | 'skin_valkyrie_classic_back'
+  | 'skin_alchemist_classic_back'
+  | 'skin_sakura_classic_back'
+  | 'skin_stella_classic_back'
+  | 'skin_swordlord_classic_back'
+  | 'skin_feitian_classic_back'
+  | 'skin_wukong_classic_back'
+  | 'skin_change_classic_back'
+  | 'skin_vanguard_mythic_red_back'
+  | 'skin_pyro_mythic_red_back'
+  | 'skin_frost_mythic_red_back'
+  | 'skin_void_mythic_red_back'
+  | 'skin_valkyrie_mythic_red_back'
+  | 'skin_alchemist_mythic_red_back'
+  | 'skin_sakura_mythic_red_back'
+  | 'skin_stella_mythic_red_back'
+  | 'skin_feitian_mythic_red_back'
+  | 'skin_change_mythic_red_back'
   | 'drone_pulse'
   | 'drone_missile'
   | 'drone_frost'
@@ -638,6 +660,28 @@ export class CanvasEngine {
       skin_change_epic_back: './assets/skin_change_epic_back.png',
       skin_change_leg_back: './assets/skin_change_leg_back.png',
       skin_change_mythic_back: './assets/skin_change_mythic_back.png',
+      skin_vanguard_classic_back: './assets/skin_vanguard_classic_back.png',
+      skin_pyro_classic_back: './assets/skin_pyro_classic_back.png',
+      skin_frost_classic_back: './assets/skin_frost_classic_back.png',
+      skin_void_classic_back: './assets/skin_void_classic_back.png',
+      skin_valkyrie_classic_back: './assets/skin_valkyrie_classic_back.png',
+      skin_alchemist_classic_back: './assets/skin_alchemist_classic_back.png',
+      skin_sakura_classic_back: './assets/skin_sakura_classic_back.png',
+      skin_stella_classic_back: './assets/skin_stella_classic_back.png',
+      skin_swordlord_classic_back: './assets/skin_swordlord_classic_back.png',
+      skin_feitian_classic_back: './assets/skin_feitian_classic_back.png',
+      skin_wukong_classic_back: './assets/skin_wukong_classic_back.png',
+      skin_change_classic_back: './assets/skin_change_classic_back.png',
+      skin_vanguard_mythic_red_back: './assets/skin_vanguard_mythic_red_back.png',
+      skin_pyro_mythic_red_back: './assets/skin_pyro_mythic_red_back.png',
+      skin_frost_mythic_red_back: './assets/skin_frost_mythic_red_back.png',
+      skin_void_mythic_red_back: './assets/skin_void_mythic_red_back.png',
+      skin_valkyrie_mythic_red_back: './assets/skin_valkyrie_mythic_red_back.png',
+      skin_alchemist_mythic_red_back: './assets/skin_alchemist_mythic_red_back.png',
+      skin_sakura_mythic_red_back: './assets/skin_sakura_mythic_red_back.png',
+      skin_stella_mythic_red_back: './assets/skin_stella_mythic_red_back.png',
+      skin_feitian_mythic_red_back: './assets/skin_feitian_mythic_red_back.png',
+      skin_change_mythic_red_back: './assets/skin_change_mythic_red_back.png',
       drone_pulse: './assets/drone_pulse.png',
       drone_missile: './assets/drone_missile.png',
       drone_frost: './assets/drone_frost.png',
@@ -4703,7 +4747,29 @@ export class CanvasEngine {
       wukong_collector: 'skin_wukong_mythic_back',
       change_epic: 'skin_change_epic_back',
       change_leg: 'skin_change_leg_back',
-      change_collector: 'skin_change_mythic_back'
+      change_collector: 'skin_change_mythic_back',
+      vanguard_classic: 'skin_vanguard_classic_back',
+      pyro_classic: 'skin_pyro_classic_back',
+      frost_classic: 'skin_frost_classic_back',
+      void_classic: 'skin_void_classic_back',
+      valkyrie_classic: 'skin_valkyrie_classic_back',
+      alchemist_classic: 'skin_alchemist_classic_back',
+      sakura_classic: 'skin_sakura_classic_back',
+      stella_classic: 'skin_stella_classic_back',
+      swordlord_classic: 'skin_swordlord_classic_back',
+      feitian_classic: 'skin_feitian_classic_back',
+      wukong_classic: 'skin_wukong_classic_back',
+      change_classic: 'skin_change_classic_back',
+      vanguard_mythic_red: 'skin_vanguard_mythic_red_back',
+      pyro_mythic_red: 'skin_pyro_mythic_red_back',
+      frost_mythic_red: 'skin_frost_mythic_red_back',
+      void_mythic_red: 'skin_void_mythic_red_back',
+      valkyrie_mythic_red: 'skin_valkyrie_mythic_red_back',
+      alchemist_mythic_red: 'skin_alchemist_mythic_red_back',
+      sakura_mythic_red: 'skin_sakura_mythic_red_back',
+      stella_mythic_red: 'skin_stella_mythic_red_back',
+      feitian_mythic_red: 'skin_feitian_mythic_red_back',
+      change_mythic_red: 'skin_change_mythic_red_back'
     };
     const backKeyMap: Record<string, AssetKey> = {
       vanguard: 'hero_vanguard_back',
