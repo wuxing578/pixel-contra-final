@@ -3291,6 +3291,7 @@ export class CanvasEngine {
       ['电磁', 'skill_lightning'],
       ['雷暴', 'skill_lightning'],
       ['装甲车', 'skill_truck'],
+      ['爆破战车', 'skill_truck'],
       ['旋风', 'skill_tornado'],
       ['烈焰风暴', 'skill_tornado'],
       ['射线', 'skill_beam'],
@@ -3300,6 +3301,7 @@ export class CanvasEngine {
       ['黑洞', 'skill_blackhole'],
       ['虚空雷暴', 'skill_blackhole'],
       ['陨石', 'skill_meteor'],
+      ['陨星', 'skill_meteor'],
       ['光刃', 'skill_chainblade']
     ];
     let masteryMult = 1;
@@ -3519,8 +3521,15 @@ export class CanvasEngine {
       rot: Math.random() * Math.PI
     });
     this.spawnSparks(z.x, z.y, isCrit ? '#ffd43b' : hitColor, isCrit ? 6 : 3);
+    const isSuperCrit = isCrit && overflowCritDmg > 0.08;
     const dmgStr = finalDmg >= 10000 ? `${(finalDmg / 1000).toFixed(1)}k` : String(finalDmg);
-    this.spawnDamageText(z.x, z.y - z.size * 0.35, isCrit ? `${dmgStr}!` : dmgStr, isCrit ? '#ffd43b' : '#ffffff', isCrit);
+    this.spawnDamageText(
+      z.x,
+      z.y - z.size * 0.35,
+      isSuperCrit ? `💥${dmgStr}!!` : isCrit ? `${dmgStr}!` : dmgStr,
+      isSuperCrit ? '#ff4d6d' : isCrit ? '#ffd43b' : '#ffffff',
+      isCrit
+    );
 
     if (z.hp <= 0) this.killZombie(z, true);
   }
