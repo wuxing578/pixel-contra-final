@@ -162,7 +162,7 @@ const DEFAULT_PET_GEAR: Record<PetGearSlotId, number> = {
 export const COMMANDER_MAX_LEVEL = 50;
 
 export function getCommanderXpNeeded(lv: number): number {
-  return 120 + lv * 80 + lv * lv * 5;
+  return Math.round(240 + lv * 110 + lv * lv * 12);
 }
 
 export function addCommanderXp(
@@ -533,8 +533,9 @@ export function recordRunResult(
   data.gold += goldEarned;
   data.credits += creditsEarned;
   data.totalKills += kills;
-  data.passXp += Math.round(wave * 28 + kills * 0.15);
-  addCommanderXp(data, Math.round(wave * 32 + kills * 0.2));
+  const cappedKills = Math.min(kills, 1200);
+  data.passXp += Math.round(wave * 14 + cappedKills * 0.08);
+  addCommanderXp(data, Math.round(wave * 11 + cappedKills * 0.08));
   const today = new Date().toISOString().slice(0, 10);
   if (!data.dailyQuests || data.dailyQuests.date !== today) {
     data.dailyQuests = createFreshDailyQuests();

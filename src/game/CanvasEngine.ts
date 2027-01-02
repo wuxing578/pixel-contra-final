@@ -125,7 +125,46 @@ interface Zombie {
   blinkTimer?: number;
   isBoss: boolean;
   isElite?: boolean;
+  isFlying?: boolean;
   bossName?: string;
+}
+
+interface FallingMeteor {
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  delay: number;
+  t: number;
+  dur: number;
+  radius: number;
+  dmg: number;
+  lv: number;
+  hasBlackhole: boolean;
+  isWukong: boolean;
+  color: string;
+  beamColor: string;
+  label: string;
+  isFirst: boolean;
+}
+
+interface BladeSlashVfx {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  accent: string;
+  life: number;
+  maxLife: number;
+}
+
+interface AirstrikeJetVfx {
+  x: number;
+  y: number;
+  vy: number;
+  life: number;
+  maxLife: number;
 }
 
 interface Particle {
@@ -152,6 +191,8 @@ interface FireZone {
   life: number;
   maxLife: number;
   tickTimer: number;
+  crater?: boolean;
+  craterColor?: string;
 }
 
 interface LightningVfx {
@@ -554,6 +595,10 @@ export class CanvasEngine {
   }[] = [];
   private trucks: TruckEntity[] = [];
   private tornados: TornadoEntity[] = [];
+  private fallingMeteors: FallingMeteor[] = [];
+  private bladeSlashes: BladeSlashVfx[] = [];
+  private airstrikeJets: AirstrikeJetVfx[] = [];
+  private comboGoldMilestones = 0;
   private crates: SupplyCrate[] = [];
   private damageTexts: DamageText[] = [];
 
@@ -976,6 +1021,10 @@ export class CanvasEngine {
     this.kills = 0;
     this.combo = 0;
     this.comboTimer = 0;
+    this.comboGoldMilestones = 0;
+    this.fallingMeteors = [];
+    this.bladeSlashes = [];
+    this.airstrikeJets = [];
     this.airstrikeFreeLeft = 1;
     this.airstrikeCharge = (this.save.commanderLevel || 1) < 5
       ? 0
@@ -1159,6 +1208,13 @@ export class CanvasEngine {
       2.0
     );
 
+    // Silverwing Fighter Squadron Flyover VFX (3 sleek delta-wing jets sweeping bottom-to-top!)
+    this.airstrikeJets.push(
+      { x: HERO_X, y: STAGE_H + 55, vy: -1180, life: 1.05, maxLife: 1.05 },
+      { x: HERO_X - 110, y: STAGE_H + 125, vy: -1180, life: 1.15, maxLife: 1.15 },
+      { x: HERO_X + 110, y: STAGE_H + 125, vy: -1180, life: 1.15, maxLife: 1.15 }
+    );
+
     const dmg = 240 * this.getDamageMultiplier();
     const spots: [number, number][] = [
       [150, 220],
@@ -1177,7 +1233,9 @@ export class CanvasEngine {
         dps: 36 * this.getDamageMultiplier(),
         life: 4.5,
         maxLife: 4.5,
-        tickTimer: 0.25
+        tickTimer: 0.25,
+        crater: true,
+        craterColor: '#ff7b00'
       });
     }
 
@@ -1398,6 +1456,7 @@ export class CanvasEngine {
     this.updateMines(dt);
     this.updateSawblades(dt);
     this.updateBlackholes(dt);
+    this.updateFallingMeteors(dt);
     this.updateCrates(dt);
     if (this.hasActivePet()) this.updatePet(dt);
     this.updateVfx(dt);
@@ -1758,43 +1817,142 @@ export class CanvasEngine {
     const count = 2 + lv;
     const hasBlackhole = (this.upgrades.skill_blackhole || 0) > 0;
     const dmg = (105 + lv * 42) * this.getDamageMultiplier() * (hasBlackhole ? 1.35 : 1);
-    const radius = 64 + lv * 13;
+    const radius = 64 + lv * 12;
     const sorted = [...valid].sort((a, b) => b.y - a.y);
+    const isWukong = this.save.selectedHero === 'wukong';
+    const mColor = hasBlackhole ? '#a855f7' : isWukong ? '#facc15' : '#ff5500';
+    const mBeam = hasBlackhole ? '#e879f9' : isWukong ? '#fef08a' : '#ff9f1c';
+    const mLabel = hasBlackhole ? '☄️🌌 灭世陨星' : isWukong ? '🔥 凤鸣焚天陨石' : '☄️ 天火陨石雨';
     for (let i = 0; i < count; i++) {
-      const isWukong = this.save.selectedHero === 'wukong';
       const target = sorted[i % sorted.length];
-      const tx = target ? target.x + (Math.random() - 0.5) * 40 : ROAD_LEFT + 60 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 120);
-      const ty = target ? target.y + (Math.random() - 0.5) * 30 : 220 + Math.random() * 380;
-      const mColor = hasBlackhole ? '#a855f7' : isWukong ? '#facc15' : '#ff5500';
-      const mBeam = hasBlackhole ? '#e879f9' : isWukong ? '#fef08a' : '#ff9f1c';
-      this.spawnExplosionVfx(tx, ty, radius, mColor);
-      if (isWukong) this.spawnRing(tx, ty, '#f97316', radius * 1.15, 0.36);
-      this.spawnLightningBolt(tx + 90, 0, tx, ty, mBeam);
-      this.fireZones.push({
-        x: tx,
-        y: ty,
-        radius: radius * 0.72,
-        dps: (24 + lv * 12) * this.getDamageMultiplier(),
-        life: 3.2,
-        maxLife: 3.2,
-        tickTimer: 0.3
+      const tx = target
+        ? Math.max(ROAD_LEFT + 34, Math.min(ROAD_RIGHT - 34, target.x + (Math.random() - 0.5) * 44))
+        : ROAD_LEFT + 60 + Math.random() * (ROAD_RIGHT - ROAD_LEFT - 120);
+      const ty = target
+        ? Math.max(120, Math.min(WALL_Y - 45, target.y + (Math.random() - 0.5) * 34))
+        : 220 + Math.random() * 380;
+      // Spawn staggered physical falling meteor boulder streaking diagonally from upper-right sky!
+      this.fallingMeteors.push({
+        sx: tx + 150 + Math.random() * 55,
+        sy: -70 - Math.random() * 40,
+        tx,
+        ty,
+        delay: i * 0.13,
+        t: 0,
+        dur: 0.4,
+        radius,
+        dmg,
+        lv,
+        hasBlackhole,
+        isWukong,
+        color: mColor,
+        beamColor: mBeam,
+        label: mLabel,
+        isFirst: i === 0
       });
-      for (let j = this.zombies.length - 1; j >= 0; j--) {
-        const z = this.zombies[j];
-        if (Math.hypot(z.x - tx, z.y - ty) <= radius + z.radius) {
-          if (hasBlackhole && !z.isBoss) {
-            z.x += (tx - z.x) * 0.35;
-            z.y += (ty - z.y) * 0.35;
-          }
-          z.burnTimer = Math.max(z.burnTimer, 2.5);
-          z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
-          const mLabel = hasBlackhole ? '☄️🌌 灭世陨星' : isWukong ? '🔥 凤鸣焚天陨石' : '☄️ 天火陨石雨';
-          this.damageZombie(z, dmg, i === 0, hasBlackhole ? '#e879f9' : isWukong ? '#facc15' : '#ff7b00', mLabel);
+    }
+    this.sound.playMissile();
+  }
+
+  private updateFallingMeteors(dt: number): void {
+    for (let i = this.fallingMeteors.length - 1; i >= 0; i--) {
+      const m = this.fallingMeteors[i];
+      if (m.delay > 0) {
+        m.delay -= dt;
+        continue;
+      }
+      m.t += dt;
+      const prog = Math.min(1, m.t / m.dur);
+      const cx = m.sx + (m.tx - m.sx) * prog;
+      const cy = m.sy + (m.ty - m.sy) * prog;
+      if (Math.random() < 0.85) {
+        this.particles.push({
+          x: cx + (Math.random() - 0.5) * 14,
+          y: cy + (Math.random() - 0.5) * 14,
+          vx: (m.sx - m.tx) * 0.18 + (Math.random() - 0.5) * 45,
+          vy: (m.sy - m.ty) * 0.18 + (Math.random() - 0.5) * 45,
+          size: 7 + Math.random() * 8,
+          color: Math.random() > 0.35 ? m.color : m.beamColor,
+          alpha: 0.92,
+          life: 0.24,
+          maxLife: 0.24,
+          additive: true,
+          kind: 'spark'
+        });
+      }
+      if (prog >= 1) {
+        this.fallingMeteors.splice(i, 1);
+        this.spawnExplosionVfx(m.tx, m.ty, m.radius, m.color);
+        this.spawnRing(m.tx, m.ty, m.beamColor, m.radius * 1.15, 0.36);
+        // Molten rock debris chunks flying outward!
+        for (let k = 0; k < 10; k++) {
+          const ang = (Math.PI * 2 * k) / 10 + Math.random() * 0.4;
+          const spd = 85 + Math.random() * 140;
+          this.particles.push({
+            x: m.tx,
+            y: m.ty,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            size: 4 + Math.random() * 4,
+            color: k % 2 === 0 ? '#1f2937' : m.beamColor,
+            alpha: 0.95,
+            life: 0.42,
+            maxLife: 0.42,
+            kind: 'spark'
+          });
         }
+        this.fireZones.push({
+          x: m.tx,
+          y: m.ty,
+          radius: m.radius * 0.72,
+          dps: (24 + m.lv * 12) * this.getDamageMultiplier(),
+          life: 3.4,
+          maxLife: 3.4,
+          tickTimer: 0.3,
+          crater: true,
+          craterColor: m.hasBlackhole ? '#a855f7' : '#ff5500'
+        });
+        for (let j = this.zombies.length - 1; j >= 0; j--) {
+          const z = this.zombies[j];
+          if (Math.hypot(z.x - m.tx, z.y - m.ty) <= m.radius + z.radius) {
+            if (m.hasBlackhole && !z.isBoss && z.kind !== 'juggernaut') {
+              z.x += (m.tx - z.x) * 0.25;
+              z.y += (m.ty - z.y) * 0.25;
+            }
+            z.burnTimer = Math.max(z.burnTimer, 2.5);
+            z.burnDps = Math.max(z.burnDps, 20 * this.getDamageMultiplier());
+            this.damageZombie(z, m.dmg, m.isFirst, m.beamColor, m.label);
+          }
+        }
+        this.shake = Math.max(this.shake, 9);
+        this.sound.playExplosion(true);
       }
     }
-    this.shake = Math.max(this.shake, 10);
-    this.sound.playExplosion(true);
+    for (let i = this.bladeSlashes.length - 1; i >= 0; i--) {
+      this.bladeSlashes[i].life -= dt;
+      if (this.bladeSlashes[i].life <= 0) this.bladeSlashes.splice(i, 1);
+    }
+    for (let i = this.airstrikeJets.length - 1; i >= 0; i--) {
+      const jet = this.airstrikeJets[i];
+      jet.life -= dt;
+      jet.y += jet.vy * dt;
+      if (Math.random() < 0.9) {
+        this.particles.push({
+          x: jet.x + (Math.random() > 0.5 ? -10 : 10),
+          y: jet.y + 28,
+          vx: (Math.random() - 0.5) * 20,
+          vy: 140,
+          size: 8,
+          color: '#38bdf8',
+          alpha: 0.78,
+          life: 0.22,
+          maxLife: 0.22,
+          additive: true,
+          kind: 'spark'
+        });
+      }
+      if (jet.life <= 0 || jet.y < -120) this.airstrikeJets.splice(i, 1);
+    }
   }
 
   private castChainBlade(lv: number): void {
@@ -1823,9 +1981,18 @@ export class CanvasEngine {
       const isSwordlord = this.save.selectedHero === 'swordlord';
       const bladeCol = isSwordlord ? '#38bdf8' : hasCryo ? '#7dd3fc' : '#e879f9';
       const ringCol = isSwordlord ? '#fde047' : hasCryo ? '#bae6fd' : '#c084fc';
-      this.spawnLightningBolt(curX, curY, best.x, best.y, bladeCol);
-      this.spawnRing(best.x, best.y, ringCol, isSwordlord ? 48 : 38, 0.25);
-      if (isSwordlord) this.spawnRing(best.x, best.y, '#38bdf8', 28, 0.18);
+      // Dedicated Crescent Energy Blade Slash Arc VFX (no longer borrows lightning!)
+      this.bladeSlashes.push({
+        x1: curX,
+        y1: curY,
+        x2: best.x,
+        y2: best.y,
+        color: bladeCol,
+        accent: ringCol,
+        life: 0.28,
+        maxLife: 0.28
+      });
+      this.spawnRing(best.x, best.y, ringCol, isSwordlord ? 44 : 36, 0.22);
       best.stunTimer = Math.max(best.stunTimer, 0.4);
       if (hasCryo) best.freezeTimer = Math.max(best.freezeTimer, best.isBoss ? 0.35 : 1.2);
       const cLabel = hasCryo ? '⚡❄️ 极光瞬刃' : isSwordlord ? '⚔️ 青莲飞剑光刃' : '⚡ 链式光刃';
@@ -1833,7 +2000,7 @@ export class CanvasEngine {
       curX = best.x;
       curY = best.y;
     }
-    if (hitSet.size > 0) this.sound.playLightning();
+    if (hitSet.size > 0) this.sound.playDash();
   }
 
   private firePrimaryGun(): void {
@@ -2169,6 +2336,8 @@ export class CanvasEngine {
         s.tickTimer = 0.16;
         for (let j = this.zombies.length - 1; j >= 0; j--) {
           const z = this.zombies[j];
+          // Ground-only spinning sawblade cannot slice flying units unless fused into Fiery Saw!
+          if (z.isFlying && !s.fiery) continue;
           if (Math.hypot(z.x - s.x, z.y - s.y) <= s.radius + z.radius) {
             if (s.fiery) {
               z.burnTimer = Math.max(z.burnTimer, 2.8);
@@ -2193,18 +2362,18 @@ export class CanvasEngine {
     const target = valid.reduce((best, z) => (!best || z.hp > best.hp ? z : best), null as Zombie | null);
     const x = target ? Math.max(ROAD_LEFT + 70, Math.min(ROAD_RIGHT - 70, target.x)) : HERO_X;
     const y = target ? Math.max(150, Math.min(WALL_Y - 140, target.y)) : 360;
-    const dur = 2.8 + lv * 0.45;
+    const dur = 2.6 + lv * 0.38;
     this.blackholes.push({
       x,
       y,
-      radius: 95 + lv * 14,
-      dps: (52 + lv * 26) * this.getDamageMultiplier(),
-      boomDmg: (190 + lv * 85) * this.getDamageMultiplier(),
+      radius: 72 + lv * 9,
+      dps: (48 + lv * 24) * this.getDamageMultiplier(),
+      boomDmg: (175 + lv * 75) * this.getDamageMultiplier(),
       life: dur,
       maxLife: dur,
       tickTimer: 0.2
     });
-    this.spawnRing(x, y, '#a855f7', 110, 0.45);
+    this.spawnRing(x, y, '#a855f7', 92, 0.42);
     this.sound.playMissile();
   }
 
@@ -2212,14 +2381,42 @@ export class CanvasEngine {
     for (let i = this.blackholes.length - 1; i >= 0; i--) {
       const bh = this.blackholes[i];
       bh.life -= dt;
+      // Swirling accretion sparks drawn inward
+      if (Math.random() < dt * 24) {
+        const ang = Math.random() * Math.PI * 2;
+        const rr = bh.radius * (0.85 + Math.random() * 0.4);
+        this.particles.push({
+          x: bh.x + Math.cos(ang) * rr,
+          y: bh.y + Math.sin(ang) * rr,
+          vx: -Math.cos(ang) * 95 - Math.sin(ang) * 45,
+          vy: -Math.sin(ang) * 95 + Math.cos(ang) * 45,
+          size: 3.5,
+          color: Math.random() > 0.4 ? '#c084fc' : '#e879f9',
+          alpha: 0.85,
+          life: 0.32,
+          maxLife: 0.32,
+          additive: true,
+          kind: 'spark'
+        });
+      }
+      // Balanced distance-attenuated gravity pull (groups mobs without permanent top-of-road stunlock!)
+      const outerPullR = bh.radius + 36;
       for (const z of this.zombies) {
-        if (z.isBoss) continue;
+        if (z.isBoss || z.kind === 'juggernaut') continue;
         const dx = bh.x - z.x;
         const dy = bh.y - z.y;
         const d = Math.hypot(dx, dy);
-        if (d > 6 && d < bh.radius + 65) {
-          z.x += (dx / d) * 195 * dt;
-          z.y += (dy / d) * 195 * dt;
+        if (d > 10 && d < outerPullR) {
+          const isHeavyOrElite =
+            z.isElite ||
+            z.kind === 'shieldbearer' ||
+            z.kind === 'bucket' ||
+            z.kind === 'reflector' ||
+            z.kind === 'bannerman';
+          const falloff = 1 - (d / outerPullR) * 0.62;
+          const pullSpd = 84 * falloff * (isHeavyOrElite ? 0.35 : 1);
+          z.x += (dx / d) * pullSpd * dt;
+          z.y += (dy / d) * pullSpd * 0.85 * dt;
         }
       }
       bh.tickTimer -= dt;
@@ -2263,6 +2460,7 @@ export class CanvasEngine {
       }
       let triggered = false;
       for (const z of this.zombies) {
+        if (z.isFlying) continue; // Flying units glide cleanly above ground landmines!
         if (Math.hypot(z.x - m.x, z.y - m.y) <= 28 + z.radius) {
           triggered = true;
           break;
@@ -2275,6 +2473,7 @@ export class CanvasEngine {
         this.shake = Math.max(this.shake, 6);
         for (let j = this.zombies.length - 1; j >= 0; j--) {
           const z = this.zombies[j];
+          if (z.isFlying) continue; // Ground blast does not hit flying enemies!
           if (Math.hypot(z.x - m.x, z.y - m.y) <= m.radius + z.radius) {
             this.damageZombie(z, m.damage, false, '#ff6b81', '💣 集束地雷阵');
           }
@@ -2442,17 +2641,18 @@ export class CanvasEngine {
             ? 1.25
             : 1.0
         : 1.2;
+    // Calibrated 20-wave spawn curve (~700-950 meaningful mobs per run, no 4,000-mob XP/gold inflation!)
     const maxZ = hasBoss
-      ? Math.round(45 * diffSpawnMult)
-      : Math.min(240, Math.round((28 + this.wave * 11) * diffSpawnMult));
+      ? Math.round(28 * diffSpawnMult)
+      : Math.min(95, Math.round((20 + this.wave * 3.8) * diffSpawnMult));
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && this.zombies.length < maxZ) {
       this.spawnTimer =
-        (hasBoss ? 1.45 : Math.max(0.18, 0.88 - this.wave * 0.065)) /
+        (hasBoss ? 1.9 : Math.max(0.54, 1.12 - this.wave * 0.04)) /
         (stage.spawnRateMult * diffSpawnMult);
       const batch = hasBoss
         ? 1
-        : Math.min(4, 1 + Math.floor(this.wave / 2) + (diffSpawnMult >= 1.5 ? 1 : 0));
+        : Math.min(3, 1 + Math.floor(this.wave / 6) + (diffSpawnMult >= 1.5 ? 1 : 0));
       for (let i = 0; i < batch; i++) this.spawnZombie();
     }
   }
@@ -2573,7 +2773,8 @@ export class CanvasEngine {
       stunTimer: 0,
       blinkTimer: isElite || kind === 'assassin' ? (kind === 'assassin' ? 2.4 : 3.2) : undefined,
       isBoss: false,
-      isElite: isIntrinsicElite
+      isElite: isIntrinsicElite,
+      isFlying: kind === 'spitter' || kind === 'frostling' || kind === 'jammer' || kind === 'necro'
     });
   }
 
@@ -3220,6 +3421,7 @@ export class CanvasEngine {
       const hasMineTruck = (this.upgrades.skill_mines || 0) > 0;
       for (let j = this.zombies.length - 1; j >= 0; j--) {
         const z = this.zombies[j];
+        if (z.isFlying) continue; // Armored Truck only crushes ground enemies!
         if (t.hitIds.has(z.id)) continue;
         if (Math.abs(z.x - t.x) < 48 + z.radius && Math.abs(z.y - t.y) < 58 + z.radius) {
           t.hitIds.add(z.id);
@@ -3252,13 +3454,20 @@ export class CanvasEngine {
       if (tor.y < 120 || tor.y > WALL_Y - 100) tor.vy *= -1;
 
       for (const z of this.zombies) {
-        if (z.isBoss) continue;
+        if (z.isBoss || z.kind === 'juggernaut') continue;
         const dx = tor.x - z.x;
         const dy = tor.y - z.y;
         const d = Math.hypot(dx, dy);
-        if (d > 8 && d < tor.radius + 45) {
-          z.x += (dx / d) * 140 * dt;
-          z.y += (dy / d) * 110 * dt;
+        if (d > 10 && d < tor.radius + 32) {
+          const isHeavyOrElite =
+            z.isElite ||
+            z.kind === 'shieldbearer' ||
+            z.kind === 'bucket' ||
+            z.kind === 'reflector' ||
+            z.kind === 'bannerman';
+          const resist = isHeavyOrElite ? 0.4 : 1;
+          z.x += (dx / d) * 56 * resist * dt;
+          z.y += (dy / d) * 38 * resist * dt;
         }
       }
 
@@ -3545,6 +3754,21 @@ export class CanvasEngine {
     if (z.poisonTimer && z.poisonTimer > 0) {
       bossTraitMult *= 1.18;
     }
+    // 2c) Anti-Air Tactical Bonus (+25% dmg against ✈️ Flying enemies for Anti-Air skills/weapons/drones!)
+    if (z.isFlying) {
+      const isAntiAir =
+        sourceLabel.includes('电磁') ||
+        sourceLabel.includes('旋风') ||
+        sourceLabel.includes('烈焰风暴') ||
+        sourceLabel.includes('离子炮') ||
+        sourceLabel.includes('无人机') ||
+        sourceLabel.includes('雷暴') ||
+        (isMainGun && (wepId === 'gatling' || wepId === 'sniper'));
+      if (isAntiAir) {
+        bossTraitMult *= 1.25;
+        if (Math.random() < 0.14) this.spawnDamageText(z.x, z.y - z.size * 0.56, '✈️ 对空+25%', '#7dd3fc', false);
+      }
+    }
     if (z.isBoss && z.bossName) {
       const isFire = isFireSrc;
       const isIce = isIceSrc;
@@ -3760,8 +3984,8 @@ export class CanvasEngine {
         ? 1.2 + Math.min(2.4, this.wave * 0.08)
         : Math.min(4.5, this.getCurrentStage().creditMult);
       const endlessDiminish = isEndlessMode && this.wave > 25 ? 0.45 : isEndlessMode && this.wave > 15 ? 0.68 : 1;
-      const stageGoldMult = baseModeGoldMult * dailyCred * (this.weatherEvent === 'goldrush' ? 1.8 : 1) * endlessDiminish;
-      const rawGold = z.creditValue * 1.12 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
+      const stageGoldMult = baseModeGoldMult * dailyCred * (this.weatherEvent === 'goldrush' ? 1.65 : 1) * endlessDiminish;
+      const rawGold = z.creditValue * 1.45 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
       this.goldEarned += Math.max(1, Math.round(rawGold));
       const rifleChargeMult = (this.save.equippedWeapon || 'rifle') === 'rifle' ? 1.2 : 1;
       this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2 * rifleChargeMult));
@@ -3775,23 +3999,26 @@ export class CanvasEngine {
       if (killHeal > 0) this.wallHp = Math.min(this.wallMaxHp, this.wallHp + killHeal);
 
       if (this.combo > 0 && this.combo % 100 === 0) {
-        this.frenzyTimer = Math.max(this.frenzyTimer, 6.5);
-        this.goldEarned += 350;
+        this.frenzyTimer = Math.max(this.frenzyTimer, 6.0);
+        if (this.comboGoldMilestones < 6) {
+          this.comboGoldMilestones++;
+          this.goldEarned += 45;
+        }
         this.spawnRing(HERO_X, HERO_Y, '#ffd43b', 180, 0.5);
-        this.showBanner(`🔥 ${this.combo} 连杀狂热超载！6.5秒射速飙升 + 暴击 +25%！`, 2.4);
+        this.showBanner(`🔥 ${this.combo} 连杀狂热超载！6秒射速飙升 + 暴击 +25%！`, 2.2);
         this.sound.playOverdrive();
       } else if (this.combo === 25 || this.combo === 50) {
-        this.goldEarned += this.combo * 4;
-        this.showBanner(`🔥 ${this.combo} 连杀暴走！额外奖励 +${this.combo * 4} 💰`, 2.0);
+        this.goldEarned += this.combo === 25 ? 30 : 50;
+        this.showBanner(`🔥 ${this.combo} 连杀暴走！额外奖励 +${this.combo === 25 ? 30 : 50} 💰`, 1.8);
         this.sound.playLevelUp();
       }
 
-      const waveXpDamp = this.wave > 10 ? Math.max(0.45, 1 - (this.wave - 10) * 0.045) : 1;
+      const waveXpDamp = this.wave > 10 ? Math.max(0.55, 1 - (this.wave - 10) * 0.035) : 1;
       this.xp += z.xpValue * waveXpDamp;
       if (this.xp >= this.xpToNext) {
         this.xp -= this.xpToNext;
         this.level++;
-        this.xpToNext = Math.round(140 + this.level * 115 + Math.pow(this.level, 1.85) * 18);
+        this.xpToNext = Math.round(115 + this.level * 95 + Math.pow(this.level, 1.75) * 14);
         this.triggerLevelUp();
       }
     }
@@ -4135,6 +4362,9 @@ export class CanvasEngine {
     this.blackholes = [];
     this.trucks = [];
     this.tornados = [];
+    this.fallingMeteors = [];
+    this.bladeSlashes = [];
+    this.airstrikeJets = [];
     this.crates = [];
     this.damageTexts = [];
   }
@@ -4353,14 +4583,33 @@ export class CanvasEngine {
     for (const fz of this.fireZones) {
       const fade = Math.min(1, fz.life / 1.2);
       ctx.save();
+      if (fz.crater) {
+        // Scorched impact crater rim + dark magma pit under meteor/bomb blasts!
+        ctx.fillStyle = `rgba(14, 10, 18, ${0.58 * fade})`;
+        ctx.beginPath();
+        ctx.ellipse(fz.x, fz.y, fz.radius * 0.92, fz.radius * 0.54, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = fz.craterColor === '#a855f7' ? `rgba(216, 180, 254, ${0.72 * fade})` : `rgba(251, 146, 60, ${0.72 * fade})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(fz.x, fz.y, fz.radius * 0.96, fz.radius * 0.58, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.globalCompositeOperation = 'lighter';
       const pulse = 0.92 + Math.sin(this.elapsed * 14 + fz.x) * 0.08;
       const rad = fz.radius * pulse;
       const grad = ctx.createRadialGradient(fz.x, fz.y, rad * 0.1, fz.x, fz.y, rad);
-      grad.addColorStop(0, `rgba(255, 250, 170, ${0.85 * fade})`);
-      grad.addColorStop(0.45, `rgba(255, 120, 15, ${0.72 * fade})`);
-      grad.addColorStop(0.8, `rgba(220, 30, 15, ${0.42 * fade})`);
-      grad.addColorStop(1, 'rgba(220, 30, 15, 0)');
+      if (fz.craterColor === '#a855f7') {
+        grad.addColorStop(0, `rgba(245, 208, 254, ${0.82 * fade})`);
+        grad.addColorStop(0.45, `rgba(168, 85, 247, ${0.68 * fade})`);
+        grad.addColorStop(0.8, `rgba(88, 28, 135, ${0.38 * fade})`);
+        grad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+      } else {
+        grad.addColorStop(0, `rgba(255, 250, 170, ${0.85 * fade})`);
+        grad.addColorStop(0.45, `rgba(255, 120, 15, ${0.72 * fade})`);
+        grad.addColorStop(0.8, `rgba(220, 30, 15, ${0.42 * fade})`);
+        grad.addColorStop(1, 'rgba(220, 30, 15, 0)');
+      }
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(fz.x, fz.y, rad, 0, Math.PI * 2);
@@ -4530,8 +4779,141 @@ export class CanvasEngine {
       this.drawBullet(ctx, b);
     }
 
-    // 10. High-Energy Lasers & Sky Lightning
+    // 10. High-Energy Lasers, Sky Lightning, Falling Meteors, Crescent Chain Blades & Fighter Jets!
     this.drawLasersAndLightning(ctx);
+
+    // 10b. True Physical Falling Meteors (Target Reticle -> Blazing Diagonal Boulder + Flame Tail!)
+    for (const m of this.fallingMeteors) {
+      if (m.delay > 0) continue;
+      const prog = Math.min(1, m.t / m.dur);
+      const cx = m.sx + (m.tx - m.sx) * prog;
+      const cy = m.sy + (m.ty - m.sy) * prog;
+      ctx.save();
+      // Pulsing Ground Warning Target Reticle
+      ctx.strokeStyle = m.hasBlackhole ? `rgba(216, 180, 254, ${0.45 + prog * 0.5})` : `rgba(255, 85, 0, ${0.45 + prog * 0.5})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(m.tx, m.ty, m.radius * (0.35 + prog * 0.65), m.radius * 0.55 * (0.35 + prog * 0.65), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = m.hasBlackhole ? `rgba(168, 85, 247, ${0.14 + prog * 0.18})` : `rgba(255, 85, 0, ${0.14 + prog * 0.18})`;
+      ctx.fill();
+
+      // Blazing Diagonal Meteor Flame Tail
+      ctx.globalCompositeOperation = 'lighter';
+      const tailX = cx - (m.tx - m.sx) * 0.34;
+      const tailY = cy - (m.ty - m.sy) * 0.34;
+      const tailGrad = ctx.createLinearGradient(cx, cy, tailX, tailY);
+      tailGrad.addColorStop(0, '#ffffff');
+      tailGrad.addColorStop(0.22, m.beamColor);
+      tailGrad.addColorStop(0.6, m.color);
+      tailGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.strokeStyle = tailGrad;
+      ctx.lineWidth = 24;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tailX, tailY);
+      ctx.stroke();
+
+      // 3D Molten Meteor Boulder Core + Magma Fissures
+      ctx.globalCompositeOperation = 'source-over';
+      const rockR = 16 + prog * 6;
+      const coreG = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, rockR);
+      coreG.addColorStop(0, '#ffffff');
+      coreG.addColorStop(0.35, m.beamColor);
+      coreG.addColorStop(0.75, m.color);
+      coreG.addColorStop(1, '#1e1b2e');
+      ctx.fillStyle = coreG;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rockR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 10c. Crescent Energy Chain-Blade Slashes (Glowing Arc Trail + Cross-Cut Impact!)
+    for (const bs of this.bladeSlashes) {
+      const a = bs.life / bs.maxLife;
+      const mx = (bs.x1 + bs.x2) * 0.5;
+      const my = (bs.y1 + bs.y2) * 0.5;
+      const dx = bs.x2 - bs.x1;
+      const dy = bs.y2 - bs.y1;
+      const ang = Math.atan2(dy, dx);
+      const ctrlX = mx - dy * 0.22;
+      const ctrlY = my + dx * 0.22;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = bs.color;
+      ctx.lineWidth = 7 * a + 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bs.x1, bs.y1);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, bs.x2, bs.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5 * a;
+      ctx.stroke();
+      // Crisp Glowing Crescent Blade Head at Target Impact!
+      ctx.translate(bs.x2, bs.y2);
+      ctx.rotate(ang);
+      ctx.strokeStyle = bs.accent;
+      ctx.lineWidth = 4.5 * a;
+      ctx.beginPath();
+      ctx.arc(-10, 0, 22, -1.05, 1.05);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 * a;
+      ctx.beginPath();
+      ctx.moveTo(-16, -12);
+      ctx.lineTo(16, 12);
+      ctx.moveTo(-16, 12);
+      ctx.lineTo(16, -12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 10d. Silverwing Fighter Jet Squadron Flyover VFX!
+    for (const jet of this.airstrikeJets) {
+      ctx.save();
+      ctx.translate(jet.x, jet.y);
+      // Ground Shadow Offset
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(22, -26);
+      ctx.lineTo(64, 24);
+      ctx.lineTo(22, 12);
+      ctx.lineTo(-20, 24);
+      ctx.closePath();
+      ctx.fill();
+      // Sleek Futuristic Silver-Cyan Delta Fighter Jet
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -44);
+      ctx.lineTo(44, 14);
+      ctx.lineTo(14, 10);
+      ctx.lineTo(10, 26);
+      ctx.lineTo(0, 18);
+      ctx.lineTo(-10, 26);
+      ctx.lineTo(-14, 10);
+      ctx.lineTo(-44, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Cockpit Canopy + Twin Afterburners
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 4.5, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(-9, 32, 4, 13, 0, 0, Math.PI * 2);
+      ctx.ellipse(9, 32, 4, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // 11. Particles (Additive Sparks, Hit-Stars, Shockwave Rings, Frost Crystals, Shell Casings)
     this.drawParticles(ctx);
@@ -4812,7 +5194,20 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // Soft contact shadow (+ Elite Purple-Gold Aura & Crown / Boss Phase-2 Crimson Enrage Aura!)
+    // Soft contact shadow (+ High-Altitude Offset Shadow & Glowing Wing Aura for ✈️ Flying Enemies!)
+    const flyLift = z.isFlying ? 22 + Math.sin(this.elapsed * 6.5 + z.id) * 5 : 0;
+    if (z.isFlying) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const wFlap = Math.sin(this.elapsed * 14 + z.id) * 0.25;
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(-z.size * 0.28, -flyLift - 4, z.size * 0.22, z.size * 0.09, -0.4 + wFlap, 0, Math.PI * 2);
+      ctx.ellipse(z.size * 0.28, -flyLift - 4, z.size * 0.22, z.size * 0.09, 0.4 - wFlap, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (z.isElite) {
       const pulse = 1 + Math.sin(this.elapsed * 9 + z.id) * 0.08;
       ctx.strokeStyle = 'rgba(232, 121, 249, 0.92)';
@@ -4822,7 +5217,7 @@ export class CanvasEngine {
       ctx.stroke();
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👑', 0, -z.size * 0.56);
+      ctx.fillText('👑', 0, -z.size * 0.56 - flyLift);
     }
     if (z.isBoss && z.bossName?.includes('雷霆机甲')) {
       const pulse = 1 + Math.sin(this.elapsed * 12) * 0.08;
@@ -4840,15 +5235,15 @@ export class CanvasEngine {
       ctx.ellipse(0, z.size * 0.34, z.size * 0.48 * pulse, z.size * 0.22 * pulse, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.fillStyle = 'rgba(10, 14, 24, 0.44)';
+    ctx.fillStyle = z.isFlying ? 'rgba(10, 14, 24, 0.32)' : 'rgba(10, 14, 24, 0.44)';
     ctx.beginPath();
-    ctx.ellipse(0, z.size * 0.36, z.size * 0.32 * shadowScale, z.size * 0.13 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, z.size * 0.36 + (z.isFlying ? 12 : 0), z.size * (z.isFlying ? 0.24 : 0.32) * shadowScale, z.size * (z.isFlying ? 0.09 : 0.13) * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Foot-anchored transform so squash/stretch, sprint stride & hit-recoil pivot naturally from boots!
     const footY = z.size * 0.36;
     ctx.save();
-    ctx.translate(0, footY - hop + lungeY - hitKnockY);
+    ctx.translate(0, footY - hop - flyLift + lungeY - hitKnockY);
     ctx.rotate(tilt);
     ctx.scale(sx, sy);
     if (z.flashTimer > 0) {
@@ -4908,11 +5303,19 @@ export class CanvasEngine {
       ctx.restore();
     }
 
-    // Mini crisp HP bar above damaged zombie
+    // Mini crisp HP bar above damaged zombie (+ ✈️ Flying tag badge!)
+    if (z.isFlying) {
+      ctx.save();
+      ctx.font = '900 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText('✈️', 0, -z.size * 0.68 - flyLift - (z.hp < z.maxHp ? 8 : 0));
+      ctx.restore();
+    }
     if (z.hp < z.maxHp) {
       const bw = z.isBoss ? 110 : Math.max(36, z.size * 0.52);
       const bh = z.isBoss ? 8 : 6;
-      const by = -z.size * 0.68;
+      const by = -z.size * 0.68 - flyLift;
       ctx.fillStyle = '#141824';
       ctx.fillRect(-bw / 2 - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = z.isBoss ? '#ffd43b' : '#ff3b5c';

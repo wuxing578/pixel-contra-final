@@ -614,28 +614,32 @@
 
       <!-- GAME OVER / VICTORY MODAL -->
       <div id="gameover-modal" class="overlay stage-overlay hidden">
-        <div class="modal-card compact" style="padding:14px 14px 12px;">
+        <div class="modal-card compact">
           <div id="go-tag" class="modal-tag danger" style="margin-bottom:2px;">防线失守</div>
-          <h2 id="go-title" class="modal-title" style="margin-bottom:4px;font-size:20px;">战斗结算</h2>
-          <div id="go-stars" class="go-stars hidden" style="margin:2px 0 4px;font-size:22px;"></div>
-          <div id="go-newbest" class="new-best hidden" style="margin-bottom:5px;padding:3px 10px;font-size:11px;">🏆 创造新纪录！</div>
-          <div id="go-firstclear" class="new-best hidden" style="background:#2ed573;color:#141824;margin-bottom:6px;padding:3px 10px;font-size:11px;">🎉 首通奖励</div>
-          <div class="go-stats go-stats-compact">
-            <div><span>最终得分</span><strong id="go-score">0</strong></div>
-            <div><span>守住波次</span><strong>第 <span id="go-wave">1</span> 波</strong></div>
-            <div><span>获得金币</span><strong class="gold">+💰<span id="go-gold">0</span></strong></div>
-            <div><span>获得钻石</span><strong style="color:#38bdf8">+💎<span id="go-credits">0</span></strong></div>
+          <h2 id="go-title" class="modal-title" style="margin-bottom:2px;font-size:18px;">战斗结算</h2>
+          <div id="go-stars" class="go-stars hidden" style="margin:0 0 3px;font-size:19px;"></div>
+          <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-bottom:4px;">
+            <div id="go-newbest" class="new-best hidden" style="margin:0;padding:2px 8px;font-size:10px;">🏆 新纪录</div>
+            <div id="go-firstclear" class="new-best hidden" style="background:#2ed573;color:#141824;margin:0;padding:2px 8px;font-size:10px;">🎉 首通奖励</div>
           </div>
-          <div id="go-passxp-bar" class="passive-hint" style="margin:0 0 8px;padding:5px 8px;font-size:11px;text-align:center;">
+          <div class="go-stats go-stats-compact">
+            <div><span>得分</span><strong id="go-score">0</strong></div>
+            <div><span>波次</span><strong><span id="go-wave">1</span>波</strong></div>
+            <div><span>金币</span><strong class="gold">+💰<span id="go-gold">0</span></strong></div>
+            <div><span>钻石</span><strong style="color:#38bdf8">+💎<span id="go-credits">0</span></strong></div>
+          </div>
+          <div id="go-passxp-bar" class="passive-hint" style="margin:0 0 6px;padding:4px 7px;font-size:10.5px;text-align:center;">
             🎖️ 本局战令经验 <strong id="go-passxp">+0 XP</strong>
           </div>
-          <div id="go-dps" class="dps-box" style="margin-bottom:8px;padding:7px 9px;"></div>
-          <div class="stack-btns" style="gap:6px;">
-            <button id="btn-double-loot" class="btn-secondary" style="padding:8px 10px;font-size:12px;background:linear-gradient(180deg,#a855f7,#7e22ce);">⚡ 免费双倍战利品 (今日 3/3)</button>
-            <button id="btn-retry" class="btn-primary" style="padding:11px;font-size:15px;">⚔️ 再战一局</button>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-              <button id="btn-go-shop" class="btn-secondary" style="padding:9px 6px;font-size:12px;">🛠️ 去基地强化</button>
-              <button id="btn-go-menu" class="btn-ghost" style="padding:9px 6px;font-size:12px;">🏠 返回大厅</button>
+          <div id="go-dps" class="dps-box"></div>
+          <div class="stack-btns" style="gap:6px;margin-top:0;">
+            <div style="display:grid;grid-template-columns:1.15fr 1fr;gap:6px;">
+              <button id="btn-double-loot" class="btn-secondary" style="padding:8px 6px;font-size:11.5px;background:linear-gradient(180deg,#a855f7,#7e22ce);">⚡ 双倍战利品 (3/3)</button>
+              <button id="btn-retry" class="btn-primary" style="padding:8px 6px;font-size:13px;">⚔️ 再战一局</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <button id="btn-go-shop" class="btn-secondary" style="padding:7px 6px;font-size:11.5px;">🛠️ 去基地强化</button>
+              <button id="btn-go-menu" class="btn-ghost" style="padding:7px 6px;font-size:11.5px;">🏠 返回大厅</button>
             </div>
           </div>
         </div>

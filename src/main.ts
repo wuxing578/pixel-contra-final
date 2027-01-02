@@ -299,7 +299,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
     const goldEarned = Math.round(summary.goldEarned * plunderMult);
     const finalDiaEarned = Math.round(summary.creditsEarned);
 
-    const passXpGained = Math.round(summary.wave * 28 + summary.kills * 0.15);
+    const passXpGained = Math.round(summary.wave * 14 + Math.min(summary.kills, 1200) * 0.08);
     recordRunResult(
       save,
       summary.score,
@@ -336,7 +336,7 @@ const engine = new CanvasEngine(canvas, sound, save, {
       starsEl.style.color = '#ffd43b';
       starsEl.classList.remove('hidden');
       if (summary.firstClearBonus > 0) {
-        fcEl.textContent = `🎉 首通解锁下一关！奖励 +💎 ${summary.firstClearBonus}`;
+        fcEl.textContent = `🎉 首通 +💎${summary.firstClearBonus}`;
         fcEl.classList.remove('hidden');
       } else {
         fcEl.classList.add('hidden');
@@ -366,8 +366,8 @@ const engine = new CanvasEngine(canvas, sound, save, {
     dblBtn.disabled = !canDouble;
     dblBtn.textContent =
       save.doubleClaimLeft > 0
-        ? `⚡ 免费双倍战利品 (今日剩余 ${save.doubleClaimLeft}/${dblCap})`
-        : '✅ 今日双倍领取次数已用完';
+        ? `⚡ 双倍战利品 (${save.doubleClaimLeft}/${dblCap})`
+        : '✅ 今日双倍已用完';
     dblBtn.style.opacity = canDouble ? '1' : '0.5';
     const topSkill = engine.getDamageStats()[0];
     const runSyns = engine.getActiveSynergies();
@@ -855,7 +855,7 @@ function renderMainQuestBar(): void {
       save.claimedBounties.push(active.id);
       save.credits += active.dia;
       save.gold += active.gold;
-      const cmdUp = addCommanderXp(save, 150);
+      const cmdUp = addCommanderXp(save, 100);
       persistSave(save);
       engine.updateSaveRef(save);
       sound.unlock();
@@ -2195,6 +2195,12 @@ function renderGuide(): void {
       <div class="muted-xs" style="color:#e9d5ff;">• <strong>🎯 轨道穿甲狙（全屏超远）</strong>：+4 穿透 +18% 暴击无视重甲，对精英/尸王 +25% 伤害</div>
       <div class="muted-xs" style="color:#fde047;">• <strong>⚔️ 20波闯关节奏</strong>：第 7 / 14 / 20 波登场三阶尸王；困难/噩梦敌人具备更高攻压与控制韧性</div>
     </div>` +
+    `<div class="modal-tag" style="margin-top:6px;">✈️ 陆空立体防线与对空克制</div>` +
+    `<div class="section-card" style="border-color:rgba(125,211,252,0.45);display:flex;flex-direction:column;gap:4px;">
+      <div class="muted-xs" style="color:#7dd3fc;">• <strong>✈️ 飞行单位</strong>（剧毒喷吐体、霜翼寒灵、电磁干扰体、浮空死灵）：高空浮行，<strong>无视地面技能</strong>（装甲车、集束地雷、未融合回旋锯刃）</div>
+      <div class="muted-xs" style="color:#fef08a;">• <strong>🎯 对空克制 (+25% 伤害)</strong>：电磁雷击、旋风加农/烈焰风暴、卫星离子炮、电磁加特林、轨道穿甲狙、全部战术无人机</div>
+      <div class="muted-xs" style="color:#fed7aa;">• <strong>🌀🔥 烈焰电锯</strong>：回旋锯刃融合温压燃烧弹后可升空斩击飞行怪；黑洞/龙卷风对重甲与精英有牵引抗性</div>
+    </div>` +
     `<div class="modal-tag" style="margin-top:6px;">🔥❄️ 元素异常反应与抗性克制</div>` +
     `<div class="section-card" style="border-color:rgba(250,204,21,0.45);display:flex;flex-direction:column;gap:4px;">
       <div class="muted-xs" style="color:#fef08a;">• <strong>🔥❄️ 融化 (+28%)</strong>：火焰技能命中冰冻目标触发爆发</div>
@@ -3130,9 +3136,9 @@ function renderWardrobe(): void {
         <button id="btn-toggle-view-angle" class="btn-mini sky-tool" style="font-size:10px;padding:4px 9px;white-space:nowrap;flex-shrink:0;z-index:8;">${previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身'}</button>
       </div>
       <div class="stage-arena">
-        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="width:${previewBackView ? 168 : 158}px;height:${previewBackView ? 168 : 158}px;border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
+        ${isMythicPoster ? '' : `<div class="stage-halo-ring" style="width:160px;height:160px;border-color:${curSk.haloColor}55;box-shadow:0 0 32px ${curSk.haloColor}33, inset 0 0 22px ${curSk.haloColor}22;"></div>`}
         <button id="btn-hero-prev" class="stage-arrow-btn left" title="${prevHero.name}">◀</button>
-        ${isMythicPoster ? '<div style="width:176px;height:176px;pointer-events:none;"></div>' : `<img src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:${previewBackView ? 186 : 176}px;height:${previewBackView ? 186 : 176}px;z-index:2;" />`}
+        ${isMythicPoster ? '<div style="width:178px;height:178px;pointer-events:none;"></div>' : `<img id="hero-stage-sprite" src="./${stageImgSrc}" alt="${h.name}" class="wardrobe-stage-img" style="width:178px;height:178px;z-index:2;" />`}
         <button id="btn-hero-next" class="stage-arrow-btn right" title="${nextHero.name}">▶</button>
       </div>
       <div class="skin-avatar-dock" id="hero-skin-rail"></div>
@@ -3182,6 +3188,16 @@ function renderWardrobe(): void {
     }
     stage.querySelector('#btn-toggle-view-angle')!.addEventListener('click', () => {
       previewBackView = !previewBackView;
+      sound.unlock();
+      sound.playPickup(1.08);
+      // Zero-flicker in-place sprite swap when background stays identical (no DOM rebuild, zero background jump!)
+      const spriteEl = stage.querySelector('#hero-stage-sprite') as HTMLImageElement | null;
+      if (!curSk.fullPoster && spriteEl) {
+        spriteEl.src = `./${previewBackView ? backSpritePath : (curSk.sprite || h.sprite)}`;
+        const toggleBtn = stage.querySelector('#btn-toggle-view-angle');
+        if (toggleBtn) toggleBtn.textContent = previewBackView ? '🔄 切正面立绘' : '🔄 看战斗背身';
+        return;
+      }
       renderWardrobe();
     });
     const heroEqBtn = stage.querySelector('#btn-stage-hero-eq');
