@@ -2889,8 +2889,22 @@ function renderWardrobe(): void {
     stage.style.background = isMythicPoster
       ? '#0a1022'
       : `radial-gradient(circle at 50% 38%, ${curSk.haloColor}44 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
+    const tierBgPath =
+      curSk.cost === 0
+        ? './assets/bg_tier_default.jpg'
+        : curSk.tier === 'mythic'
+          ? './assets/bg_tier_mythic.jpg'
+          : curSk.tier === 'legendary'
+            ? './assets/bg_tier_leg.jpg'
+            : curSk.tier === 'epic'
+              ? './assets/bg_tier_epic.jpg'
+              : './assets/bg_tier_classic.jpg';
     stage.innerHTML = `
-      ${isMythicPoster ? `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>` : ''}
+      ${
+        isMythicPoster
+          ? `<img src="./${stagePoster}" class="mythic-bg-img" alt="${curSk.name}" /><div class="mythic-bg-vignette"></div>`
+          : `<img src="${tierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
+      }
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div>
           <div style="font-size:17px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${h.icon} ${h.name} <span style="font-size:11px;color:#bae6fd;font-weight:800;">· ${h.title} (${curIdx + 1}/${HEROES.length})</span></div>
@@ -3060,8 +3074,21 @@ function renderWardrobe(): void {
       ? '#0a1022'
       : `radial-gradient(circle at 50% 38%, ${pStageColor}40 0%, rgba(15,23,48,0.88) 54%, rgba(8,13,28,0.98) 100%), repeating-linear-gradient(0deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(90deg, rgba(148,163,184,0.04) 0 1px, transparent 1px 28px)`;
     pStage.style.borderColor = pStageColor;
+    const pTierBgPath = !pSkinPreview
+      ? './assets/bg_tier_default.jpg'
+      : pSkinPreview.tier === 'mythic'
+        ? './assets/bg_tier_mythic.jpg'
+        : pSkinPreview.tier === 'epic'
+          ? './assets/bg_tier_epic.jpg'
+          : pSkinPreview.tier === 'classic'
+            ? './assets/bg_tier_classic.jpg'
+            : './assets/bg_tier_leg.jpg';
     pStage.innerHTML = `
-      ${isPetCollectorPoster ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>` : ''}
+      ${
+        isPetCollectorPoster
+          ? `<img src="./${pSkinPreview!.fullPoster}" class="mythic-bg-img" alt="${pStageName}" /><div class="mythic-bg-vignette"></div>`
+          : `<img src="${pTierBgPath}" class="tier-stage-bg" alt="" onerror="this.style.display='none'" /><div class="tier-stage-vignette"></div>`
+      }
       <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
         <span style="font-size:15px;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,0.9);">${pStageName}${pTierBadge} <span class="muted-xs">(${pIdx + 1}/${PETS.length})</span></span>
         <span class="gold" style="font-size:11px;font-weight:900;">${pOwned ? `Lv.${pLv}/${PET_MAX_LEVEL}` : '未领养'}</span>
