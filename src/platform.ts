@@ -1,52 +1,64 @@
 /**
  * 《银翼防线》跨平台商业 SDK 抽象层
- * 自动兼容：抖音小游戏 (tt) / 微信小游戏 (wx) / H5 网页 / Android APK
+ * 自动兼容：微信小游戏 (wx) / 抖音小游戏 (tt) / H5 网页 / Android Capacitor APK
  */
 
 export type PlatformKind = 'douyin' | 'wechat' | 'web';
 export type AdPlacement = 'revive' | 'double_loot' | 'sweep';
 
+interface RewardedAdInstance {
+  load: () => Promise<void>;
+  show: () => Promise<void>;
+  onClose: (cb: (res?: { isEnded?: boolean }) => void) => void;
+  offClose?: (cb: (res?: { isEnded?: boolean }) => void) => void;
+  onError?: (cb: (err: unknown) => void) => void;
+}
+
+interface MiniGameApi {
+  getSystemInfoSync?: () => { windowWidth: number; windowHeight: number; pixelRatio: number };
+  getStorageSync?: (key: string) => string;
+  setStorageSync?: (key: string, data: string) => void;
+  vibrateShort?: (opts?: { type?: 'light' | 'medium' | 'heavy' }) => void;
+  showToast?: (opts: { title: string; icon?: string; duration?: number }) => void;
+  onHide?: (cb: () => void) => void;
+  onShow?: (cb: () => void) => void;
+  showShareMenu?: (opts?: Record<string, unknown>) => void;
+  onShareAppMessage?: (cb: () => Record<string, unknown>) => void;
+  shareAppMessage?: (opts: Record<string, unknown>) => void;
+  createImage?: () => HTMLImageElement;
+  createCanvas?: () => HTMLCanvasElement;
+  createWebAudioContext?: () => AudioContext;
+  createRewardedVideoAd?: (opts: { adUnitId: string }) => RewardedAdInstance;
+  onTouchStart?: (cb: (e: { touches: { clientX: number; clientY: number }[] }) => void) => void;
+  onTouchMove?: (cb: (e: { touches: { clientX: number; clientY: number }[] }) => void) => void;
+  onTouchEnd?: (cb: (e: { changedTouches: { clientX: number; clientY: number }[] }) => void) => void;
+  getGameRecorderManager?: () => {
+    start: (opts?: { duration?: number }) => void;
+    stop: () => void;
+    onStart?: (cb: () => void) => void;
+    onStop?: (cb: (res: { videoPath?: string }) => void) => void;
+    onError?: (cb: (err: unknown) => void) => void;
+  };
+}
+
 interface MiniGameGlobal {
-  tt?: {
-    getSystemInfoSync?: () => { windowWidth: number; windowHeight: number; pixelRatio: number };
-    getStorageSync?: (key: string) => string;
-    setStorageSync?: (key: string, data: string) => void;
-    vibrateShort?: (opts?: { type?: 'light' | 'medium' | 'heavy' }) => void;
-    showToast?: (opts: { title: string; icon?: string; duration?: number }) => void;
-    onHide?: (cb: () => void) => void;
-    onShow?: (cb: () => void) => void;
-    shareAppMessage?: (opts: Record<string, unknown>) => void;
-    createRewardedVideoAd?: (opts: { adUnitId: string }) => {
-      load: () => Promise<void>;
-      show: () => Promise<void>;
-      onClose: (cb: (res?: { isEnded?: boolean }) => void) => void;
-      offClose?: (cb: (res?: { isEnded?: boolean }) => void) => void;
-      onError?: (cb: (err: unknown) => void) => void;
-    };
-    getGameRecorderManager?: () => {
-      start: (opts?: { duration?: number }) => void;
-      stop: () => void;
-      onStart?: (cb: () => void) => void;
-      onStop?: (cb: (res: { videoPath?: string }) => void) => void;
-      onError?: (cb: (err: unknown) => void) => void;
-    };
-  };
-  wx?: {
-    getStorageSync?: (key: string) => string;
-    setStorageSync?: (key: string, data: string) => void;
-    vibrateShort?: (opts?: { type?: 'light' | 'medium' | 'heavy' }) => void;
-    onHide?: (cb: () => void) => void;
-    onShow?: (cb: () => void) => void;
-    shareAppMessage?: (opts: Record<string, unknown>) => void;
-  };
+  tt?: MiniGameApi;
+  wx?: MiniGameApi;
   __ASSET_BASE_URL__?: string;
 }
 
 const G = globalThis as unknown as MiniGameGlobal;
 
-/** 抖音开放平台「流量主」激励视频广告位 ID（上线前替换为你的真实广告位 ID） */
-export const DOUYIN_AD_UNIT_IDS: Record<AdPlacement, string> = {
+/** 微信小游戏「流量主」激励视频广告位 ID（上线前填入你在微信公众平台创建的广告位 ID） */
+export const WECHAT_AD_UNIT_IDS: Record<AdPlacement, string> = {
   revive: '', // 例如：'adunit-xxxxxxxxxxxxxxxx'
+  double_loot: '',
+  sweep: ''
+};
+
+/** 抖音小游戏「流量主」激励视频广告位 ID（上线前填入你的抖音广告位 ID） */
+export const DOUYIN_AD_UNIT_IDS: Record<AdPlacement, string> = {
+  revive: '',
   double_loot: '',
   sweep: ''
 };
@@ -57,20 +69,62 @@ export function getPlatform(): PlatformKind {
   return 'web';
 }
 
-export function isDouyinRuntime(): boolean {
-  return getPlatform() === 'douyin';
+export function getMiniGameApi(): MiniGameApi | null {
+  return G.tt || G.wx || null;
+}
+
+export function isMiniGameRuntime(): boolean {
+  return getPlatform() !== 'web';
+}
+
+export function getPlatformPixelRatio(): number {
+  try {
+    const api = getMiniGameApi();
+    if (api?.getSystemInfoSync) {
+      const info = api.getSystemInfoSync();
+      return Math.min(2, Math.max(1, info.pixelRatio || 1));
+    }
+    if (typeof window !== 'undefined') {
+      return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    }
+  } catch {
+    // ignore
+  }
+  return 1;
+}
+
+export function createPlatformImage(): HTMLImageElement {
+  const api = getMiniGameApi();
+  if (api?.createImage) return api.createImage();
+  return new Image();
+}
+
+export function createPlatformAudioContext(): AudioContext | null {
+  try {
+    const api = getMiniGameApi();
+    if (api?.createWebAudioContext) return api.createWebAudioContext();
+    if (typeof window !== 'undefined') {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) return new AudioCtx();
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 /**
- * 统一静态资源路径解析（支持本地相对路径 & 抖音小游戏 HTTPS CDN 远程加载）
- * 打包抖音小游戏时只需配置 VITE_ASSET_BASE_URL=https://你的备案CDN域名/silverwing
+ * 统一静态资源路径解析（本地相对路径 & 微信/抖音小游戏 HTTPS CDN 远程加载）
  */
 export function resolveAssetUrl(relPath: string): string {
   if (!relPath) return relPath;
   if (/^https?:\/\//i.test(relPath)) return relPath;
   const clean = relPath.replace(/^\.\//, '');
   const envBase =
-    (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ASSET_BASE_URL) ||
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ASSET_BASE_URL) ||
     G.__ASSET_BASE_URL__ ||
     '';
   if (envBase) {
@@ -81,12 +135,9 @@ export function resolveAssetUrl(relPath: string): string {
 
 export function platformStorageGet(key: string): string | null {
   try {
-    if (G.tt?.getStorageSync) {
-      const v = G.tt.getStorageSync(key);
-      return v ? String(v) : null;
-    }
-    if (G.wx?.getStorageSync) {
-      const v = G.wx.getStorageSync(key);
+    const api = getMiniGameApi();
+    if (api?.getStorageSync) {
+      const v = api.getStorageSync(key);
       return v ? String(v) : null;
     }
     if (typeof localStorage !== 'undefined') return localStorage.getItem(key);
@@ -98,12 +149,9 @@ export function platformStorageGet(key: string): string | null {
 
 export function platformStorageSet(key: string, value: string): void {
   try {
-    if (G.tt?.setStorageSync) {
-      G.tt.setStorageSync(key, value);
-      return;
-    }
-    if (G.wx?.setStorageSync) {
-      G.wx.setStorageSync(key, value);
+    const api = getMiniGameApi();
+    if (api?.setStorageSync) {
+      api.setStorageSync(key, value);
       return;
     }
     if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
@@ -114,8 +162,8 @@ export function platformStorageSet(key: string, value: string): void {
 
 export function platformVibrate(type: 'light' | 'medium' | 'heavy' = 'light'): void {
   try {
-    if (G.tt?.vibrateShort) G.tt.vibrateShort({ type });
-    else if (G.wx?.vibrateShort) G.wx.vibrateShort({ type });
+    const api = getMiniGameApi();
+    if (api?.vibrateShort) api.vibrateShort({ type });
     else if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate(type === 'heavy' ? 28 : type === 'medium' ? 16 : 8);
     }
@@ -125,27 +173,42 @@ export function platformVibrate(type: 'light' | 'medium' | 'heavy' = 'light'): v
 }
 
 export function onPlatformLifecycle(onHideCb: () => void, onShowCb?: () => void): void {
-  if (G.tt?.onHide) G.tt.onHide(onHideCb);
-  else if (G.wx?.onHide) G.wx.onHide(onHideCb);
-  if (onShowCb) {
-    if (G.tt?.onShow) G.tt.onShow(onShowCb);
-    else if (G.wx?.onShow) G.wx.onShow(onShowCb);
+  const api = getMiniGameApi();
+  if (api?.onHide) api.onHide(onHideCb);
+  if (onShowCb && api?.onShow) api.onShow(onShowCb);
+}
+
+export function platformShare(
+  title = '《银翼防线》20波极限守城！13大元素融合羁绊爽爆屏！',
+  imageUrl?: string
+): void {
+  const api = getMiniGameApi();
+  if (!api?.shareAppMessage) return;
+  try {
+    api.shareAppMessage({
+      title,
+      imageUrl: imageUrl || resolveAssetUrl('assets/splash_cover.webp')
+    });
+  } catch {
+    // ignore
   }
 }
 
 /**
- * 统一激励视频广告接口：
- * - 在抖音小游戏且配置了真实 adUnitId 时拉起抖音原生激励视频，完整观看才发奖；
- * - 在网页/内测环境直接免广告发放，方便测试。
+ * 统一激励视频广告接口（同时支持微信小游戏 wx + 抖音小游戏 tt）：
+ * - 在微信/抖音小游戏且填入真实 adUnitId 时拉起平台激励视频，完整观看才发奖；
+ * - 在网页/APK/内测未填广告位时直接发放，方便开发与体验。
  */
 export async function showRewardedVideoAd(placement: AdPlacement): Promise<{ ok: boolean; reason?: string }> {
-  const adUnitId = DOUYIN_AD_UNIT_IDS[placement];
-  if (!G.tt?.createRewardedVideoAd || !adUnitId) {
+  const plat = getPlatform();
+  const api = getMiniGameApi();
+  const adUnitId = plat === 'douyin' ? DOUYIN_AD_UNIT_IDS[placement] : WECHAT_AD_UNIT_IDS[placement];
+  if (!api?.createRewardedVideoAd || !adUnitId) {
     return { ok: true };
   }
   return new Promise((resolve) => {
     try {
-      const ad = G.tt!.createRewardedVideoAd!({ adUnitId });
+      const ad = api.createRewardedVideoAd!({ adUnitId });
       const handleClose = (res?: { isEnded?: boolean }) => {
         ad.offClose?.(handleClose);
         if (!res || res.isEnded) resolve({ ok: true });
@@ -202,10 +265,6 @@ export function stopDouyinBattleRecord(): void {
   } catch {
     // ignore
   }
-}
-
-export function hasDouyinHighlightVideo(): boolean {
-  return Boolean(G.tt?.shareAppMessage && lastRecordedVideoPath);
 }
 
 export function shareDouyinHighlightVideo(

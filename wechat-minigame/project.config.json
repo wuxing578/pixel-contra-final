@@ -1,0 +1,18 @@
+{
+  "description": "《银翼防线》微信小游戏原生可玩工程",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true
+  },
+  "compileType": "game",
+  "libVersion": "3.4.0",
+  "appid": "touristappid",
+  "projectname": "silverwing-frontline-wx",
+  "condition": {}
+}

@@ -1,3 +1,5 @@
+import { createPlatformAudioContext } from '../platform';
+
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -13,7 +15,7 @@ export class SoundEngine {
   private intensity = 0; // 0 = normal, 1 = boss/overdrive
 
   private canPlaySfx(key: string, minIntervalMs: number): boolean {
-    const now = performance.now();
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const prev = this.lastSfxMs[key] || 0;
     if (now - prev < minIntervalMs) return false;
     this.lastSfxMs[key] = now;
@@ -34,9 +36,9 @@ export class SoundEngine {
 
   public unlock(): void {
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      this.ctx = new AudioCtx();
+      const created = createPlatformAudioContext();
+      if (!created) return;
+      this.ctx = created;
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.55;
       this.masterGain.connect(this.ctx.destination);
@@ -80,7 +82,7 @@ export class SoundEngine {
     const arpNotes = [220, 261.63, 329.63, 392, 440, 392, 329.63, 293.66];
     const bossArp = [220, 233.08, 329.63, 349.23, 440, 466.16, 349.23, 329.63];
 
-    this.bgmTimer = window.setInterval(() => {
+    this.bgmTimer = setInterval(() => {
       if (!this.ctx || !this.bgmGain || !this.bgmEnabled || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const idx = this.step % 16;

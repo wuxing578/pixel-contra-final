@@ -16,6 +16,8 @@ import {
   WEAPONS
 } from '../constants';
 import {
+  createPlatformImage,
+  getPlatformPixelRatio,
   platformVibrate,
   resolveAssetUrl,
   startDouyinBattleRecord
@@ -205,6 +207,7 @@ export interface EngineCallbacks {
   onHudUpdate: (hud: HudSnapshot) => void;
   onLevelUpChoices: (choices: UpgradeDef[]) => void;
   onReviveOffer?: () => void;
+  onAfterRender?: (ctx: CanvasRenderingContext2D) => void;
   onGameOver: (summary: {
     score: number;
     wave: number;
@@ -393,6 +396,10 @@ export class CanvasEngine {
 
   private rafId = 0;
   private dpr = 1;
+  private vpOffsetX = 0;
+  private vpOffsetY = 0;
+  private vpScale = 1;
+  private useCustomViewport = false;
   private lastTime = 0;
   private elapsed = 0;
   private nextId = 1;
@@ -546,9 +553,11 @@ export class CanvasEngine {
     callbacks: EngineCallbacks
   ) {
     this.canvas = canvas;
-    this.dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-    this.canvas.width = Math.round(STAGE_W * this.dpr);
-    this.canvas.height = Math.round(STAGE_H * this.dpr);
+    this.dpr = getPlatformPixelRatio();
+    if (typeof window !== 'undefined' && typeof this.canvas.addEventListener === 'function') {
+      this.canvas.width = Math.round(STAGE_W * this.dpr);
+      this.canvas.height = Math.round(STAGE_H * this.dpr);
+    }
     this.ctx = canvas.getContext('2d')!;
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.imageSmoothingQuality = 'high';
@@ -605,13 +614,49 @@ export class CanvasEngine {
       this.pointerDown = false;
     };
 
-    window.addEventListener('keydown', this.boundKeyDown);
-    this.canvas.addEventListener('pointerdown', this.boundPointerDown);
-    window.addEventListener('pointermove', this.boundPointerMove);
-    window.addEventListener('pointerup', this.boundPointerUp);
+    if (typeof window !== 'undefined' && typeof this.canvas.addEventListener === 'function') {
+      window.addEventListener('keydown', this.boundKeyDown);
+      this.canvas.addEventListener('pointerdown', this.boundPointerDown);
+      window.addEventListener('pointermove', this.boundPointerMove);
+      window.addEventListener('pointerup', this.boundPointerUp);
+    }
 
-    this.lastTime = performance.now();
+    this.lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
     this.loop(this.lastTime);
+  }
+
+  /** For WeChat / Douyin fullscreen native canvas: map 540x960 logical stage onto full device screen cleanly */
+  public setNativeViewport(offsetX: number, offsetY: number, scale: number): void {
+    this.useCustomViewport = true;
+    this.vpOffsetX = offsetX;
+    this.vpOffsetY = offsetY;
+    this.vpScale = scale;
+  }
+
+  /** Native Mini-Game touch handlers (stage logical coordinates 0..540 x 0..960) */
+  public setStagePointer(stageX: number, stageY: number, down: boolean): void {
+    this.pointerX = stageX;
+    this.pointerY = stageY;
+    this.pointerDown = down;
+    if (down && this.state === 'playing') {
+      for (let i = this.crates.length - 1; i >= 0; i--) {
+        const c = this.crates[i];
+        if (Math.hypot(c.x - stageX, c.y - stageY) < 48) {
+          this.collectCrate(i);
+        }
+      }
+      for (let i = this.bullets.length - 1; i >= 0; i--) {
+        const b = this.bullets[i];
+        if (b.kind === 'acid' && Math.hypot(b.x - stageX, b.y - stageY) < 48) {
+          this.spawnExplosionVfx(b.x, b.y, 52, '#38bdf8');
+          this.goldEarned += 40;
+          this.airstrikeCharge = Math.min(100, this.airstrikeCharge + 4);
+          this.spawnDamageText(b.x, b.y, '💥 完美拦截 +40💰', '#38bdf8', true);
+          this.sound.playHit(true);
+          this.bullets.splice(i, 1);
+        }
+      }
+    }
   }
 
   private mapPointer(e: PointerEvent): void {
@@ -782,7 +827,7 @@ export class CanvasEngine {
       enemy_necro: './assets/enemy_necro.webp'
     };
     (Object.keys(manifest) as AssetKey[]).forEach((k) => {
-      const img = new Image();
+      const img = createPlatformImage();
       img.src = resolveAssetUrl(manifest[k]);
       this.images[k] = img;
     });
@@ -997,7 +1042,7 @@ export class CanvasEngine {
       this.emitHud();
     } else if (this.state === 'paused') {
       this.state = 'playing';
-      this.lastTime = performance.now();
+      this.lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
       this.emitHud();
     }
   }
@@ -1032,7 +1077,7 @@ export class CanvasEngine {
     }
     this.sound.playPickup(1.3);
     this.state = 'playing';
-    this.lastTime = performance.now();
+    this.lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
     this.emitHud();
   }
 
@@ -3879,7 +3924,7 @@ export class CanvasEngine {
       z.stunTimer = Math.max(z.stunTimer, 2.0);
     }
     this.state = 'playing';
-    this.lastTime = performance.now();
+    this.lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
     this.showBanner('⚡ 紧急复活成功！防线恢复 60% + 4 秒无敌！', 2.4);
     this.emitHud();
   }
@@ -4075,8 +4120,19 @@ export class CanvasEngine {
   // =========================================================================
   private render(): void {
     const ctx = this.ctx;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.save();
+    if (this.useCustomViewport) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#070b16';
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.setTransform(this.vpScale, 0, 0, this.vpScale, this.vpOffsetX, this.vpOffsetY);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, STAGE_W, STAGE_H);
+      ctx.clip();
+    } else {
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.save();
+    }
 
     if (this.shake > 0.3) {
       ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
@@ -4574,6 +4630,7 @@ export class CanvasEngine {
     }
 
     ctx.restore();
+    this.callbacks.onAfterRender?.(ctx);
   }
 
   private drawZombie(ctx: CanvasRenderingContext2D, z: Zombie): void {
@@ -5900,9 +5957,11 @@ export class CanvasEngine {
 
   public destroy(): void {
     cancelAnimationFrame(this.rafId);
-    window.removeEventListener('keydown', this.boundKeyDown);
-    this.canvas.removeEventListener('pointerdown', this.boundPointerDown);
-    window.removeEventListener('pointermove', this.boundPointerMove);
-    window.removeEventListener('pointerup', this.boundPointerUp);
+    if (typeof window !== 'undefined' && typeof this.canvas.removeEventListener === 'function') {
+      window.removeEventListener('keydown', this.boundKeyDown);
+      this.canvas.removeEventListener('pointerdown', this.boundPointerDown);
+      window.removeEventListener('pointermove', this.boundPointerMove);
+      window.removeEventListener('pointerup', this.boundPointerUp);
+    }
   }
 }
