@@ -2237,6 +2237,21 @@ export const PET_SKINS: PetSkinDef[] = [
     ringColor: '#f43f5e'
   },
   {
+    id: 'pet_collector_titanbot',
+    petId: 'pet_titanbot',
+    name: '苍穹机神·典藏',
+    icon: '👑',
+    tier: 'collector',
+    fullPoster: 'assets/poster_pet_titanbot.jpg',
+    sprite: 'assets/poster_pet_titanbot.jpg',
+    cost: 6280,
+    unlockCmdLv: 40,
+    bonusDesc: '【2.5D至臻典藏】宠技伤 +72% · 全伤 +28% · 暴击 +9%',
+    dmgBonus: 0.28,
+    critBonus: 0.09,
+    ringColor: '#ffd43b'
+  },
+  {
     id: 'pet_mythic_mechadragon',
     petId: 'pet_mechadragon',
     name: '烛龙星尊',
@@ -2249,6 +2264,21 @@ export const PET_SKINS: PetSkinDef[] = [
     dmgBonus: 0.24,
     critBonus: 0.08,
     ringColor: '#f43f5e'
+  },
+  {
+    id: 'pet_collector_mechadragon',
+    petId: 'pet_mechadragon',
+    name: '深渊星龙·典藏',
+    icon: '👑',
+    tier: 'collector',
+    fullPoster: 'assets/poster_pet_mechadragon.jpg',
+    sprite: 'assets/poster_pet_mechadragon.jpg',
+    cost: 6680,
+    unlockCmdLv: 44,
+    bonusDesc: '【2.5D至臻典藏】宠技伤 +75% · 全伤 +30% · 暴击 +10%',
+    dmgBonus: 0.3,
+    critBonus: 0.1,
+    ringColor: '#ffd43b'
   },
   {
     id: 'pet_mythic_celestial',
@@ -2265,6 +2295,21 @@ export const PET_SKINS: PetSkinDef[] = [
     ringColor: '#f43f5e'
   },
   {
+    id: 'pet_collector_celestial',
+    petId: 'pet_celestial',
+    name: '九天星狐·典藏',
+    icon: '👑',
+    tier: 'collector',
+    fullPoster: 'assets/poster_pet_celestial.jpg',
+    sprite: 'assets/poster_pet_celestial.jpg',
+    cost: 7280,
+    unlockCmdLv: 46,
+    bonusDesc: '【2.5D至臻典藏】宠技伤 +78% · 全伤 +32% · 暴击 +11%',
+    dmgBonus: 0.32,
+    critBonus: 0.11,
+    ringColor: '#ffd43b'
+  },
+  {
     id: 'pet_mythic_qinglong',
     petId: 'pet_qinglong',
     name: '苍穹帝龙',
@@ -2279,6 +2324,21 @@ export const PET_SKINS: PetSkinDef[] = [
     ringColor: '#f43f5e'
   },
   {
+    id: 'pet_collector_qinglong',
+    petId: 'pet_qinglong',
+    name: '青龙出海·典藏',
+    icon: '👑',
+    tier: 'collector',
+    fullPoster: 'assets/poster_pet_qinglong.jpg',
+    sprite: 'assets/poster_pet_qinglong.jpg',
+    cost: 7880,
+    unlockCmdLv: 49,
+    bonusDesc: '【2.5D至臻典藏】宠技伤 +82% · 全伤 +34% · 暴击 +12%',
+    dmgBonus: 0.34,
+    critBonus: 0.12,
+    ringColor: '#ffd43b'
+  },
+  {
     id: 'pet_mythic_xuanwu',
     petId: 'pet_xuanwu',
     name: '镇海帝龟',
@@ -2291,6 +2351,21 @@ export const PET_SKINS: PetSkinDef[] = [
     dmgBonus: 0.3,
     critBonus: 0.1,
     ringColor: '#f43f5e'
+  },
+  {
+    id: 'pet_collector_xuanwu',
+    petId: 'pet_xuanwu',
+    name: '山海神岳·典藏',
+    icon: '👑',
+    tier: 'collector',
+    fullPoster: 'assets/poster_pet_xuanwu.jpg',
+    sprite: 'assets/poster_pet_xuanwu.jpg',
+    cost: 8480,
+    unlockCmdLv: 50,
+    bonusDesc: '【2.5D至臻典藏】宠技伤 +85% · 全伤 +36% · 暴击 +12%',
+    dmgBonus: 0.36,
+    critBonus: 0.12,
+    ringColor: '#ffd43b'
   }
 ];
 
