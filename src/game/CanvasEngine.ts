@@ -39,7 +39,7 @@ const ROAD_LEFT = 46;
 const ROAD_RIGHT = STAGE_W - 46;
 const WALL_Y = 780;
 const HERO_X = STAGE_W / 2;
-const HERO_Y = 826;
+const HERO_Y = 842;
 
 interface Bullet {
   x: number;
@@ -4605,12 +4605,87 @@ export class CanvasEngine {
       ctx.fillRect(0, WALL_Y - 12, STAGE_W, wallH);
     }
 
-    // Dark bunker floor below wall
-    const deckGrad = ctx.createLinearGradient(0, WALL_Y + wallH - 12, 0, STAGE_H);
-    deckGrad.addColorStop(0, '#1e293b');
-    deckGrad.addColorStop(1, '#0f172a');
+    // Realistic Armored Sci-Fi Fortress Command Deck (perspective steel plating, ambient shadow & 3 tactical pads!)
+    const deckTop = WALL_Y + wallH - 12;
+    const deckH = STAGE_H - deckTop;
+    const deckGrad = ctx.createLinearGradient(0, deckTop, 0, STAGE_H);
+    deckGrad.addColorStop(0, '#1e2b45');
+    deckGrad.addColorStop(0.45, '#152036');
+    deckGrad.addColorStop(1, '#0b1120');
     ctx.fillStyle = deckGrad;
-    ctx.fillRect(0, WALL_Y + wallH - 12, STAGE_W, STAGE_H - (WALL_Y + wallH - 12));
+    ctx.fillRect(0, deckTop, STAGE_W, deckH);
+
+    // Subtle steel floor panel perspective seams + horizontal deck ribs
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+    ctx.lineWidth = 1.2;
+    for (let i = -4; i <= 4; i++) {
+      const topX = HERO_X + i * 62;
+      const botX = HERO_X + i * 86;
+      ctx.beginPath();
+      ctx.moveTo(topX, deckTop);
+      ctx.lineTo(botX, STAGE_H);
+      ctx.stroke();
+    }
+    for (const ry of [deckTop + 26, deckTop + 62, deckTop + 102]) {
+      ctx.beginPath();
+      ctx.moveTo(0, ry);
+      ctx.lineTo(STAGE_W, ry);
+      ctx.stroke();
+    }
+
+    // Recessed Tactical Command Pad (Center Hero) + Left Drone Pad + Right Pet Pad
+    const drawTacticalPad = (cx: number, cy: number, rx: number, ry: number, accent: string) => {
+      const padG = ctx.createRadialGradient(cx, cy, 4, cx, cy, rx);
+      padG.addColorStop(0, 'rgba(30, 48, 82, 0.92)');
+      padG.addColorStop(0.75, 'rgba(15, 23, 42, 0.95)');
+      padG.addColorStop(1, 'rgba(8, 13, 26, 0.98)');
+      ctx.fillStyle = padG;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx * 0.78, ry * 0.76, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    };
+
+    const skinAccent = this.getCurrentSkin().haloColor || '#38bdf8';
+    drawTacticalPad(HERO_X, HERO_Y + 34, 52, 16, skinAccent);
+    if ((this.save.commanderLevel || 1) >= 8) {
+      drawTacticalPad(HERO_X - 96, HERO_Y + 26, 32, 10, this.getCurrentDrone().color);
+    }
+    if ((this.save.commanderLevel || 1) >= 5) {
+      drawTacticalPad(HERO_X + 96, HERO_Y + 26, 32, 10, this.getCurrentPet().color);
+    }
+
+    // Crisp wall ambient-occlusion shadow cast onto the steel deck
+    const aoGrad = ctx.createLinearGradient(0, deckTop, 0, deckTop + 26);
+    aoGrad.addColorStop(0, 'rgba(4, 8, 18, 0.78)');
+    aoGrad.addColorStop(1, 'rgba(4, 8, 18, 0)');
+    ctx.fillStyle = aoGrad;
+    ctx.fillRect(0, deckTop, STAGE_W, 26);
+
+    // Subtle glowing deck energy conduit strips flanking the command pad
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(24, deckTop + 14);
+    ctx.lineTo(HERO_X - 134, deckTop + 14);
+    ctx.moveTo(HERO_X + 134, deckTop + 14);
+    ctx.lineTo(STAGE_W - 24, deckTop + 14);
+    ctx.stroke();
+    ctx.restore();
 
     // Wall Invulnerability Cyan Energy Dome!
     if (this.wallInvulnTimer > 0) {
@@ -4873,21 +4948,24 @@ export class CanvasEngine {
                     ? 'skin_viper'
                     : 'hero');
     const img = this.images[heroKey] || this.images.hero;
-    const recoilY = this.heroRecoil * 1.4;
+    const recoilY = this.heroRecoil * 1.6;
     const facingLeft = Math.cos(this.aimAngle) < -0.08;
-    const tilt = Math.max(-0.28, Math.min(0.28, (this.aimAngle + Math.PI / 2) * 0.34));
+    // Grounded boot-pivoted subtle upper-body sway (never tilts whole character like a falling cardboard cutout!)
+    const tilt = Math.max(-0.055, Math.min(0.055, (this.aimAngle + Math.PI / 2) * 0.08));
 
     ctx.save();
     ctx.translate(HERO_X, HERO_Y);
 
-    // Subtle, sleek foot halo planted firmly under hero boots (never clutters painted back-view art!)
+    // Soft realistic contact shadow planted directly under hero's boots on the steel command pad!
     ctx.save();
-    ctx.globalAlpha = hasBackSprite ? 0.42 : 0.85;
-    ctx.strokeStyle = skin.id !== 'default' ? skin.haloColor : hero.id === 'pyro' ? 'rgba(255,123,0,0.6)' : hero.id === 'frost' ? 'rgba(125,211,252,0.65)' : 'rgba(56,189,248,0.55)';
-    ctx.lineWidth = hasBackSprite ? 2 : 3;
+    const shGrad = ctx.createRadialGradient(0, 35, 4, 0, 35, 38);
+    shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+    shGrad.addColorStop(0.65, 'rgba(0, 0, 0, 0.35)');
+    shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 32, hasBackSprite ? 28 : 42, hasBackSprite ? 9 : 16, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.ellipse(0, 35, 38, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
 
     // EMP Jammer visual warning around hero when a Jammer elite is active!
@@ -4914,13 +4992,14 @@ export class CanvasEngine {
     }
 
     ctx.save();
-    ctx.translate(0, recoilY);
+    ctx.translate(0, 36 + recoilY);
     if (hasBackSprite) {
       ctx.rotate(tilt);
     } else {
-      ctx.rotate(facingLeft ? tilt + 0.14 : tilt - 0.14);
+      ctx.rotate(facingLeft ? tilt + 0.06 : tilt - 0.06);
       if (facingLeft) ctx.scale(-1, 1);
     }
+    ctx.translate(0, -36);
     if (skin.cssFilter !== 'none') ctx.filter = skin.cssFilter;
     if (img && img.complete && img.naturalWidth > 0) {
       ctx.drawImage(img, -58, -70, 116, 116);
@@ -4946,15 +5025,17 @@ export class CanvasEngine {
       const drone = this.getCurrentDrone();
       const droneBob = Math.sin(this.elapsed * 4.4) * 5.5;
       const droneImg = this.images[drone.id as AssetKey];
+      // Grounded hovering shadow on the left tactical pad (scales with altitude!)
       ctx.save();
-      ctx.translate(-74, -18 + droneBob);
-      ctx.strokeStyle = drone.color;
-      ctx.lineWidth = 1.8;
-      ctx.globalAlpha = 0.65;
+      const shScale = 1 - droneBob * 0.025;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
       ctx.beginPath();
-      ctx.ellipse(0, 26, 22, 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.ellipse(-96, 26, 22 * shScale, 7 * shScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-96, -12 + droneBob);
       if (droneImg && droneImg.complete && droneImg.naturalWidth > 0) {
         ctx.drawImage(droneImg, -31, -31, 62, 62);
       } else {
@@ -4996,15 +5077,17 @@ export class CanvasEngine {
                       ? 'pet_mechadragon'
                       : 'pet_spark';
       const petImg = this.images[petKey];
+      // Grounded hovering shadow on the right tactical pad (scales with altitude!)
       ctx.save();
-      ctx.translate(72, -20 + petBob);
-      ctx.strokeStyle = pet.color;
-      ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.72;
+      const pShScale = 1 - petBob * 0.025;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
       ctx.beginPath();
-      ctx.ellipse(0, 22, 22, 8, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      ctx.ellipse(96, 26, 24 * pShScale, 7.5 * pShScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(96, -12 + petBob);
       if (petImg && petImg.complete && petImg.naturalWidth > 0) {
         ctx.drawImage(petImg, -30, -32, 60, 60);
       } else {
