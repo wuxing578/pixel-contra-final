@@ -3270,12 +3270,13 @@ export class CanvasEngine {
     let bossTraitMult = 1;
     const armorBreakRatio = Math.min(1, this.getGemStatSum('armorBreak') / 100);
     const isMainGun = sourceLabel === '🔫 主枪射击';
+    const wepId = this.save.equippedWeapon || 'rifle';
     const isFireSrc = sourceLabel.includes('温压') || sourceLabel.includes('烈焰') || sourceLabel.includes('陨石');
     const isIceSrc = sourceLabel.includes('干冰') || sourceLabel.includes('极寒');
     const isArmored = z.kind === 'shieldbearer' || z.kind === 'bucket';
     if (isArmored && isMainGun) {
       const hasArmorPierce =
-        this.save.equippedWeapon === 'sniper' ||
+        wepId === 'sniper' ||
         (z.poisonTimer && z.poisonTimer > 0) ||
         armorBreakRatio >= 0.35;
       if (hasArmorPierce) {
@@ -3285,7 +3286,39 @@ export class CanvasEngine {
         bossTraitMult = 0.55 + 0.45 * armorBreakRatio;
         if (Math.random() < 0.18) this.spawnDamageText(z.x, z.y - z.size * 0.42, '🛡️ 减伤', '#94a3b8', false);
       }
-    } else if (z.kind === 'frostling' && isFireSrc) {
+    }
+    // 2b) Distinct Balanced Primary Weapon Signature Perks & Hit VFX!
+    if (isMainGun) {
+      if (wepId === 'rifle' && Math.random() < 0.2) {
+        bossTraitMult *= 1.45;
+        this.spawnRing(z.x, z.y, '#38bdf8', 32, 0.2);
+        this.spawnSparks(z.x, z.y, '#7dd3fc', 4);
+        if (Math.random() < 0.35) this.spawnDamageText(z.x, z.y - z.size * 0.48, '⚡ 脉冲连击', '#38bdf8', false);
+      } else if (wepId === 'shotgun' && z.y > 460) {
+        bossTraitMult *= 1.25;
+        z.burnTimer = Math.max(z.burnTimer, 1.5);
+        z.burnDps = Math.max(z.burnDps, 12 * this.getDamageMultiplier());
+        if (Math.random() < 0.28) {
+          this.spawnRing(z.x, z.y, '#fb923c', 36, 0.22);
+          this.spawnSparks(z.x, z.y, '#fdba74', 4);
+        }
+      } else if (wepId === 'gatling') {
+        if (!z.isBoss) {
+          z.freezeTimer = Math.max(z.freezeTimer, 0.22);
+        }
+        if (Math.random() < 0.22) {
+          this.spawnSparks(z.x, z.y, '#22d3ee', 4);
+        }
+      } else if (wepId === 'sniper') {
+        if (z.isBoss || z.isElite) {
+          bossTraitMult *= 1.25;
+          if (Math.random() < 0.35) this.spawnDamageText(z.x, z.y - z.size * 0.5, '🎯 轨道狙杀', '#e879f9', false);
+        }
+        this.spawnRing(z.x, z.y, '#c084fc', 38, 0.22);
+        this.spawnSparks(z.x, z.y, '#fde047', 5);
+      }
+    }
+    if (z.kind === 'frostling' && isFireSrc) {
       bossTraitMult = 1.35;
     } else if (z.kind === 'frostling' && isIceSrc) {
       bossTraitMult = 0.55 + 0.45 * armorBreakRatio;
@@ -3377,14 +3410,16 @@ export class CanvasEngine {
       }
     }
 
-    // Energy Shield absorption (Lightning / Laser / Cryo deal 1.75x shield-break damage!)
+    // Energy Shield absorption (Lightning / Laser / Cryo deal 1.75x; Gatling electric rounds deal 1.35x!)
     if (z.shieldHp && z.shieldHp > 0) {
       const isBreaker =
         sourceLabel.includes('电磁') ||
         sourceLabel.includes('射线') ||
         sourceLabel.includes('干冰') ||
         sourceLabel.includes('离子');
-      const shieldDmg = Math.round(finalDmg * (isBreaker ? 1.75 : 1));
+      const isGatlingBreaker = isMainGun && wepId === 'gatling';
+      const shieldMult = isBreaker ? 1.75 : isGatlingBreaker ? 1.35 : 1;
+      const shieldDmg = Math.round(finalDmg * shieldMult);
       z.shieldHp -= shieldDmg;
       if (z.shieldHp <= 0) {
         z.shieldHp = 0;
@@ -3527,7 +3562,8 @@ export class CanvasEngine {
       const stageGoldMult = baseModeGoldMult * dailyCred * (this.weatherEvent === 'goldrush' ? 1.8 : 1) * endlessDiminish;
       const rawGold = z.creditValue * 1.45 * stageGoldMult * (1 + this.save.meta.greed * 0.08);
       this.goldEarned += Math.max(1, Math.round(rawGold));
-      this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2));
+      const rifleChargeMult = (this.save.equippedWeapon || 'rifle') === 'rifle' ? 1.2 : 1;
+      this.airstrikeCharge = Math.min(100, this.airstrikeCharge + (z.isBoss ? 50 : 3.2 * rifleChargeMult));
 
       // Relic: Blood Emblem heals 3% wall HP every 25 combo!
       if (this.hasRelic('blood_emblem') && this.combo > 0 && this.combo % 25 === 0) {
