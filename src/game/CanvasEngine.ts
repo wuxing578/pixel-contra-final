@@ -4823,19 +4823,59 @@ export class CanvasEngine {
       const sz = bh.radius * 2.25 * pulse;
       ctx.save();
       ctx.translate(bh.x, bh.y);
-      ctx.globalAlpha = fade * 0.86;
+      ctx.globalAlpha = fade * 0.78;
       if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
         ctx.rotate(this.elapsed * 2.4);
         ctx.drawImage(bhImg, -sz / 2, -sz / 2, sz, sz);
       } else {
         const grad = ctx.createRadialGradient(0, 0, 8, 0, 0, bh.radius);
-        grad.addColorStop(0, 'rgba(10, 4, 24, 0.88)');
-        grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.58)');
+        grad.addColorStop(0, 'rgba(10, 4, 24, 0.85)');
+        grad.addColorStop(0.45, 'rgba(126, 34, 206, 0.52)');
         grad.addColorStop(1, 'rgba(168, 85, 247, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(0, 0, bh.radius, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3c. Ground-Layer Cyclone Suction Vortex (Drawn UNDERNEATH zombies so enemies inside stay 100% visible!)
+    const fireTornadoOn = (this.upgrades.skill_thermobaric || 0) > 0;
+    for (const tor of this.tornados) {
+      const fade = Math.min(1, tor.life / 0.5);
+      const rx = tor.radius * 1.08;
+      const ry = tor.radius * 0.58;
+      ctx.save();
+      ctx.translate(tor.x, tor.y + 4);
+      const mist = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+      if (fireTornadoOn) {
+        mist.addColorStop(0, `rgba(255, 190, 80, ${0.32 * fade})`);
+        mist.addColorStop(0.55, `rgba(234, 88, 12, ${0.2 * fade})`);
+        mist.addColorStop(1, 'rgba(234, 88, 12, 0)');
+      } else {
+        mist.addColorStop(0, `rgba(186, 230, 253, ${0.3 * fade})`);
+        mist.addColorStop(0.55, `rgba(14, 165, 233, ${0.18 * fade})`);
+        mist.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      }
+      ctx.fillStyle = mist;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3 fast-spinning ground suction wind arcs
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let g = 0; g < 3; g++) {
+        const gFrac = 0.42 + g * 0.28;
+        const rot = this.elapsed * (9.5 - g * 1.8) + g * 2.1 + tor.x * 0.05;
+        ctx.strokeStyle = fireTornadoOn
+          ? `rgba(251, 146, 60, ${(0.45 - g * 0.08) * fade})`
+          : `rgba(125, 211, 252, ${(0.45 - g * 0.08) * fade})`;
+        ctx.lineWidth = 3 - g * 0.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * gFrac, ry * gFrac, 0, rot, rot + Math.PI * 1.15);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -4908,37 +4948,83 @@ export class CanvasEngine {
       }
       ctx.restore();
     }
-    const fireTornadoOn = (this.upgrades.skill_thermobaric || 0) > 0;
-    const torImg = fireTornadoOn ? this.images.vfx_fire_tornado : this.images.vfx_tornado;
+    // 6c. True 60FPS Top-Down 3/4 Translucent Spinning Cyclone / Firestorm (Zero opaque cone sticker — zombies stay crystal clear!)
     for (const tor of this.tornados) {
+      const fade = Math.min(1, tor.life / 0.5);
+      const topSway = Math.sin(this.elapsed * 6.5 + tor.x * 0.08) * 9;
       ctx.save();
-      ctx.translate(tor.x, tor.y - 26);
-      const sway = Math.sin(this.elapsed * 9 + tor.x * 0.1) * 0.09;
-      const sx = 1 + Math.sin(this.elapsed * 13 + tor.y * 0.05) * 0.07;
-      const sy = 1 - Math.sin(this.elapsed * 13 + tor.y * 0.05) * 0.05;
-      if (torImg && torImg.complete && torImg.naturalWidth > 0) {
-        const sz = Math.max(115, tor.radius * 2.5);
-        ctx.rotate(sway);
-        ctx.scale(sx, sy);
-        // Translucent volumetric funnel so zombies swirling inside stay clearly visible!
-        ctx.globalAlpha = 0.54;
-        ctx.drawImage(torImg, -sz / 2, -sz * 0.56, sz, sz);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.24;
-        ctx.scale(-0.92, 0.96);
-        ctx.drawImage(torImg, -sz / 2, -sz * 0.56, sz, sz);
-      } else {
-        ctx.globalCompositeOperation = 'lighter';
-        for (let ring = 0; ring < 5; ring++) {
-          const ry = -ring * 18;
-          const rx = 24 + ring * 13;
-          const rot = this.elapsed * (9 - ring) + ring * 1.4;
-          ctx.strokeStyle = fireTornadoOn ? 'rgba(255, 140, 20, 0.8)' : 'rgba(125, 211, 252, 0.7)';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.ellipse(Math.sin(rot) * 5, ry, rx, rx * 0.36, 0, rot, rot + Math.PI * 1.45);
-          ctx.stroke();
-        }
+      ctx.translate(tor.x, tor.y);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+
+      // 8 stacked 3D perspective rotating wind bands (hollow translucent eye so enemies inside remain visible!)
+      const layers = 8;
+      for (let i = 0; i < layers; i++) {
+        const t = i / (layers - 1); // 0 = base, 1 = upper rim
+        const cy = 2 - t * 62;
+        const cx = topSway * t * t + Math.sin(this.elapsed * 11 + i * 1.1) * (2.5 + t * 2);
+        const rx = 14 + Math.pow(t, 1.18) * (tor.radius * 0.96);
+        const ry = rx * (0.42 + t * 0.12);
+        const rot = this.elapsed * (12.5 - t * 4.5) + i * 1.15 + tor.x * 0.04;
+        const alphaBase = (0.28 + (1 - Math.abs(t - 0.55)) * 0.24) * fade;
+
+        // Primary swirling crescent ribbon
+        ctx.strokeStyle = fireTornadoOn
+          ? `rgba(251, 146, 60, ${alphaBase.toFixed(3)})`
+          : `rgba(56, 189, 248, ${alphaBase.toFixed(3)})`;
+        ctx.lineWidth = 4.2 - t * 1.1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, rot, rot + Math.PI * 1.05);
+        ctx.stroke();
+
+        // Crisp translucent bright leading edge opposite side
+        ctx.strokeStyle = fireTornadoOn
+          ? `rgba(254, 240, 138, ${(alphaBase * 0.78).toFixed(3)})`
+          : `rgba(224, 242, 254, ${(alphaBase * 0.82).toFixed(3)})`;
+        ctx.lineWidth = 2.0 - t * 0.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.92, ry * 0.92, 0, rot + Math.PI * 0.95, rot + Math.PI * 1.62);
+        ctx.stroke();
+      }
+
+      // 3 sweeping helical vertical shear ribbons wrapping the funnel silhouette
+      for (let r = 0; r < 3; r++) {
+        const phase = this.elapsed * 7.5 + r * ((Math.PI * 2) / 3) + tor.y * 0.03;
+        const bx = Math.cos(phase) * 14;
+        const by = 2 + Math.sin(phase) * 6;
+        const mx = topSway * 0.4 + Math.cos(phase + 1.45) * (tor.radius * 0.58);
+        const my = -28 + Math.sin(phase + 1.45) * (tor.radius * 0.24);
+        const tx = topSway + Math.cos(phase + 2.85) * (tor.radius * 0.96);
+        const ty = -60 + Math.sin(phase + 2.85) * (tor.radius * 0.46);
+        ctx.strokeStyle = fireTornadoOn
+          ? `rgba(253, 186, 116, ${(0.36 * fade).toFixed(3)})`
+          : `rgba(186, 230, 253, ${(0.38 * fade).toFixed(3)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(mx, my, tx, ty);
+        ctx.stroke();
+      }
+
+      // 7 spiraling rising wind/ice/ember streaks orbiting upward around the vortex
+      for (let p = 0; p < 7; p++) {
+        const lift = (this.elapsed * 1.25 + p / 7) % 1;
+        const ang = this.elapsed * 10 + p * 1.9;
+        const prx = 16 + lift * (tor.radius * 0.92);
+        const pry = prx * 0.46;
+        const px = topSway * lift + Math.cos(ang) * prx;
+        const py = 2 - lift * 64 + Math.sin(ang) * pry;
+        const px2 = topSway * lift + Math.cos(ang - 0.32) * prx;
+        const py2 = 2 - lift * 64 + Math.sin(ang - 0.32) * pry;
+        const pAlpha = Math.sin(lift * Math.PI) * 0.72 * fade;
+        ctx.strokeStyle = fireTornadoOn
+          ? `rgba(254, 215, 170, ${pAlpha.toFixed(3)})`
+          : `rgba(224, 242, 254, ${pAlpha.toFixed(3)})`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(px2, py2);
+        ctx.lineTo(px, py);
+        ctx.stroke();
       }
       ctx.restore();
     }
@@ -6196,7 +6282,7 @@ export class CanvasEngine {
         const rad = b.radius * (0.48 + (1 - a) * 0.68);
         ctx.translate(b.x1, b.y1);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = a * 0.72;
+        ctx.globalAlpha = a * 0.55;
         if (b.kind === 'frost_star' && cryoImg && cryoImg.complete && cryoImg.naturalWidth > 0) {
           ctx.rotate((1 - a) * 1.4);
           ctx.drawImage(cryoImg, -rad, -rad, rad * 2, rad * 2);
